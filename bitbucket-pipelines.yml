@@ -1,0 +1,28 @@
+image: atlassian/default-image:5
+
+clone:
+  depth: full
+
+pipelines:
+  pull-requests:
+    '**':
+      - step:
+          name: Go analiz motorunu derle
+          image: golang:1.27.5
+          script:
+            - mkdir -p .ci-bin
+            - CGO_ENABLED=0 go build -o .ci-bin/archguard-go go-producer/main.go
+          artifacts:
+            - .ci-bin/archguard-go
+      - step:
+          name: ArchGuard mimari sözleşme denetimi
+          script:
+            - npm ci --ignore-scripts --no-audit --no-fund
+            - chmod +x .ci-bin/archguard-go
+            - >-
+              python3 archguard.py pr
+              --base "$BITBUCKET_PR_DESTINATION_COMMIT"
+              --head "$BITBUCKET_COMMIT"
+              --contracts contracts
+              --consumers examples/consumers
+              --producers examples/producers

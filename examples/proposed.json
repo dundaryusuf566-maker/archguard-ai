@@ -1,0 +1,8 @@
+{
+  "$id": "urn:archguard:PaymentCompleted:v1",
+  "type": "object",
+  "properties": {
+    "paymentId": { "type": "string" }
+  },
+  "required": ["paymentId"]
+}
