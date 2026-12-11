@@ -6,6 +6,8 @@ import os
 import sys
 from pathlib import Path
 
+from archguard import git
+
 
 def summary(findings):
     if not findings:
@@ -27,8 +29,10 @@ def summary(findings):
 
 
 def publish(report, env):
-    if report["head"] != env["BITBUCKET_COMMIT"] or report["base"] != env["BITBUCKET_PR_DESTINATION_COMMIT"]:
-        raise ValueError("PR commit bilgileri raporla eşleşmiyor")
+    for key, variable in (("head", "BITBUCKET_COMMIT"), ("base", "BITBUCKET_PR_DESTINATION_COMMIT")):
+        revision = git(".", "rev-parse", "--verify", "--end-of-options", env[variable] + "^{commit}")
+        if report[key] != revision.decode().strip():
+            raise ValueError(f"{variable} raporla eşleşmiyor")
     repo = env["BITBUCKET_REPO_FULL_NAME"]
     build = int(env["BITBUCKET_BUILD_NUMBER"])
     pr = int(env["BITBUCKET_PR_ID"])
