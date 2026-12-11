@@ -7,6 +7,12 @@ import { reserve } from './budget';
 const queue = new Queue({ key: 'archguard-reviews' });
 
 export async function receive(event) {
+  if (event.push?.ref === 'pilot/currency-contract' && /^[a-f0-9]{40}$/.test(event.push.after)) {
+    console.info('Checking pilot push', event.push.after.slice(0, 12));
+    await queue.push({ body: { workspace: event.workspace.uuid, repo: event.repository.uuid,
+      hash: event.push.after, attempt: 1 }, delayInSeconds: 60, concurrency: { key: 'reviews', limit: 1 } });
+    return;
+  }
   const job = buildInfo(event);
   console.info('Build event', event.buildStatus?.state, job?.build || 'ignored');
   if (job) {
@@ -31,13 +37,26 @@ export async function review({ body }) {
     console.info('Review stopped at pilot budget');
     return;
   }
-  const { workspace, repo, hash, build } = body;
+  const { workspace, repo, hash } = body;
+  let build = body.build;
+  if (!build) {
+    const response = await request(route`/2.0/repositories/${workspace}/${repo}/commit/${hash}/statuses`);
+    const pipeline = response?.values.find(s => s.key === 'prs:**:main');
+    const number = /^https:\/\/bitbucket\.org\/archguard-ai-pilot\/archguard-ai\/pipelines\/results\/(\d+)\/?$/.exec(pipeline?.url);
+    if (number && (+number[1] < 5 || +number[1] > 9)) return;
+    if (!number || !['FAILED', 'SUCCESSFUL'].includes(pipeline.state)) {
+      if (body.attempt < 4) await queue.push({ body: { ...body, attempt: body.attempt + 1 },
+        delayInSeconds: 60, concurrency: { key: 'reviews', limit: 1 } });
+      return;
+    }
+    build = Number(number[1]);
+  }
   const client = {
     report: () => request(route`/2.0/repositories/${workspace}/${repo}/commit/${hash}/reports/archguard-${build}`),
     pull: pr => request(route`/2.0/repositories/${workspace}/${repo}/pullrequests/${pr}`),
     create: (pr, raw) => request(route`/2.0/repositories/${workspace}/${repo}/pullrequests/${pr}/comments`, 'POST', raw),
     update: (pr, id, raw) => request(route`/2.0/repositories/${workspace}/${repo}/pullrequests/${pr}/comments/${id}`, 'PUT', raw),
   };
-  await publishReview(body, client, kvs);
+  await publishReview({ ...body, build }, client, kvs);
   console.info('Review processed', build);
 }

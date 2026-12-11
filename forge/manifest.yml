@@ -1,5 +1,12 @@
 modules:
   trigger:
+    - key: archguard-pilot-push
+      function: receive-build
+      events:
+        - avi:bitbucket:push:repository
+      filter:
+        expression: >-
+          event.push.ref == 'pilot/currency-contract' && event.repository.uuid == '{df0fef00-7637-4566-aad8-b1dfdceb4763}'
     - key: archguard-build
       function: receive-build
       events:
