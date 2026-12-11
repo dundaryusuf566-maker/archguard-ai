@@ -2,6 +2,7 @@ import api, { route } from '@forge/api';
 import { Queue } from '@forge/events';
 import { kvs } from '@forge/kvs';
 import { buildInfo, publishReview } from './review';
+import { reserve } from './budget';
 
 const queue = new Queue({ key: 'archguard-reviews' });
 
@@ -25,6 +26,7 @@ async function request(path, method = 'GET', raw) {
 }
 
 export async function review({ body }) {
+  if (!(await reserve(kvs))) return;
   const { workspace, repo, hash, build } = body;
   const client = {
     report: () => request(route`/2.0/repositories/${workspace}/${repo}/commit/${hash}/reports/archguard-${build}`),

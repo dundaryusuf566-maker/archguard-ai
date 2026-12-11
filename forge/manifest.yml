@@ -5,6 +5,10 @@ modules:
       events:
         - avi:bitbucket:created:build-status
         - avi:bitbucket:updated:build-status
+      filter:
+        expression: >-
+          (event.buildStatus.state == 'FAILED' || event.buildStatus.state == 'SUCCESSFUL')
+          && event.buildStatus.url.match('^https://bitbucket[.]org/archguard-ai-pilot/archguard-ai/pipelines/results/[5-9](/|$)') != null
   consumer:
     - key: archguard-review
       queue: archguard-reviews
@@ -14,6 +18,7 @@ modules:
       handler: index.receive
     - key: post-review
       handler: index.review
+      timeoutSeconds: 25
 permissions:
   scopes:
     - read:repository:bitbucket
@@ -23,3 +28,4 @@ permissions:
 app:
   runtime:
     name: nodejs22.x
+  id: ari:cloud:ecosystem::app/a8aa0197-63c5-4af4-ab49-45526804e39d

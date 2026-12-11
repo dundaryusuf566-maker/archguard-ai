@@ -1,6 +1,20 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { buildInfo, publishReview } = require('../src/review');
+const { reserve } = require('../src/budget');
+
+test('stop before any reservation reaches 75%, reject corrupt counters', async () => {
+  const storage = new Map();
+  assert.equal(await reserve(storage), true);
+  const [usage] = storage.values();
+  for (const [key, limit] of Object.entries({
+    gbSeconds: 150000, readBytes: 75000000, writeBytes: 75000000, logBytes: 750000000,
+  })) {
+    const current = { ...usage, [key]: limit - usage[key] };
+    assert.equal(await reserve({ get: () => current }), false);
+  }
+  assert.equal(await reserve({ get: () => ({}) }), false);
+});
 
 test('one PR comment survives duplicate, stale and corrected builds', async () => {
   const hash = 'a'.repeat(40);
