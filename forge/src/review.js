@@ -4,7 +4,7 @@ function buildInfo(event) {
   const status = event.buildStatus;
   if (!['FAILED', 'SUCCESSFUL'].includes(status?.state)) return;
   const match = /^https:\/\/bitbucket\.org\/archguard-ai-pilot\/archguard-ai\/pipelines\/results\/(\d+)(?:[/?#]|$)/.exec(status.url);
-  if (!match || !/^[a-f0-9]{40}$/.test(status.commit?.hash)) return;
+  if (!match || !/^(?:[a-f0-9]{12}|[a-f0-9]{40})$/.test(status.commit?.hash)) return;
   return {
     workspace: event.workspace.uuid,
     repo: event.repository.uuid,
@@ -23,7 +23,9 @@ async function publishReview(job, client, storage) {
   const previous = await storage.get(key);
   if (previous && previous.build >= job.build) return;
   const pull = await client.pull(pr);
-  if (!pull || pull.state !== 'OPEN' || pull.source.commit.hash !== job.hash ||
+  const sourceHash = pull?.source?.commit?.hash || '';
+  if (!/^(?:[a-f0-9]{12}|[a-f0-9]{40})$/.test(sourceHash)) return;
+  if (pull.state !== 'OPEN' || !(sourceHash.startsWith(job.hash) || job.hash.startsWith(sourceHash)) ||
       pull.source.repository?.uuid !== job.repo) return;
 
   const failed = report.result === 'FAILED';

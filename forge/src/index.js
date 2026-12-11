@@ -8,6 +8,7 @@ const queue = new Queue({ key: 'archguard-reviews' });
 
 export async function receive(event) {
   const job = buildInfo(event);
+  console.info('Build event', event.buildStatus?.state, job?.build || 'ignored');
   if (job) {
     await queue.push({ body: job, concurrency: { key: 'reviews', limit: 1 } });
   }
@@ -26,7 +27,10 @@ async function request(path, method = 'GET', raw) {
 }
 
 export async function review({ body }) {
-  if (!(await reserve(kvs))) return;
+  if (!(await reserve(kvs))) {
+    console.info('Review stopped at pilot budget');
+    return;
+  }
   const { workspace, repo, hash, build } = body;
   const client = {
     report: () => request(route`/2.0/repositories/${workspace}/${repo}/commit/${hash}/reports/archguard-${build}`),
@@ -35,4 +39,5 @@ export async function review({ body }) {
     update: (pr, id, raw) => request(route`/2.0/repositories/${workspace}/${repo}/pullrequests/${pr}/comments/${id}`, 'PUT', raw),
   };
   await publishReview(body, client, kvs);
+  console.info('Review processed', build);
 }

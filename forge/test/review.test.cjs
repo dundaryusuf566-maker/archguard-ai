@@ -26,7 +26,7 @@ test('one PR comment survives duplicate, stale and corrected builds', async () =
   const storage = new Map();
   const writes = [];
   const report = { title: 'ArchGuard AI · PR #1', result: 'FAILED', details: 'currency' };
-  const pull = { state: 'OPEN', source: { commit: { hash }, repository: { uuid: job.repo } } };
+  const pull = { state: 'OPEN', source: { commit: { hash: hash.slice(0, 12) }, repository: { uuid: job.repo } } };
   const client = {
     report: () => report, pull: () => pull,
     create(pr, raw) { writes.push({ pr, raw }); return { id: 42 }; },
