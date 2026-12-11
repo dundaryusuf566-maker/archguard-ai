@@ -1,0 +1,25 @@
+modules:
+  trigger:
+    - key: archguard-build
+      function: receive-build
+      events:
+        - avi:bitbucket:created:build-status
+        - avi:bitbucket:updated:build-status
+  consumer:
+    - key: archguard-review
+      queue: archguard-reviews
+      function: post-review
+  function:
+    - key: receive-build
+      handler: index.receive
+    - key: post-review
+      handler: index.review
+permissions:
+  scopes:
+    - read:repository:bitbucket
+    - read:pullrequest:bitbucket
+    - write:pullrequest:bitbucket
+    - storage:app
+app:
+  runtime:
+    name: nodejs22.x
