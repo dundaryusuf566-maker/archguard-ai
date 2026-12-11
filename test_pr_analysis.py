@@ -51,15 +51,25 @@ func unrelated() {
 ''', encoding="utf-8")
         shutil.copy(ROOT / "examples/proposed.json", self.payment)
         self.commit()
-        result = self.analyze("--producers", str(producers))
+        report = self.repo / ".git" / "report.json"
+        result = self.analyze("--producers", str(producers), "--json-out", str(report))
         self.assertEqual(result.returncode, 1, result.stderr)
+        data = json.loads(report.read_text(encoding="utf-8"))
+        self.assertEqual(data["result"], "FAILED")
+        finding, = data["findings"]
+        self.assertEqual(finding["field"], "currency")
+        self.assertEqual(finding["producers"][0]["line"], 6)
+        self.assertEqual(finding["consumers"][0]["line"], 4)
         self.assertIn("publisher.go:6", result.stdout)
         self.assertIn("invoice-handler.ts:4", result.stdout)
         self.assertNotIn("decoy.go", result.stdout)
         shutil.copy(ROOT / "examples/published.json", self.payment)
         self.commit()
-        result = self.analyze("--producers", str(producers))
+        result = self.analyze("--producers", str(producers), "--json-out", str(report))
         self.assertEqual(result.returncode, 0, result.stderr)
+        data = json.loads(report.read_text(encoding="utf-8"))
+        self.assertEqual(data["result"], "PASSED")
+        self.assertEqual(data["findings"], [])
         self.assertNotIn("publisher.go", result.stdout)
 
     def test_divergent_target_multiple_changes_and_dirty_worktree(self):

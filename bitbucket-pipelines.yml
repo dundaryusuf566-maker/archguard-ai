@@ -19,10 +19,22 @@ pipelines:
           script:
             - npm ci --ignore-scripts --no-audit --no-fund
             - chmod +x .ci-bin/archguard-go
-            - >-
-              python3 archguard.py pr
-              --base "$BITBUCKET_PR_DESTINATION_COMMIT"
-              --head "$BITBUCKET_COMMIT"
-              --contracts contracts
-              --consumers examples/consumers
-              --producers examples/producers
+            - |
+              status=0
+              python3 archguard.py pr \
+                --base "$BITBUCKET_PR_DESTINATION_COMMIT" \
+                --head "$BITBUCKET_COMMIT" \
+                --contracts contracts \
+                --consumers examples/consumers \
+                --producers examples/producers \
+                --json-out archguard.json || status=$?
+              if [ "$status" -gt 1 ]; then exit "$status"; fi
+              python3 publish_report.py archguard.json || exit 2
+              exit "$status"
+          artifacts:
+            upload:
+              - name: archguard-report
+                type: scoped
+                paths:
+                  - archguard.json
+                capture-on: always

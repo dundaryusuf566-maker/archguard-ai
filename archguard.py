@@ -26,9 +26,10 @@ def parse_contract(data, path):
     return schema
 
 
-def compare(base, proposed, consumers, producers=None):
+def compare(base, proposed, consumers, producers, path, findings):
     lost = sorted(set(base.get("required", [])) - set(proposed.get("required", [])))
     evidence = []
+    publishers = []
     if lost and producers:
         root = Path(__file__).resolve().parent
         binary = root / ".ci-bin" / ("archguard-go.exe" if os.name == "nt" else "archguard-go")
@@ -36,7 +37,8 @@ def compare(base, proposed, consumers, producers=None):
         try:
             result = subprocess.run([*command, str(producers), base["$id"]], capture_output=True,
                                     text=True, encoding="utf-8", check=True)
-            for hit in json.loads(result.stdout):
+            publishers = json.loads(result.stdout)
+            for hit in publishers:
                 print(f"  {hit['service']} | {hit['file']}:{hit['line']} | {base['$id']} yayımlanıyor")
         except (OSError, ValueError, subprocess.CalledProcessError) as error:
             raise ValueError(f"Go üretici analizi tamamlanamadı: {getattr(error, 'stderr', '') or error}") from error
@@ -51,6 +53,12 @@ def compare(base, proposed, consumers, producers=None):
         except (OSError, ValueError, subprocess.CalledProcessError) as error:
             raise ValueError(f"Tüketici analizi tamamlanamadı: {getattr(error, 'stderr', '') or error}") from error
     for field in lost:
+        findings.append({
+            "contract": base["$id"], "path": str(path), "rule": "ADR-017 §3",
+            "field": field, "change": "optional" if field in proposed["properties"] else "removed",
+            "producers": publishers, "consumers": [hit for hit in evidence if hit["field"] == field],
+            "risk": "high",
+        })
         change = "isteğe bağlı oldu" if field in proposed["properties"] else "kaldırıldı"
         print(f"{base['$id']} | ADR-017 §3 | Zorunlu alan {change}: {field}")
         for hit in evidence:
@@ -96,11 +104,12 @@ def changed_contracts(repo, index, paths):
     return contracts
 
 
-def check_pr(args):
+def check_pr(args, report):
     repo = git(args.repo, "rev-parse", "--show-toplevel").decode().rstrip("\r\n")
     base, head = [git(repo, "rev-parse", "--verify", "--end-of-options", ref + "^{commit}")
                   .decode().strip() for ref in (args.base, args.head)]
     ancestor = git(repo, "merge-base", base, head).decode().strip()
+    report.update(base=base, head=head, ancestor=ancestor)
     before = contract_index(repo, ancestor, args.contracts)
     after = contract_index(repo, head, args.contracts)
     changed = {path for path in before.keys() | after.keys() if before.get(path) != after.get(path)}
@@ -115,11 +124,14 @@ def check_pr(args):
             print(f"{new[key][0]} | Yeni sözleşme: {key}")
         elif key not in new:
             print(f"{old[key][0]} | Yayımlanmış sözleşme kaldırıldı: {key}")
+            report["findings"].append({"contract": key, "path": old[key][0], "change": "deleted",
+                                       "risk": "high", "producers": [], "consumers": []})
             status = 1
         else:
             path, proposed = new[key]
             print(f"{path} | {key}")
-            status = max(status, compare(old[key][1], proposed, args.consumers, args.producers))
+            result = compare(old[key][1], proposed, args.consumers, args.producers, path, report["findings"])
+            status = max(status, result)
     return status
 
 
@@ -138,14 +150,21 @@ def main():
         parser.add_argument("proposed", type=Path)
     parser.add_argument("--consumers", type=Path, help="Yerel TypeScript tüketici servislerinin kök dizini")
     parser.add_argument("--producers", type=Path, help="Yerel Go üretici servislerinin kök dizini")
+    parser.add_argument("--json-out", type=Path, help="JSON raporunun yazılacağı dosya")
     args = parser.parse_args(sys.argv[2:] if pr_mode else None)
     try:
+        report = {"version": 1, "findings": []}
         if pr_mode:
-            return check_pr(args)
-        base, proposed = [parse_contract(path.read_bytes(), path) for path in (args.base, args.proposed)]
-        if base["$id"] != proposed["$id"]:
-            raise ValueError("Karşılaştırma aynı sözleşme sürümünü gerektirir")
-        return compare(base, proposed, args.consumers, args.producers)
+            status = check_pr(args, report)
+        else:
+            base, proposed = [parse_contract(path.read_bytes(), path) for path in (args.base, args.proposed)]
+            if base["$id"] != proposed["$id"]:
+                raise ValueError("Karşılaştırma aynı sözleşme sürümünü gerektirir")
+            status = compare(base, proposed, args.consumers, args.producers, args.proposed, report["findings"])
+        if args.json_out:
+            report["result"] = "FAILED" if status else "PASSED"
+            args.json_out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+        return status
     except (OSError, ValueError) as error:
         print(error, file=sys.stderr)
         return 2
