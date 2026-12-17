@@ -1,5 +1,14 @@
 # Değişiklik günlüğü
 
+## Yayımlanmamış · Aşama 11.5.4–11.5.5
+
+- `python policy.py preview` kaynakları bir kez tarar. Ardından yürürlükteki ve aday politikayı aynı sonuç üzerinde karşılaştırır. `--revision` ile kaynaklar çalışma ağacına dokunmadan belirli bir Git commit'inden okunur. Yeni, kapanan, istisnaya alınan ve değişmeyen ihlaller ile önemi değişen bulgular servis ve takım bazında listelenir. Önizleme politika deposuna ve dış sistemlere yazmaz.
+- Politikaya süreli `exceptions` eklendi. Her istisna kural kimliği, tüketici, sağlayıcı, sahip, gerekçe ve bitiş tarihi ister. Bitiş günü dahil geçerlidir. Süresi dolan istisna kendiliğinden uygulanmaz ve ihlal yeniden başarısız sayılır. Kullanılmayan istisnalar raporlanır. Alt kapsam, üst kapsamdaki zorunlu kurala istisna tanımlayamaz.
+- Süresi dolmuş istisna içeren taslak oluşturulamaz.
+- `policy.py store rollback --actor --reason` önceki yürürlükteki sürüme tek atomik işlemle döner. İşlem için yayın yetkisi ve gerekçe gerekir. Hem yayın hem geri alma denetim kaydına yazılır. Geri alınan sürümü temel alan taslaklar eski sayılır.
+- İstisna kapsamındaki ihlaller puandan düşülmez, yalnızca başarısızlık sonucundan çıkarılır. Rapor satırlarında sahip ve bitiş tarihiyle gösterilir.
+- 14 yeni test eklendi. Toplam 36 politika testi geçiyor.
+
 ## Yayımlanmamış · Aşama 11.5.1–11.5.3
 
 - `policy.py` ile sürümlü `archguard.policy/v1` şeması eklendi. Her kuralın sabit kimliği, gerekçesi, önem derecesi, zorunluluk düzeyi, sorumlu ekibi ve varsa ADR bağlantısı vardır. Katman, döngü ve tanımsız servis denetimleri de kendi kimlikleriyle (`AG-LAYER`, `AG-CYCLE`, `AG-UNMAPPED`) raporlanır.

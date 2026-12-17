@@ -14,15 +14,15 @@ ArchGuard AI, altı dilin kaynaklarını AST üzerinden tarar. Olay, HTTP ve mod
 
 | Planlanan aşama | Çıktı |
 | --- | --- |
-| **11.5** | Sürümlü şirket politikası ve kapsam kuralları hazır (11.5.1–11.5.3). Önizleme ve geri alma sırada. |
-| 11.6–11.7 | Altı dilde doğruluk ölçümü ve geliştirici inceleme akışı |
+| ~~11.5~~ | Tamamlandı: sürümlü politika, kapsam kuralları, onaylı geçmiş, etki önizlemesi, süreli istisna ve geri alma |
+| **11.6**–11.7 | Altı dilde doğruluk ölçümü (sıradaki) ve geliştirici inceleme akışı |
 | 12.0–12.1 | Taşınabilir kaynak paketi, kimlik ve veri yaşam döngüsü |
 | 12.2–12.4 | Bitbucket PR, Graph ve Jira ekip eşlemesi, Confluence ve Rovo kararları |
 | 13.0–13.1 | Kesinti ve yedek provası, sınırlı ekip pilotu |
 | 14.0 | Kabul kanıtları, sürüm kararı ve kontrollü yayın |
 | 15.0 | GitHub/GitLab, Linux paketi ve Docker, SARIF, İngilizce, lisans ve dış doğrulama |
 
-Sürümlü politika şeması, kapsam birleştirme ve onaylı sürüm geçmişi [mimari kılavuzunda](examples/architecture-guide.md#sürümlü-politikalar) anlatılıyor. Sıradaki iş 11.5.4: aynı commit üzerinde eski ve aday politikanın `notifications → billing` etkisini karşılaştırmak. 11.5 sonrasındaki sıra öneridir. Görev listesindeki aşamalar yayın veya dış sistemlerde işlem onayı vermez.
+Sürümlü politika şeması, kapsam birleştirme ve onaylı sürüm geçmişi [mimari kılavuzunda](examples/architecture-guide.md#sürümlü-politikalar) anlatılıyor. Etki önizlemesi, süreli istisnalar ve geri alma da aynı bölümde. Sıradaki aşama 11.6: altı dilde doğruluk ölçümü. 11.5 sonrasındaki sıra öneridir. Görev listesindeki aşamalar yayın veya dış sistemlerde işlem onayı vermez.
 
 ## Hesaplar ve bağlantılar
 

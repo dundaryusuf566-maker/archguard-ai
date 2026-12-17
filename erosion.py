@@ -121,6 +121,7 @@ def inspect(scans, policy):
             key = ("forbidden", violation["consumer"], violation["provider"])
             violation.update(meta[key] if violation["rule"] == "forbidden" else meta[violation["rule"]])
         result["policy"] = policies.stamp(document)
+        policies.apply_exceptions(document, result)
     return result
 
 
@@ -212,6 +213,12 @@ def lines(result):
         yield f"Politika · {stamp['id']}{version} · {stamp['digest'][:19]}"
     yield (f"Bağımlılık {after['dependencies']} · Uyumsuz {after['noncompliant']} · "
            f"Yayımcısı bulunamayan konu {len(after['unresolvedTopics'])}")
+    for item in after.get("waived", []):
+        exception = item["exception"]
+        yield (f"İstisna · {exception['id']} · {item.get('ruleId', item['rule'])} · {item['consumer']} -> "
+               f"{item['provider']} · sahip {exception['owner']} · bitiş {exception['expires']}")
+    for identifier in after.get("expiredExceptions", []):
+        yield f"Süresi dolmuş istisna · {identifier} artık uygulanmıyor"
     shared = [db for db in after["databases"] if len(db["services"]) > 1]
     yield (f"Ortak PostgreSQL {len(shared)} · Çözümlenemeyen başvuru {len(after['unresolvedReferences'])}")
     for db in shared:

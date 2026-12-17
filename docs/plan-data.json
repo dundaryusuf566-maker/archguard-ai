@@ -2,11 +2,11 @@
  "cover": {
   "title": "ArchGuard AI | Uygulama ve teslim planı | 11.5 – 15.0",
   "date": "17 ARALIK 2026",
-  "subtitle": "11.5.3 sonrası  /  Merkezi politikalardan pazara açılıma",
-  "lead": "Kaynaklar yerel dalda güvence altında ve sürümlü politika şeması hazır. Sıradaki iş 11.5.4 ile politika etkisini önceden göstermek. 15.0, ürünü Atlassian dışındaki şirketlere açar. Canlı gönderim kapalı kalır.",
+  "subtitle": "11.5 tamamlandı  /  Doğruluk ölçümünden pazara açılıma",
+  "lead": "Kaynaklar yerel dalda güvence altında. Merkezi politikalar sürümlü, onaylı, önizlenebilir ve geri alınabilir durumda. Sıradaki iş 11.6 ile altı dilde doğruluğu ölçmek. 15.0, ürünü Atlassian dışına açar.",
   "stats": [
    [
-    "3/60",
+    "5/60",
     "Tamamlanan alt görev"
    ],
    [
@@ -18,7 +18,7 @@
     "Alt görev"
    ]
   ],
-  "limits": "Yeni site ve ödeme yöntemi yok. Yerel sayaç tüm bulut tüketimini ölçmez. Kota bilgisi eksikse veya sonraki işlem %75 sınırına ulaşacaksa canlı işlem başlatma. 11.4 referansı 134 Python ve 22 Node.js testidir; 11.5.3 ile 22 politika testi eklendi."
+  "limits": "Yeni site ve ödeme yöntemi yok. Yerel sayaç tüm bulut tüketimini ölçmez. Kota bilgisi eksikse veya sonraki işlem %75 sınırına ulaşacaksa canlı işlem başlatma. 11.4 referansı 134 Python ve 22 Node.js testidir; 11.5 ile 36 politika testi eklendi."
  },
  "pages": [
   [
@@ -149,18 +149,18 @@
     ],
     [
      "11.5.4",
-     "Etkiyi önceden hesapla",
+     "Etkiyi önceden hesapla · tamamlandı",
      "Aynı Git revizyonunu eski ve aday politikayla tara. Yeni, kapanan ve değişmeyen ihlalleri servis ve takım bazında listele. Simülasyon sırasında kalıcı etkin sürümü ve dış sistemleri değiştirme."
     ],
     [
      "11.5.5",
-     "Yayınla ve geri al",
+     "Yayınla ve geri al · tamamlandı",
      "Yetkili onaydan sonra tek işlemle sürüm değiştir. Süreli istisnalarda sahip ve bitiş tarihi zorunlu olsun. Hatalı geçişte önceki sürüme dön ve iki işlemi de denetim kaydına ekle."
     ]
    ],
    "Eski dosya aynı sonucu üretir. Yasak bağlantı yalnızca aday sürümde görünür. Yetkisiz yayın engellenir. Geri alma önceki raporun bulgu kümesini geri getirir.",
    "İlk iş",
-   "policy.py · erosion.py · examples/policies/ · test_policy.py"
+   "policy.py · erosion.py · examples/policies/ · test_policy*.py"
   ],
   [
    "11.6 · Analiz doğruluğu ve kapsam",
@@ -552,7 +552,7 @@
     ],
     [
      "C",
-     "İkinci tur · 11.5.4–11.5.5",
+     "İkinci tur · 11.5.4–11.5.5 · tamamlandı",
      "Tek commit üzerinde iki politika sürümünü karşılaştır. Önizlemeyi, kontrollü etkinleştirmeyi ve geri almayı sırayla göster. Tam test paketinde atlanan veya başarısız kontrol varsa nedeni çözmeden sonraki sürüme geçme."
     ],
     [

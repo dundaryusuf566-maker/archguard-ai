@@ -141,6 +141,49 @@ güncellenir. Tüm işlemler `audit.jsonl` dosyasına eklenir. Depo bir kilit do
 eşzamanlı yazmayı engeller. Yarım kalmış bir işlemden sonra `.lock` dosyası kalırsa
 başka işlem çalışmadığını doğruladıktan sonra silin.
 
+### Etki önizlemesi
+
+Bir politikayı yürürlüğe almadan önce aynı kaynakları iki politikayla karşılaştırın.
+Kaynaklar bir kez taranır, böylece fark yalnızca politikadan gelir. `--revision` verilirse
+dosyalar Git nesnelerinden okunur; çalışma ağacı ve politika deposu değişmez.
+
+```powershell
+python policy.py preview --current examples/policies/organization.json --candidate aday.json --revision HEAD --python-root examples/trilingual/python --consumers examples/trilingual/ts --catalog examples/services.json --json-out lab-local/policy-preview.json
+python policy.py preview --store lab-local/policy-store --version 3 --revision HEAD --python-root src
+```
+
+Sonuç yeni, kapanan, istisnaya alınan ve değişmeyen ihlalleri, önemi değişen
+bulguları ve her takımın etkisini gösterir. Takımlar tüketici servisin katalog
+kaydından gelir. Katalogda olmayan servis `Sahipsiz` olarak sayılır. API kökü
+(`--api-root`) bu sürümde önizlemeye dahil değildir.
+
+### Süreli istisnalar
+
+```json
+"exceptions": [{"id": "EX-1", "rule": "AG-LAYER", "consumer": "payments", "provider": "invoice",
+                "owner": "Ödemeler", "expires": "2027-03-31", "reason": "Fatura API geçişi sürüyor",
+                "ticket": "KAN-42"}]
+```
+
+`id`, `rule`, `consumer`, `provider`, `owner`, `expires` ve `reason` zorunludur. `kind`
+ve `topic` istisnayı tek bir bağlantıya daraltır. Bitiş günü dahil istisna uygulanır.
+Ertesi gün ihlal yeniden başarısız sayılır ve raporda `expiredException` olarak işaretlenir.
+İstisna kapsamındaki ihlal `waived` listesine taşınır ve puan değişmez. Hiçbir bulguyla
+eşleşmeyen istisna `unusedExceptions` içinde görünür. Alt kapsam üst kapsamın zorunlu
+kuralına istisna tanımlayamaz; böyle bir istisna kuralın tanımlandığı kapsamda onaylanmalıdır.
+Süresi dolmuş istisna içeren taslak depoya alınmaz.
+
+### Geri alma
+
+```powershell
+python policy.py store lab-local/policy-store --approvers mimar,cto rollback --actor cto --reason "Yanlış alarm artışı"
+```
+
+Geri alma, yürürlükteki sürümden önce yürürlükte olan sürüme döner. `HEAD.json` tek
+atomik yazımla güncellenir. Yayın ve geri alma, gerekçeleriyle birlikte `audit.jsonl`
+dosyasına eklenir. Geri dönülen sürüm, önceki raporun bulgu kümesini aynen üretir.
+Geri alınan sürüm temel alınarak hazırlanan taslaklar artık yayınlanamaz.
+
 Bu sürümde onaylayıcı adları komut satırından verilir ve kimlik doğrulanmaz. Kimliğin
 güvenilen oturumdan alınması 12.1 aşamasının konusudur.
 

@@ -1,8 +1,8 @@
 # ArchGuard AI · Uygulama ve teslim planı
 
-17 Aralık 2026 · 11.5.3 sonrası yerel pilot · [PDF sürümü](../output/pdf/ArchGuard-AI-Yol-Haritasi.pdf)
+17 Aralık 2026 · 11.5 sonrası yerel pilot · [PDF sürümü](../output/pdf/ArchGuard-AI-Yol-Haritasi.pdf)
 
-11.5.1–11.5.3 tamamlandı; sıradaki adım 11.5.4. Daha sonraki numaralar önerilen sırayı gösterir. 12 ana aşama ve 60 alt görev tanımlanmıştır. Hesaplar için canlı kontrol yapılmadı. Ödeme yöntemi eklenmeyecek, yeni site açılmayacak ve dış gönderim kapalı kalacak.
+11.5 aşaması tamamlandı; sıradaki adım 11.6. Daha sonraki numaralar önerilen sırayı gösterir. 12 ana aşama ve 60 alt görev tanımlanmıştır. Hesaplar için canlı kontrol yapılmadı. Ödeme yöntemi eklenmeyecek, yeni site açılmayacak ve dış gönderim kapalı kalacak.
 
 11.4 referansında 134 Python ve 22 Node.js testi geçti. Yerel otomasyon sayacı ile Forge rezervasyon sınırı gerçek Atlassian faturasını, Rovo kredisini veya Pipeline dakikalarını ölçmez. Sonraki işlem %75 sınırına ulaşacaksa veya bütçe doğrulanamıyorsa canlı işe başlanmamalı.
 
@@ -78,9 +78,9 @@ Bir ekip yeni bir kuralın hangi hizmetleri etkileyeceğini etkinleştirmeden ö
   Kuruluş, takım ve depo ayarlarını birleştir. Aynı öncelikte çelişen kararları reddet. Alt kapsamın zorunlu kuruluş kuralını sessizce gevşetmesini engelle. Etkin kararın hangi dosyadan geldiğini göster.
 - [x] **11.5.3 · Değişiklik geçmişini tut** · 17 Aralık · `policy.py store`  
   Taslak, onaylı ve yürürlükteki sürümleri ayır. İçerik özeti, oluşturma zamanı ve onaylayan bilgisini sakla. Her raporu kullanılan politika sürümüne bağla. Eşzamanlı iki güncellemede eski taslağı durdur.
-- [ ] **11.5.4 · Etkiyi önceden hesapla**  
+- [x] **11.5.4 · Etkiyi önceden hesapla** · 17 Aralık · `policy.py preview`  
   Aynı Git revizyonunu eski ve aday politikayla tara. Yeni, kapanan ve değişmeyen ihlalleri servis ve takım bazında listele. Simülasyon sırasında kalıcı etkin sürümü ve dış sistemleri değiştirme.
-- [ ] **11.5.5 · Yayınla ve geri al**  
+- [x] **11.5.5 · Yayınla ve geri al** · 17 Aralık · `exceptions`, `store rollback`  
   Yetkili onaydan sonra tek işlemle sürüm değiştir. Süreli istisnalarda sahip ve bitiş tarihi zorunlu olsun. Hatalı geçişte önceki sürüme dön ve iki işlemi de denetim kaydına ekle.
 
 **Kabul ölçütü** · Eski dosya aynı sonucu üretir. Yasak bağlantı yalnızca aday sürümde görünür. Yetkisiz yayın engellenir. Geri alma önceki raporun bulgu kümesini geri getirir.
@@ -313,7 +313,7 @@ Her satır için tarih, sorumlu, ilgili commit, kanıt bağlantısı ve açık r
   17 Aralık: tüm kaynaklar yerel `release/11.4-sources` dalında commit edildi, push yapılmadı. Açık kalan: yeni klasörde temiz kurulum ve tam test. Gizli değerlerle yerel raporları ayrı tut. Eski ZIP ve uzak dal tek başına yeterli kabul edilmez.
 - [x] **B · İlk geliştirme turu · 11.5.1–11.5.3**  
   Politika şemasını ve dönüştürücüyü yaz. Mevcut üç örnek üzerinde eski ve yeni biçimin sonuçlarını karşılaştır. Kural çakışması, yetkisiz işlem ve eşzamanlı değişiklik testlerini ekle. Dış hesap gerekmez.
-- [ ] **C · İkinci tur · 11.5.4–11.5.5**  
+- [x] **C · İkinci tur · 11.5.4–11.5.5**  
   Tek commit üzerinde iki politika sürümünü karşılaştır. Önizlemeyi, kontrollü etkinleştirmeyi ve geri almayı sırayla göster. Tam test paketinde atlanan veya başarısız kontrol varsa nedeni çözmeden sonraki sürüme geçme.
 - [ ] **D · Canlı bağlantı öncesi · karar bekliyor**  
   Proje sahibi mevcut siteyi, hedef depoyu, izinleri, güncel bütçeyi ve durdurma sorumlusunu kontrol eder. Ölçüm yoksa canlı denemeyi beklet. Yeni site, ödeme yöntemi ve sürekli yazma kapsam dışında kalır.

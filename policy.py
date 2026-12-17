@@ -9,7 +9,11 @@
   came from.
 * ``PolicyStore`` keeps draft, approved and active versions with content digests,
   approvers and an append-only audit log. A draft built on an outdated active
-  version cannot be activated.
+  version cannot be activated; ``rollback`` restores the previous active version.
+* ``preview`` scans once and compares the active and a candidate policy on the
+  same sources, per service and team, without writing anything (11.5.4).
+* Time-limited ``exceptions`` need an owner, a reason and an expiry date. Expired
+  exceptions stop applying automatically (11.5.5).
 """
 import argparse
 import contextlib
@@ -19,7 +23,7 @@ import json
 import os
 import re
 import sys
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 SCHEMA = "archguard.policy/v1"
@@ -30,11 +34,14 @@ ENFORCEMENT = ("mandatory", "advisory")
 CHECKS = {"layer": "AG-LAYER", "cycle": "AG-CYCLE", "unmapped": "AG-UNMAPPED"}
 SECTIONS = ("layers", "allows", "modules", "hosts")
 TOP = {"schema", "id", "scope", "title", "defaults", "locked", "layers", "allows", "rules",
-       "checks", "modules", "hosts", "origin"}
+       "checks", "modules", "hosts", "exceptions", "origin"}
 RULE_KEYS = {"id", "type", "from", "to", "severity", "rationale", "owner", "adr", "enforcement", "disabled"}
 META_KEYS = {"id", "severity", "rationale", "owner", "adr", "enforcement"}
 TEXT_KEYS = ("rationale", "owner", "adr")
 ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
+EXCEPTION_KEYS = {"id", "rule", "consumer", "provider", "kind", "topic", "owner", "expires", "reason", "ticket"}
+DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+today = date.today  # replaced in tests
 
 
 class PolicyError(ValueError):
@@ -143,9 +150,33 @@ def validate_document(document, *, complete=True):
         if identifier in seen:
             fail(f"yinelenen kural kimliği {identifier}")
         seen.add(identifier)
+    exceptions = document.get("exceptions", [])
+    if not isinstance(exceptions, list):
+        fail("exceptions bir liste olmalı")
+    names = set()
+    for item in exceptions:
+        if (not isinstance(item, dict) or set(item) - EXCEPTION_KEYS
+                or not {"id", "rule", "consumer", "provider", "owner", "expires", "reason"} <= set(item)):
+            fail("her istisna id, rule, consumer, provider, owner, expires ve reason içermeli")
+        if not isinstance(item["id"], str) or not ID.match(item["id"]) or item["id"] in names:
+            fail(f"geçersiz veya yinelenen istisna kimliği {item.get('id')!r}")
+        names.add(item["id"])
+        if any(not _text(item[key]) for key in item):
+            fail(f"istisna {item['id']}: alanlar boş olamaz")
+        if not DAY.match(item["expires"]):
+            fail(f"istisna {item['id']}: expires YYYY-AA-GG biçiminde olmalı")
+        try:
+            date.fromisoformat(item["expires"])
+        except ValueError:
+            fail(f"istisna {item['id']}: geçersiz bitiş tarihi {item['expires']}")
     if "origin" in document and not isinstance(document["origin"], dict):
         fail("origin bir nesne olmalı")
     if complete:
+        known = ({rule["id"] for rule in rules if not rule.get("disabled")}
+                 | {checks.get(check, {}).get("id", identifier) for check, identifier in CHECKS.items()})
+        for item in exceptions:
+            if item["rule"] not in known:
+                fail(f"istisna {item['id']}: etkin kural bulunamadı {item['rule']}")
         if not document.get("layers"):
             fail("en az bir servis katmanı gerekli")
         import erosion  # local import: erosion imports this module
@@ -261,6 +292,95 @@ def stamp(document):
     return result
 
 
+def _matches(item, violation):
+    return (item["rule"] == violation.get("ruleId") and item["consumer"] == violation["consumer"]
+            and item["provider"] == violation["provider"] and item.get("kind", violation["kind"]) == violation["kind"]
+            and item.get("topic", violation["topic"]) == violation["topic"])
+
+
+def apply_exceptions(document, result, on=None):
+    """Move violations covered by a valid exception to ``waived``; expired ones keep failing."""
+    exceptions = document.get("exceptions", [])
+    if not exceptions:
+        return result
+    on = on or today()
+    valid = [item for item in exceptions if date.fromisoformat(item["expires"]) >= on]
+    expired = [item for item in exceptions if date.fromisoformat(item["expires"]) < on]
+    kept, waived, used = [], [], set()
+    for violation in result["violations"]:
+        hit = next((item for item in valid if _matches(item, violation)), None)
+        if hit is not None:
+            used.add(hit["id"])
+            waived.append(dict(violation, exception={k: hit[k] for k in ("id", "owner", "expires", "reason", "ticket")
+                                                     if k in hit}))
+            continue
+        old = next((item for item in expired if _matches(item, violation)), None)
+        if old is not None:
+            violation["expiredException"] = {k: old[k] for k in ("id", "owner", "expires")}
+        kept.append(violation)
+    result.update(violations=kept, waived=waived, expiredExceptions=sorted(item["id"] for item in expired),
+                  unusedExceptions=sorted(item["id"] for item in valid if item["id"] not in used))
+    return result
+
+
+def _key(violation):
+    return violation["rule"], violation["consumer"], violation["provider"], violation["kind"], violation["topic"]
+
+
+def preview(scans, current, candidate, catalog=None):
+    """Compare two policies on the same scanned sources. Nothing is written."""
+    import erosion
+    if current is None:
+        current = {"layers": {}, "allows": {}, "forbidden": []}
+    before = erosion.inspect(copy.deepcopy(scans), current) if current.get("layers") else None
+    after = erosion.inspect(copy.deepcopy(scans), candidate)
+    old = {_key(v): v for v in (before or {"violations": []})["violations"]}
+    new = {_key(v): v for v in after["violations"]}
+    newly_waived = {_key(v): v for v in after.get("waived", [])}
+    introduced = [new[k] for k in sorted(new.keys() - old.keys())]
+    waived = [newly_waived[k] for k in sorted(newly_waived.keys() & old.keys())]
+    resolved = [old[k] for k in sorted(old.keys() - new.keys() - newly_waived.keys())]
+    unchanged = sorted(old.keys() & new.keys())
+    changes = []
+    for k in unchanged:
+        if (old[k].get("ruleId"), old[k].get("severity")) != (new[k].get("ruleId"), new[k].get("severity")):
+            changes.append(dict(rule=k[0], consumer=k[1], provider=k[2], kind=k[3], topic=k[4],
+                                before=dict(ruleId=old[k].get("ruleId"), severity=old[k].get("severity")),
+                                after=dict(ruleId=new[k].get("ruleId"), severity=new[k].get("severity"))))
+    services, teams = {}, {}
+    for group, items in (("introduced", introduced), ("resolved", resolved), ("waived", waived)):
+        for violation in items:
+            service = violation["consumer"]
+            team = (catalog or {}).get(service, {}).get("team", "Sahipsiz")
+            for table, name in ((services, service), (teams, team)):
+                table.setdefault(name, {"introduced": 0, "resolved": 0, "waived": 0})[group] += 1
+    return {"current": stamp(current) if is_versioned(current) else None, "candidate": stamp(candidate),
+            "score": {"current": before["score"] if before else None, "candidate": after["score"]},
+            "introduced": introduced, "resolved": resolved, "waived": waived, "unchanged": len(unchanged),
+            "severityChanges": changes, "services": dict(sorted(services.items())),
+            "teams": dict(sorted(teams.items())), "expiredExceptions": after.get("expiredExceptions", [])}
+
+
+def preview_lines(result):
+    def name(item):
+        if item is None:
+            return "politika yok"
+        return item["id"] + (f" sürüm {item['version']}" if "version" in item else "") + f" ({item['digest'][:19]})"
+    score = lambda value: "ölçülemedi" if value is None else f"{value:g}/100"
+    yield f"Politika önizlemesi · {name(result['current'])} -> {name(result['candidate'])}"
+    yield f"Mimari uyum · {score(result['score']['current'])} -> {score(result['score']['candidate'])}"
+    yield (f"Yeni {len(result['introduced'])} · Kapanan {len(result['resolved'])} · İstisnaya alınan "
+           f"{len(result['waived'])} · Değişmeyen {result['unchanged']} · Önemi değişen {len(result['severityChanges'])}")
+    for team, counts in result["teams"].items():
+        yield f"Takım {team} · yeni {counts['introduced']} · kapanan {counts['resolved']} · istisna {counts['waived']}"
+    for label, items in (("Yeni", result["introduced"]), ("Kapanan", result["resolved"]), ("İstisna", result["waived"])):
+        for item in items:
+            yield (f"{label} · {item.get('ruleId', item['rule'])} · {item['consumer']} -> {item['provider']} · "
+                   f"{item['kind']} · {item['topic']}")
+    for item in result["expiredExceptions"]:
+        yield f"Süresi dolmuş istisna · {item}"
+
+
 # --------------------------------------------------------------------------- scope merge
 
 def _relaxations(old, new):
@@ -292,6 +412,7 @@ def merge(documents):
     owners, locks, sources = {}, {}, {}
     rules, rule_owner = {}, {}
     checks, check_owner = {}, {}
+    exceptions, exception_owner = {}, {}
     for document in ordered:
         defaults = document.get("defaults", {})
         for section in SECTIONS:
@@ -366,6 +487,23 @@ def merge(documents):
             sources.setdefault(f"rules.{rule['id']}", []).append(document["id"])
         for section in document.get("locked", []):
             locks.setdefault(section, document)
+        for item in document.get("exceptions", []):
+            if item["id"] in exceptions:
+                raise PolicyError(f"Çakışma: {item['id']} istisnası {label(exception_owner[item['id']])} ve "
+                                  f"{label(document)} içinde tanımlı")
+            exceptions[item["id"]] = copy.deepcopy(item)
+            exception_owner[item["id"]] = document
+            sources[f"exceptions.{item['id']}"] = [document["id"]]
+    for identifier, item in exceptions.items():
+        holder = exception_owner[identifier]
+        if item["rule"] in rules:
+            target, owner_doc = rules[item["rule"]], rule_owner[item["rule"]]
+        else:
+            check = next((c for c, meta in checks.items() if meta["id"] == item["rule"]), None)
+            target, owner_doc = (checks[check], check_owner[check]) if check else (None, None)
+        if target is not None and target["enforcement"] == "mandatory" and rank(holder) > rank(owner_doc):
+            raise PolicyError(f"{label(holder)}: {identifier} istisnası {label(owner_doc)} içindeki zorunlu "
+                              f"{item['rule']} kuralını gevşetir; istisnayı kuralın kapsamında onaylatın")
     specific = ordered[-1]
     effective = {"schema": SCHEMA, "id": f"effective:{specific['id']}", "scope": dict(specific["scope"])}
     if "title" in specific:
@@ -377,6 +515,8 @@ def merge(documents):
             effective[section] = sections[section]
     effective["rules"] = [rules[key] for key in rules]
     effective["checks"] = {check: {k: v for k, v in meta.items()} for check, meta in checks.items()}
+    if exceptions:
+        effective["exceptions"] = list(exceptions.values())
     effective["origin"] = {"merged": [dict(id=d["id"], level=d["scope"]["level"], name=d["scope"]["name"],
                                            digest=content_digest(d)) for d in ordered],
                            "sources": sources}
@@ -472,6 +612,10 @@ class PolicyStore:
         if not _text(author):
             raise Unauthorized("Taslak için yazar gerekli")
         validate_document(document, complete=False)
+        day = date.fromisoformat(self.clock()[:10])
+        stale = [item["id"] for item in document.get("exceptions", []) if date.fromisoformat(item["expires"]) < day]
+        if stale:
+            raise PolicyError("Süresi dolmuş istisna yeni taslağa eklenemez: " + ", ".join(stale))
         with self._locked():
             numbers = self.numbers()
             if numbers:
@@ -523,6 +667,31 @@ class PolicyStore:
             self._write(self.root / "HEAD.json", head)
             self._audit("activate", number, actor, digest=record["digest"], previous=previous)
         return self.summary(number)
+
+    def rollback(self, actor, reason):
+        """Return to the version that was active before the current one, in one atomic step."""
+        if not _text(reason):
+            raise PolicyError("Geri alma için gerekçe gerekli")
+        with self._locked():
+            if actor not in self.activators:
+                raise Unauthorized(f"{actor} politika geri alma yetkisine sahip değil")
+            head = self.head()
+            current = head["active"]
+            forward = [item for item in head["activations"] if item["version"] == current and not item.get("rollback")]
+            target = forward[-1]["previous"] if forward else None
+            if current is None or target is None:
+                raise PolicyError("Geri dönülecek önceki sürüm yok")
+            record = self.record(target)
+            head = {"active": target, "policyId": record["policyId"], "digest": record["digest"],
+                    "activations": head["activations"] + [dict(version=target, at=self.clock(), by=actor,
+                                                               previous=current, rollback=True, reason=reason)]}
+            self._write(self.root / "HEAD.json", head)
+            self._audit("rollback", target, actor, digest=record["digest"], previous=current, reason=reason)
+        return self.summary(target)
+
+    def preview(self, number, scans, catalog=None):
+        """Active policy versus version ``number`` on the same sources. Read only."""
+        return preview(scans, self.active(), self.export(number), catalog)
 
     # -- queries
     def summary(self, number):
@@ -594,10 +763,24 @@ def main(argv=None):
         action = actions.add_parser(name)
         action.add_argument("version", type=int)
         action.add_argument("--actor", required=True)
+    back = actions.add_parser("rollback")
+    back.add_argument("--actor", required=True)
+    back.add_argument("--reason", required=True)
     actions.add_parser("history")
     export = actions.add_parser("export")
     export.add_argument("version", type=int, nargs="?")
     export.add_argument("--out", type=Path)
+    view = commands.add_parser("preview", help="Aynı kaynakları yürürlükteki ve aday politikayla karşılaştır")
+    view.add_argument("--candidate", type=Path, help="Aday politika dosyası")
+    view.add_argument("--current", type=Path, help="Yürürlükteki politika dosyası")
+    view.add_argument("--store", type=Path, help="Politika deposu; --version ile aday sürüm seçilir")
+    view.add_argument("--version", type=int)
+    view.add_argument("--repo", type=Path, default=Path("."))
+    view.add_argument("--revision", help="Kaynakları bu Git sürümünden oku (çalışma ağacına dokunmaz)")
+    for option in ("consumers", "producers", "python-root", "java-root", "csharp-root", "rust-root"):
+        view.add_argument("--" + option, type=Path)
+    view.add_argument("--catalog", type=Path)
+    view.add_argument("--json-out", type=Path)
     args = parser.parse_args(argv)
     try:
         if args.command == "upgrade":
@@ -615,6 +798,8 @@ def main(argv=None):
             _emit(effective, args.out)
             for key in args.explain:
                 print(f"{key} <- {' -> '.join(explain(effective, key)) or 'tanımsız'}", file=sys.stderr)
+        elif args.command == "preview":
+            return _preview_command(args)
         else:
             approvers = [item.strip() for item in args.approvers.split(",") if item.strip()]
             repo = PolicyStore(args.root, approvers=approvers)
@@ -624,6 +809,8 @@ def main(argv=None):
                 _emit(repo.approve(args.version, args.actor), None)
             elif args.action == "activate":
                 _emit(repo.activate(args.version, args.actor), None)
+            elif args.action == "rollback":
+                _emit(repo.rollback(args.actor, args.reason), None)
             elif args.action == "history":
                 _emit(repo.history(), None)
             else:
@@ -634,6 +821,49 @@ def main(argv=None):
     except (PolicyError, ValueError, OSError) as error:
         print(f"Hata: {error}", file=sys.stderr)
         return 2
+    return 0
+
+
+def _preview_command(args):
+    import archguard
+    from ownership import load_catalog
+    roots = dict(python_root=args.python_root, java_root=args.java_root, csharp_root=args.csharp_root,
+                 rust_root=args.rust_root)
+    if not any((args.consumers, args.producers, *roots.values())):
+        raise PolicyError("En az bir kaynak dizini gerekli")
+    if args.store:
+        repo = PolicyStore(args.store)
+        current = _read(args.current) if args.current else repo.active()
+        if args.candidate:
+            candidate = _read(args.candidate)
+        elif args.version:
+            candidate = repo.export(args.version)
+        else:
+            raise PolicyError("--candidate veya --version gerekli")
+    else:
+        if not args.candidate:
+            raise PolicyError("--candidate gerekli")
+        current = _read(args.current) if args.current else None
+        candidate = _read(args.candidate)
+    if not is_versioned(candidate):
+        candidate = upgrade(candidate, policy_id="candidate")
+    validate_document(candidate)
+    if current is not None:
+        import erosion
+        erosion.validate(current)
+    if args.revision:
+        repository = archguard.git(args.repo, "rev-parse", "--absolute-git-dir").decode().strip()
+        commit = archguard.git(args.repo, "rev-parse", "--verify", args.revision + "^{commit}").decode().strip()
+        scans = archguard.revision_scan(repository, commit, args.consumers, args.producers, **roots)
+    else:
+        commit = None
+        scans = archguard.scan_services(args.consumers, args.producers, **roots)
+    result = preview(scans, current, candidate, load_catalog(args.catalog) if args.catalog else None)
+    result["revision"] = commit
+    for line in preview_lines(result):
+        print(line)
+    if args.json_out:
+        _emit(result, args.json_out)
     return 0
 
 
