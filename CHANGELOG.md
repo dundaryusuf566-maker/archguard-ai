@@ -1,5 +1,12 @@
 # Değişiklik günlüğü
 
+## Yayımlanmamış · Aşama 12.0.2 (sürüyor) · Windows doğrulaması
+
+- İlk tam Windows kontrolü (Windows 10.0.26300, Python 3.13 Microsoft Store, Node 26): 204 Python ve 22 Node testi geçti, başarısız test yok. Atlanan 9 test JDK gerektiriyordu; Chrome testi `ARCHGUARD_BROWSER` ile çalıştı.
+- JDK artık PATH ve `JAVA_HOME` dışında standart kurulum klasörlerinde de aranır: Windows'ta Eclipse Adoptium, Microsoft, Oracle, Zulu, Amazon Corretto ve BellSoft; macOS'ta JavaVirtualMachines; Linux'ta `/usr/lib/jvm`. 17'den eski sürümler atlanır, en yeni sürüm seçilir. Böylece JDK'yı kurduktan sonra yeni konsol açmadan da Java analizi çalışır. Bulunamazsa hata mesajı yeni konsol açmayı veya `winget install EclipseAdoptium.Temurin.21.JDK` komutunu önerir.
+- `python tools/project.py` komut verilmeden çalıştırıldığında sık kullanılan komutları Türkçe listeler.
+- 3 yeni test eklendi.
+
 ## Yayımlanmamış · Aşama 12.0.1
 
 - `python tools/release.py inventory` çalışma kopyasındaki her dosyayı dört gruba ayırır: sürüme girecek kaynak, yeniden üretilebilir (`.ci-bin`, `node_modules`, `jira-graph/static/app.js`, önbellekler), yerel veri (`lab-local`) ve incelenecek. İncelenecek dosya kaldıkça sürüm hazır sayılmaz.

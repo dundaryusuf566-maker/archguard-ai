@@ -9,6 +9,42 @@ import subprocess
 import tempfile
 
 
+MINIMUM = 17
+VENDORS = ("Eclipse Adoptium", "Java", "Microsoft", "Zulu", "Amazon Corretto", "BellSoft", "OpenJDK", "Semeru")
+
+
+def search_patterns():
+    """Standard JDK install locations, used when javac is not on PATH (for example in a console
+    opened before the JDK was installed)."""
+    if os.name == "nt":
+        roots = {os.environ.get(k) for k in ("ProgramFiles", "ProgramW6432", "ProgramFiles(x86)")} - {None}
+        return [str(Path(root) / vendor / "*" / "bin" / "javac.exe") for root in sorted(roots) for vendor in VENDORS]
+    return ["/usr/lib/jvm/*/bin/javac", "/Library/Java/JavaVirtualMachines/*/Contents/Home/bin/javac",
+            "/opt/homebrew/opt/openjdk*/bin/javac", "/usr/local/opt/openjdk*/bin/javac"]
+
+
+def major(name):
+    """JDK major version from a folder name: jdk-21.0.13-hotspot -> 21, jdk1.8.0_301 -> 8."""
+    import re
+    numbers = [int(n) for n in re.findall(r"\d+", name)]
+    if not numbers:
+        return 0
+    return numbers[1] if numbers[0] == 1 and len(numbers) > 1 else numbers[0]
+
+
+def installed():
+    import glob
+    found = []
+    for pattern in search_patterns():
+        for match in glob.glob(pattern):
+            path = Path(match)
+            home = path.parents[1]
+            name = home.parent.name if home.name == "Home" else home.name
+            if path.is_file() and major(name) >= MINIMUM:
+                found.append((major(name), name, path))
+    return [path for _, _, path in sorted(found, reverse=True)]
+
+
 def compiler():
     path = shutil.which("javac")
     if path:
@@ -17,7 +53,8 @@ def compiler():
         path = Path(os.environ["JAVA_HOME"]) / "bin" / ("javac.exe" if os.name == "nt" else "javac")
         if path.is_file():
             return path.resolve()
-    return None
+    candidates = installed()
+    return candidates[0].resolve() if candidates else None
 
 
 def invoke(command, cwd):
@@ -37,7 +74,9 @@ def invoke(command, cwd):
 def scanner():
     javac = compiler()
     if not javac:
-        raise ValueError("Java analizi için JDK 17+ gerekli. PATH veya JAVA_HOME ayarlayın.")
+        raise ValueError("Java analizi için JDK 17+ gerekli. PATH, JAVA_HOME ve standart kurulum klasörlerinde "
+                         "bulunamadı. JDK'yı yeni kurduysanız yeni bir konsol açın; kurulu değilse örneğin "
+                         "'winget install EclipseAdoptium.Temurin.21.JDK' ile kurun.")
     java = javac.with_name("java" + javac.suffix)
     directory = tempfile.TemporaryDirectory(prefix="archguard-jdk-")
     atexit.register(directory.cleanup)
