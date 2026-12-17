@@ -1,5 +1,14 @@
 # Değişiklik günlüğü
 
+## Yayımlanmamış · Aşama 11.5.1–11.5.3
+
+- `policy.py` ile sürümlü `archguard.policy/v1` şeması eklendi. Her kuralın sabit kimliği, gerekçesi, önem derecesi, zorunluluk düzeyi, sorumlu ekibi ve varsa ADR bağlantısı vardır. Katman, döngü ve tanımsız servis denetimleri de kendi kimlikleriyle (`AG-LAYER`, `AG-CYCLE`, `AG-UNMAPPED`) raporlanır.
+- `python policy.py upgrade` eski `layers/allows/forbidden` dosyasını kayıpsız dönüştürür. Eski ve yeni biçim aynı bağımlılıkları, puanı ve çıkış kodunu üretir. Analiz, panel ve PR akışı iki biçimi de kabul eder.
+- `python policy.py merge` kuruluş, takım ve depo politikalarını birleştirir. Aynı öncelikteki çelişkiler reddedilir. Alt kapsam zorunlu bir kuralı kapatamaz, tavsiyeye indiremez ve önemini düşüremez. Ayrıca üst kapsamın katman modelini genişletemez. Her kararın hangi dosyadan geldiği `origin.sources` içinde, `--explain` ile de komut satırında görünür.
+- `python policy.py store` taslak, onaylı, yürürlükte ve geçmiş sürümleri içerik özetiyle tutar. Taslağı hazırlayan kişi onu onaylayamaz. Yürürlükteki sürüm değiştikten sonra eski temele dayanan taslak yayınlanamaz. Sonradan değiştirilen sürüm dosyası reddedilir ve her işlem `audit.jsonl` dosyasına yazılır.
+- v1 politikayla üretilen raporlar `architecture.after.policy` altında politika kimliğini, sürümünü ve özetini taşır. İhlal satırları kural kimliğini ve önem derecesini gösterir.
+- Örnek kapsam dosyaları `examples/policies/` altında. 22 yeni test eklendi.
+
 ## Yayımlanmamış · Aşama 11.1
 
 - Döngü araması güçlü bağlı bileşenlerle sınırlandı. Etki sıralaması ortak alt yolları tekrar hesaplamadan servis ve takım kümelerini birleştirir.

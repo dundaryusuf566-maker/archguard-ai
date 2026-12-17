@@ -5,6 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import erosion
+import policy as policies
 from ownership import load_catalog, unique_keys
 
 ROOT = Path(__file__).parent
@@ -40,7 +41,8 @@ def build(reports, output=DEFAULT, *, demo=False, architecture=None, catalog=Non
     if architecture:
         policy = json.loads(architecture.read_bytes(), object_pairs_hook=unique_keys)
         erosion.validate(policy)
-        context["policy"] = {k: policy[k] for k in ("layers", "allows", "forbidden")}
+        engine = policies.to_engine(policy)
+        context["policy"] = {k: engine[k] for k in ("layers", "allows", "forbidden")}
     if catalog:
         services = load_catalog(catalog)
         context["teams"] = {s: entry["team"] for s, entry in services.items()}

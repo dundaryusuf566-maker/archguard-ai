@@ -1,0 +1,21 @@
+{
+  "schema": "archguard.policy/v1",
+  "id": "repo-notifications",
+  "scope": {
+    "level": "repository",
+    "name": "notifications"
+  },
+  "hosts": {
+    "notifications.test": "notifications"
+  },
+  "rules": [
+    {
+      "id": "IL-NOTIFY-LEDGER",
+      "type": "forbidden",
+      "from": "notifications",
+      "to": "ledger",
+      "enforcement": "advisory",
+      "severity": "error"
+    }
+  ]
+}

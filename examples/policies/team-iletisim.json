@@ -1,0 +1,22 @@
+{
+  "schema": "archguard.policy/v1",
+  "id": "team-iletisim",
+  "scope": {
+    "level": "team",
+    "name": "İletişim"
+  },
+  "defaults": {
+    "owner": "İletişim",
+    "severity": "warning"
+  },
+  "rules": [
+    {
+      "id": "IL-NOTIFY-LEDGER",
+      "type": "forbidden",
+      "from": "notifications",
+      "to": "ledger",
+      "enforcement": "advisory",
+      "rationale": "Bildirimler muhasebe kayıtlarını doğrudan okumamalı; raporlama özetini kullanmalı."
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "schema": "archguard.policy/v1",
+  "id": "pilot-organization",
+  "scope": {
+    "level": "organization",
+    "name": "ArchGuard Pilot"
+  },
+  "title": "Pilot kuruluş mimari politikası",
+  "defaults": {
+    "owner": "Platform Mimarisi"
+  },
+  "layers": {
+    "payments": "core",
+    "contracts": "business",
+    "refunds": "core",
+    "archive": "core",
+    "audit": "business",
+    "billing": "business",
+    "invoice": "business",
+    "ledger": "accounting",
+    "reporting": "delivery",
+    "notifications": "delivery"
+  },
+  "allows": {
+    "core": [
+      "core"
+    ],
+    "business": [
+      "core",
+      "business"
+    ],
+    "accounting": [
+      "business"
+    ],
+    "delivery": [
+      "business",
+      "accounting"
+    ]
+  },
+  "rules": [
+    {
+      "id": "AG-FORBID-notifications-billing",
+      "type": "forbidden",
+      "from": "notifications",
+      "to": "billing",
+      "severity": "error",
+      "enforcement": "mandatory",
+      "rationale": "Bildirim servisi faturalama verisini olaylar üzerinden almalı; doğrudan bağlantı iki teslim akışını birbirine kilitler.",
+      "owner": "İletişim"
+    }
+  ],
+  "checks": {
+    "layer": {
+      "rationale": "Servisler yalnızca kendi katmanına izin verilen katmanlara bağımlı olabilir.",
+      "severity": "error"
+    },
+    "cycle": {
+      "rationale": "Döngüler bağımsız dağıtımı engeller.",
+      "severity": "error"
+    },
+    "unmapped": {
+      "rationale": "Katmanı bilinmeyen servis denetlenemez; kapsam eksikliği sessizce geçmemeli.",
+      "severity": "warning"
+    }
+  },
+  "modules": {
+    "contracts.money": "contracts",
+    "@pilot/contracts-money": "contracts",
+    "@pilot/reporting-money": "reporting",
+    "pilot.local/contracts/money": "contracts",
+    "pilot.local/reporting/money": "reporting",
+    "pilot.contracts.Money": "contracts",
+    "pilot.reporting.Money": "reporting",
+    "Pilot.Contracts.Money": "contracts",
+    "Pilot.Reporting.Money": "reporting",
+    "contracts::money::Money": "contracts",
+    "reporting::money::Money": "reporting",
+    "reporting.models": "reporting",
+    "invoice.totals": "invoice",
+    "example.com/archguard/pilot/payments": "payments",
+    "example.com/archguard/pilot/ledger": "ledger",
+    "@pilot/billing": "billing",
+    "pilot.payments": "payments",
+    "com.pilot.invoice": "invoice"
+  },
+  "hosts": {
+    "payments.test": "payments",
+    "billing.test": "billing",
+    "ledger.test": "ledger",
+    "reporting.test": "reporting"
+  }
+}

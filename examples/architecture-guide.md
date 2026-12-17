@@ -85,6 +85,65 @@ denetim için 0, ihlal için 1, girdi veya analiz hatası için 2'dir.
 Kataloglu raporu Jira'daki ArchGuard sayfasında açabilirsiniz. Ayrıntılı
 kanıtlar JSON içindeki `architecture` bölümünde ve HTML raporunda bulunur.
 
+## Sürümlü politikalar
+
+`--architecture` eski biçimi ve `archguard.policy/v1` şemasını birlikte kabul eder.
+Eski dosya değiştirilmeden çalışmaya devam eder. v1 dosyasında `forbidden` listesi
+yerine kimlikli `rules` kullanılır. Her kuralın `severity` (info, warning, error,
+critical), `enforcement` (mandatory, advisory), `rationale`, `owner` ve `adr` alanları
+vardır. Katman, döngü ve tanımsız servis denetimleri `checks` altında aynı alanlarla
+açıklanır. Raporda her ihlal kural kimliğini, `architecture.after.policy` ise
+politikanın kimliğini, sürümünü ve içerik özetini taşır.
+
+```powershell
+python policy.py upgrade examples/architecture.json --id acme-architecture --name Acme --out org.json
+python policy.py validate org.json
+```
+
+### Kapsamlar
+
+[Örnek kuruluş](policies/organization.json), [takım](policies/team-iletisim.json) ve
+[depo](policies/repository-notifications.json) dosyaları birlikte kullanılabilir.
+Birleştirme sırası kuruluş, takım ve depodur. Dosyaların komuttaki sırası sonucu
+değiştirmez.
+
+```powershell
+python policy.py merge examples/policies/organization.json examples/policies/team-iletisim.json examples/policies/repository-notifications.json --out effective.json --explain rules.IL-NOTIFY-LEDGER
+python archguard.py ... --architecture effective.json
+```
+
+- Aynı öncelikteki iki dosya aynı anahtara farklı değer verirse birleştirme durur.
+- Zorunlu bir kural alt kapsamda kapatılamaz, tavsiyeye indirilemez, önemi
+  düşürülemez ve kapsadığı bağlantı değiştirilemez. Önemi yükseltilebilir.
+- Katman denetimi zorunluysa alt kapsam üst kapsamın atadığı servis katmanını
+  değiştiremez ve `allows` iznini genişletemez. Yeni servis eklemek ve izni
+  daraltmak serbesttir.
+- `locked` listesindeki bölümlerde alt kapsam yalnızca yeni anahtar ekleyebilir.
+- Alt kapsamın `defaults.severity` değeri üst kapsamdan gelen kuralları etkilemez.
+- Birleşik dosyadaki `origin.sources`, her kararı veren dosyaları sırayla listeler.
+
+### Onay ve sürüm geçmişi
+
+```powershell
+python policy.py store lab-local/policy-store --approvers mimar,cto draft org.json --author gelistirici
+python policy.py store lab-local/policy-store --approvers mimar,cto approve 1 --actor mimar
+python policy.py store lab-local/policy-store --approvers mimar,cto activate 1 --actor mimar
+python policy.py store lab-local/policy-store history
+python policy.py store lab-local/policy-store export --out active.json
+```
+
+Taslağı hazırlayan kişi kendi taslağını onaylayamaz. Yürürlüğe yalnızca onaylı
+sürüm alınabilir. Taslak, hazırlandığı andaki yürürlükteki sürümü temel olarak
+kaydeder. Bu temel artık güncel değilse yayın reddedilir ve taslağın güncel
+sürümden yeniden hazırlanması gerekir. Sürüm dosyaları içerik özetiyle korunur.
+Onaydan sonra yapılan değişiklik reddedilir. `HEAD.json` tek atomik yazımla
+güncellenir. Tüm işlemler `audit.jsonl` dosyasına eklenir. Depo bir kilit dosyasıyla
+eşzamanlı yazmayı engeller. Yarım kalmış bir işlemden sonra `.lock` dosyası kalırsa
+başka işlem çalışmadığını doğruladıktan sonra silin.
+
+Bu sürümde onaylayıcı adları komut satırından verilir ve kimlik doğrulanmaz. Kimliğin
+güvenilen oturumdan alınması 12.1 aşamasının konusudur.
+
 
 ## Python AST
 

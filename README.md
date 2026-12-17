@@ -14,14 +14,14 @@ ArchGuard AI, altı dilin kaynaklarını AST üzerinden tarar. Olay, HTTP ve mod
 
 | Planlanan aşama | Çıktı |
 | --- | --- |
-| **11.5** | Sürümlü şirket politikası, kapsam kuralları, önizleme ve geri alma |
+| **11.5** | Sürümlü şirket politikası ve kapsam kuralları hazır (11.5.1–11.5.3). Önizleme ve geri alma sırada. |
 | 11.6–11.7 | Altı dilde doğruluk ölçümü ve geliştirici inceleme akışı |
 | 12.0–12.1 | Taşınabilir kaynak paketi, kimlik ve veri yaşam döngüsü |
 | 12.2–12.4 | Bitbucket PR, Graph ve Jira ekip eşlemesi, Confluence ve Rovo kararları |
 | 13.0–13.1 | Kesinti ve yedek provası, sınırlı ekip pilotu |
 | 14.0 | Kabul kanıtları, sürüm kararı ve kontrollü yayın |
 
-İlk iş, [mevcut politika örneğini](examples/architecture.json) geriye uyumlu bir şemaya taşımak. İlk kabul testinde aynı commit üzerinde `notifications → billing` kuralının etkisi karşılaştırılacak. 11.5 sonrasındaki sıra öneridir. Görev listesindeki aşamalar yayın veya dış sistemlerde işlem onayı vermez.
+Sürümlü politika şeması, kapsam birleştirme ve onaylı sürüm geçmişi [mimari kılavuzunda](examples/architecture-guide.md#sürümlü-politikalar) anlatılıyor. Sıradaki iş 11.5.4: aynı commit üzerinde eski ve aday politikanın `notifications → billing` etkisini karşılaştırmak. 11.5 sonrasındaki sıra öneridir. Görev listesindeki aşamalar yayın veya dış sistemlerde işlem onayı vermez.
 
 ## Hesaplar ve bağlantılar
 
@@ -190,7 +190,7 @@ Analiz çıkış kodu 0 başarılı kontrolü, 1 bulgu saptandığını gösteri
 | Bileşen | Görev |
 | --- | --- |
 | `archguard.py`, `go-producer/`, `consumer-analysis.cjs`, `python_analysis.py`, `java_analysis.py`, `java-analyzer/`, `csharp_analysis.py` | Analiz girişi ve AST tarayıcıları |
-| `erosion.py`, `blast_radius.py`, `ownership.py` | Mimari politika, yayılım ve takım önceliği |
+| `policy.py`, `erosion.py`, `blast_radius.py`, `ownership.py` | Sürümlü politika, mimari denetim, yayılım ve takım önceliği |
 | `dashboard.py`, `dashboard.html`, kökteki JS modülleri | Çevrimdışı panel, simülasyon ve yönetici raporu |
 | `forge/`, `jira-graph/` | Ayrı Bitbucket ve Jira Forge uygulamaları |
 | `tools/` | Yerel kurulum, doğrulama ve kaynak denetimi |

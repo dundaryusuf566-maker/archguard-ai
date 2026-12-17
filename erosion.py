@@ -1,11 +1,20 @@
 """Directed service dependencies and shared database resources."""
 from collections import defaultdict, deque
 
+import policy as policies
 from blast_radius import event_graph
 from graph_components import components
 
 
 def validate(policy):
+    """Accept a legacy policy or a versioned ``archguard.policy/v1`` document."""
+    if policies.is_versioned(policy):
+        policies.validate_document(policy)
+    else:
+        validate_engine(policy)
+
+
+def validate_engine(policy):
     if (not isinstance(policy, dict)
             or set(policy) - {"modules", "hosts"} != {"layers", "allows", "forbidden"}):
         raise ValueError("Mimari politika alanları geçersiz")
@@ -102,6 +111,20 @@ def cycle_path(adjacency, source, target):
 
 def inspect(scans, policy):
     validate(policy)
+    document = policy if policies.is_versioned(policy) else None
+    if document is not None:
+        policy = policies.to_engine(document)
+    result = _inspect(scans, policy)
+    if document is not None:
+        meta = policies.annotations(document)
+        for violation in result["violations"]:
+            key = ("forbidden", violation["consumer"], violation["provider"])
+            violation.update(meta[key] if violation["rule"] == "forbidden" else meta[violation["rule"]])
+        result["policy"] = policies.stamp(document)
+    return result
+
+
+def _inspect(scans, policy):
     publishers = [p for scan in scans for p in scan["publications"]]
     listeners = [s for scan in scans for s in scan["subscriptions"]]
     graph = event_graph(publishers, listeners)
@@ -183,6 +206,10 @@ def lines(result):
                f"Çözülen {len(result['resolved'])}")
     else:
         yield f"Mimari uyum · {score(after)}"
+    if "policy" in after:
+        stamp = after["policy"]
+        version = f" · sürüm {stamp['version']}" if "version" in stamp else ""
+        yield f"Politika · {stamp['id']}{version} · {stamp['digest'][:19]}"
     yield (f"Bağımlılık {after['dependencies']} · Uyumsuz {after['noncompliant']} · "
            f"Yayımcısı bulunamayan konu {len(after['unresolvedTopics'])}")
     shared = [db for db in after["databases"] if len(db["services"]) > 1]
@@ -192,5 +219,6 @@ def lines(result):
     for item in result.get("introduced", after["violations"]):
         edge = item["evidence"][0]
         hit = edge.get("caller") or edge["subscriber"]
-        yield (f"{LABELS[item['rule']]} · {' -> '.join(item['path'])} · {item['kind']} · {item['topic']} · "
+        rule = f" · {item['ruleId']} [{item['severity']}]" if "ruleId" in item else ""
+        yield (f"{LABELS[item['rule']]}{rule} · {' -> '.join(item['path'])} · {item['kind']} · {item['topic']} · "
                f"{hit['file']}:{hit['line']}")
