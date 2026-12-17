@@ -35,7 +35,6 @@ Bu liste, ArchGuard'ın bugün yapamadığı veya yalnızca kısmen yaptığı i
 
 | # | Sınır | Etkisi | Şimdilik | Ele alınacağı yer |
 |---|---|---|---|---|
-| O1 | Tam test paketi (185+ test) bu çalışmada temiz bir Linux kurulumunda geçti. Windows'taki tam kontrol proje sahibinin makinesinde yeniden çalıştırılmalı. | Windows'a özgü bir sorun henüz görülmemiş olabilir. | `python tools/project.py setup` ve `check`. | Her aşama sonunda. |
 | O2 | Go analiz aracı kaynak değiştikçe yeniden derlenmeli. | Eski araç yeni alanları üretmez. | Eski araç anlaşılır hatayla reddedilir. | 15.0.2 sürümü sabit paket ve Docker imajı. |
 | O3 | Tarayıcı (Chromium) testi isteğe bağlı ve bu ortamda atlandı. | Panelin tarayıcıda açılışı otomatik sınanmadı. | `ARCHGUARD_BROWSER` ile yerelde çalıştırılabilir. | 12.0.3 temiz kurulum. |
 | O4 | Bu oturumdaki commit'ler `ArchGuard <archguard@localhost>` adıyla yapıldı. Bilgisayarda Git kullanıcı adı tanımlı değildi. | Geçmişte yazar bilgisi gerçek kişiyi göstermez. | Push yapılmadı. | Push öncesi `git config user.name` ayarı ve gerekirse yazar düzeltmesi. |
@@ -44,6 +43,7 @@ Bu liste, ArchGuard'ın bugün yapamadığı veya yalnızca kısmen yaptığı i
 
 | # | Sınır | Kapanış |
 |---|---|---|
+| O1 | Tam test paketi yalnızca Linux'ta doğrulanmıştı. | 17 Aralık, Windows 10.0.26300, Python 3.13, JDK 21, Chrome: 207 Python + 22 Node testi geçti, atlanan yok. |
 | K1 | Go, Python ve TypeScript'te olay SDK'sı pilot kütüphanesine sabitlenmişti. Şirket kütüphanesi kullanan kodda olay bağlantıları görünmüyordu. | `events_config.py`, `--events-config`. Doğruluk ölçümünde yapılandırma olmadan 12 kaçırma ve 3 sessiz vaka; yapılandırmayla 0 ve 0. |
 | — | Python, TypeScript ve Go sabit konuları kaçırıyordu. Altı dilde dinamik konular sessiz geçiyordu. | 11.6 · `14716de` |
 | — | Kaynakların büyük kısmı Git dışındaydı. | 11.4 sonrası · `4f47867` |

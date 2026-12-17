@@ -1,0 +1,203 @@
+"""Toolchain check (stage 12.0.2): `python tools/project.py doctor`.
+
+Lists every tool and parser ArchGuard needs, the version found on this machine,
+the minimum supported version and what to do when something is missing. It also
+verifies that dependency pins and lock files are consistent. Required tools that
+are missing or too old fail the check; optional ones fail only with --strict.
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+WINDOWS = os.name == "nt"
+PIN = re.compile(r"^[A-Za-z0-9_.-]+==[0-9][^\s;]*(\s*;\s*.+)?$")
+
+# minimum, tested versions and install hint; "required" tools block the check
+TOOLS = {
+    "python": dict(minimum=(3, 10), required=True, tested="3.10.12 (Linux), 3.12 (Windows, 11.4), 3.13.18 (Linux), 3.13 (Windows)",
+                   hint="https://www.python.org/downloads/ veya 'winget install Python.Python.3.13'"),
+    "git": dict(minimum=(2, 30), required=True, tested="2.43",
+                hint="'winget install Git.Git' veya paket yöneticiniz"),
+    "node": dict(minimum=(20, 0), required=True, tested="22.23 (Linux), 26 (Windows); Forge çalışma ortamı nodejs22.x",
+                 hint="'winget install OpenJS.NodeJS.LTS'; Forge uygulamaları için 22 sürümü"),
+    "npm": dict(minimum=(10, 0), required=True, tested="10.9, 11",
+                hint="Node.js ile birlikte gelir"),
+    "go": dict(minimum=(1, 22), required=True, tested="1.24.7 (Linux), 1.27.5 (Windows, 11.4)",
+               hint="'winget install GoLang.Go' veya Go SDK'yı .ci-bin/go altına açın; ardından tools/project.py setup"),
+    "jdk": dict(minimum=(17, 0), required=False, tested="21.0.13",
+                hint="'winget install EclipseAdoptium.Temurin.21.JDK'; kurduktan sonra yeni konsol gerekmez"),
+}
+PARSERS = {
+    "csharp": ("C# ayrıştırıcısı", "python tools/project.py csharp"),
+    "rust": ("Rust ayrıştırıcısı", "python tools/project.py rust"),
+    "api": ("Protobuf, GraphQL ve OpenAPI ayrıştırıcıları", "python tools/project.py api"),
+    "migrate": ("Altı dilli geçiş ayrıştırıcıları", "python tools/project.py migrate"),
+    "security": ("Şifreli kasa (cryptography)", "python tools/project.py security"),
+    "perf": ("Kaynak ölçümü (psutil)", "python tools/project.py perf"),
+}
+
+
+def version_of(text):
+    match = re.search(r"(\d+)\.(\d+)(?:\.(\d+))?", text or "")
+    return tuple(int(x) for x in match.groups() if x is not None) if match else None
+
+
+def output(command):
+    try:
+        result = subprocess.run(command, capture_output=True, text=True, timeout=60, encoding="utf-8",
+                                errors="replace")
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return (result.stdout + result.stderr).strip() if result.returncode == 0 else None
+
+
+def find_go():
+    local = ROOT / ".ci-bin" / "go" / "bin" / ("go.exe" if WINDOWS else "go")
+    return str(local) if local.is_file() else shutil.which("go")
+
+
+def detect():
+    found = {"python": (".".join(map(str, sys.version_info[:3])), sys.executable)}
+    for name, command in (("git", ["git", "--version"]), ("node", ["node", "--version"]),
+                          ("npm", ["npm.cmd" if WINDOWS else "npm", "--version"])):
+        path = shutil.which(command[0])
+        text = output([path, *command[1:]]) if path else None
+        found[name] = (text, path)
+    go = find_go()
+    found["go"] = (output([go, "version"]) if go else None, go)
+    sys.path.insert(0, str(ROOT))
+    try:
+        from java_analysis import compiler
+        javac = compiler()
+    finally:
+        sys.path.remove(str(ROOT))
+    found["jdk"] = (output([str(javac), "-version"]) if javac else None, str(javac) if javac else None)
+    return found
+
+
+def parsers():
+    sys.path.insert(0, str(ROOT))
+    checks = {}
+    try:
+        import api_analysis
+        import csharp_analysis
+        import migration_ast
+        import rust_analysis
+        probes = {"csharp": csharp_analysis.parser, "rust": rust_analysis.parser, "api": api_analysis.dependencies,
+                  "migrate": lambda: migration_ast.parser("go")}
+        for name, probe in probes.items():
+            try:
+                probe()
+                checks[name] = True
+            except (ValueError, ImportError, OSError):
+                checks[name] = False
+        import importlib.util
+        for name, module in (("security", "cryptography"), ("perf", "psutil")):
+            folder = str(ROOT / ".ci-bin" / name)
+            sys.path.insert(0, folder)
+            try:
+                checks[name] = importlib.util.find_spec(module) is not None
+            finally:
+                sys.path.remove(folder)
+    finally:
+        sys.path.remove(str(ROOT))
+    return checks
+
+
+def consistency():
+    problems = []
+    for folder in (ROOT, ROOT / "forge", ROOT / "jira-graph"):
+        name = folder.relative_to(ROOT).as_posix() or "."
+        try:
+            package = json.loads((folder / "package.json").read_text(encoding="utf-8"))
+            lock = json.loads((folder / "package-lock.json").read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            problems.append(f"{name}: package.json veya package-lock.json okunamadı ({error})")
+            continue
+        if lock.get("lockfileVersion") != 3:
+            problems.append(f"{name}: package-lock.json lockfileVersion 3 olmalı")
+        root = lock.get("packages", {}).get("", {})
+        for key in ("dependencies", "devDependencies"):
+            if (package.get(key) or {}) != (root.get(key) or {}):
+                problems.append(f"{name}: {key} package.json ile kilit dosyasında farklı; 'npm install' ile kilidi yenileyin")
+        for spec in {**package.get("dependencies", {}), **package.get("devDependencies", {})}.values():
+            if not re.fullmatch(r"\d+\.\d+\.\d+", spec):
+                problems.append(f"{name}: bağımlılık tam sürüme sabitlenmemiş: {spec}")
+    for path in sorted(ROOT.glob("requirements*.txt")):
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+            line = line.split("#", 1)[0].strip()
+            if line and not PIN.match(line):
+                problems.append(f"{path.name}:{number}: tam sürüme sabitlenmemiş: {line}")
+    for manifest in (ROOT / "forge" / "manifest.yml", ROOT / "jira-graph" / "manifest.yml"):
+        if "nodejs22.x" not in manifest.read_text(encoding="utf-8"):
+            problems.append(f"{manifest.relative_to(ROOT).as_posix()}: Forge çalışma ortamı nodejs22.x değil")
+    return problems
+
+
+def report(strict=False):
+    found = detect()
+    rows, failed = [], False
+    for name, rule in TOOLS.items():
+        text, path = found[name]
+        version = version_of(text) if name != "python" else tuple(sys.version_info[:3])
+        if version and name == "jdk" and version[0] == 1:
+            version = version[1:]
+        ok = version is not None and version[:2] >= rule["minimum"]
+        status = "ok" if ok else ("eksik" if version is None else "eski")
+        if not ok and (rule["required"] or strict):
+            failed = True
+        rows.append(dict(tool=name, status=status, version=".".join(map(str, version)) if version else None,
+                         minimum=".".join(map(str, rule["minimum"])), required=rule["required"], path=path,
+                         tested=rule["tested"], hint=None if ok else rule["hint"]))
+    optional = []
+    for name, ok in parsers().items():
+        label, command = PARSERS[name]
+        if not ok and strict:
+            failed = True
+        optional.append(dict(parser=name, label=label, installed=ok, hint=None if ok else command))
+    browser = os.environ.get("ARCHGUARD_BROWSER")
+    problems = consistency()
+    failed = failed or bool(problems)
+    return {"tools": rows, "parsers": optional, "browser": bool(browser and Path(browser).is_file()),
+            "lockProblems": problems, "ok": not failed, "strict": strict}
+
+
+def lines(result):
+    mark = {"ok": "✓", "eksik": "✗", "eski": "!"}
+    yield "Araç zinciri"
+    for row in result["tools"]:
+        need = "gerekli" if row["required"] else "isteğe bağlı"
+        yield (f"  {mark[row['status']]} {row['tool']:<7} {row['version'] or '—':<10} en az {row['minimum']:<6} "
+               f"({need}) · doğrulanan: {row['tested']}")
+        if row["hint"]:
+            yield f"      → {row['hint']}"
+    yield "Ayrıştırıcılar"
+    for row in result["parsers"]:
+        yield f"  {'✓' if row['installed'] else '–'} {row['parser']:<9} {row['label']}" + (
+            f" · kurulum: {row['hint']}" if row["hint"] else "")
+    yield "  " + ("✓ Chrome testi etkin (ARCHGUARD_BROWSER)" if result["browser"]
+                  else "– Chrome testi kapalı: ARCHGUARD_BROWSER ile chrome.exe yolunu verin")
+    yield "Sürüm sabitleme"
+    if result["lockProblems"]:
+        for problem in result["lockProblems"]:
+            yield f"  ✗ {problem}"
+    else:
+        yield "  ✓ requirements*.txt tam sürüme sabit, üç npm kilidi package.json ile tutarlı, Forge nodejs22.x"
+    yield "Sonuç · " + ("hazır" if result["ok"] else "eksik var" + (" (--strict)" if result["strict"] else ""))
+
+
+def main(strict=False, json_out=None):
+    if hasattr(sys.stdout, "reconfigure"):  # Turkish Windows code pages have no check mark
+        sys.stdout.reconfigure(errors="replace")
+    result = report(strict)
+    for line in lines(result):
+        print(line)
+    if json_out:
+        Path(json_out).parent.mkdir(parents=True, exist_ok=True)
+        Path(json_out).write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return 0 if result["ok"] else 1

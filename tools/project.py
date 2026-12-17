@@ -180,6 +180,7 @@ GUIDE = """Bir komut seçin. Sık kullanılan sıra:
   python tools/project.py setup      Go aracını derler, npm paketlerini kilit dosyalarından kurar
   python tools/project.py check      Tam test paketi (atlanan testleri ayrıca inceleyin)
   python tools/project.py demo       Örnek raporlar: lab-local/Pilot.html ve lab-local/Review.html
+  python tools/project.py doctor     Araç sürümleri, ayrıştırıcılar ve sürüm sabitleme denetimi
   python tools/project.py accuracy   Altı dilde doğruluk ölçümü
 
 Ek ayrıştırıcılar: csharp, rust, api, migrate, security, perf. Ayrıntı: python tools/project.py -h"""
@@ -213,6 +214,9 @@ def main():
     commands.add_parser("rust", help="Install the Rust parser under .ci-bin")
     commands.add_parser("migrate", help="Install import migration parsers under .ci-bin")
     commands.add_parser("accuracy", help="Measure six-language accuracy against examples/accuracy and its baseline")
+    doctor = commands.add_parser("doctor", help="Check tool versions, parsers and dependency pins")
+    doctor.add_argument("--strict", action="store_true", help="Treat missing optional tools and parsers as failures")
+    doctor.add_argument("--json-out", type=Path)
     examples = commands.add_parser("demo")
     examples.add_argument("--java", action="store_true", help="Include JDK AST demo")
     examples.add_argument("--csharp", action="store_true", help="Include five-language demo (requires JDK)")
@@ -250,6 +254,9 @@ def main():
         sys.path.insert(0, str(ROOT))
         from tools.readiness import main as readiness
         raise SystemExit(readiness(options.workers, options.services))
+    elif options.action == "doctor":
+        import toolchain
+        raise SystemExit(toolchain.main(options.strict, options.json_out))
     elif options.action == "accuracy":
         run(PYTHON, "accuracy.py", "--baseline", "examples/accuracy/baseline.json",
             "--json-out", "lab-local/accuracy.json", "--html-out", "lab-local/accuracy.html")

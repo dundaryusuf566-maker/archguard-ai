@@ -1,11 +1,13 @@
 # Değişiklik günlüğü
 
-## Yayımlanmamış · Aşama 12.0.2 (sürüyor) · Windows doğrulaması
+## Yayımlanmamış · Aşama 12.0.2 · Araç zinciri ve Windows doğrulaması
 
-- İlk tam Windows kontrolü (Windows 10.0.26300, Python 3.13 Microsoft Store, Node 26): 204 Python ve 22 Node testi geçti, başarısız test yok. Atlanan 9 test JDK gerektiriyordu; Chrome testi `ARCHGUARD_BROWSER` ile çalıştı.
+- `python tools/project.py doctor` gerekli araçların (Python ≥3.10, Git ≥2.30, Node ≥20, npm ≥10, Go ≥1.22) ve isteğe bağlı JDK ≥17'nin sürümünü, yolunu ve doğrulanmış sürümleri gösterir. Ayrıca altı ayrıştırıcı paketini ve Chrome testinin durumunu listeler. Eksik veya eski araç için kurulum komutu önerir. Gerekli araç eksikse başarısız olur. `--strict` isteğe bağlı eksikleri de başarısız sayar; `--json-out` sonucu kaydeder.
+- Aynı komut sürüm sabitlemeyi de denetler. `requirements*.txt` satırları tam sürüme sabit olmalı (`==`). Üç npm kilidi `lockfileVersion 3` olmalı ve `package.json` ile birebir tutarlı olmalı; aralıklı sürüm (`^`, `~`) kabul edilmez. İki Forge manifesti `nodejs22.x` kullanmalı. Bugünkü durum: hepsi tutarlı.
+- Windows'ta tam kontrol (Windows 10.0.26300, Python 3.13 Microsoft Store, JDK 21.0.13, Chrome): 207 Python ve 22 Node testi geçti, atlanan test yok. JDK kurulmadan önceki ilk çalıştırmada 9 JDK testi atlanmıştı.
 - JDK artık PATH ve `JAVA_HOME` dışında standart kurulum klasörlerinde de aranır: Windows'ta Eclipse Adoptium, Microsoft, Oracle, Zulu, Amazon Corretto ve BellSoft; macOS'ta JavaVirtualMachines; Linux'ta `/usr/lib/jvm`. 17'den eski sürümler atlanır, en yeni sürüm seçilir. Böylece JDK'yı kurduktan sonra yeni konsol açmadan da Java analizi çalışır. Bulunamazsa hata mesajı yeni konsol açmayı veya `winget install EclipseAdoptium.Temurin.21.JDK` komutunu önerir.
 - `python tools/project.py` komut verilmeden çalıştırıldığında sık kullanılan komutları Türkçe listeler.
-- 3 yeni test eklendi.
+- 8 yeni test eklendi.
 
 ## Yayımlanmamış · Aşama 12.0.1
 
