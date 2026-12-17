@@ -1,5 +1,5 @@
 """Directed service dependencies and shared database resources."""
-from collections import defaultdict, deque
+from collections import Counter, defaultdict, deque
 
 import policy as policies
 from blast_radius import event_graph
@@ -136,6 +136,11 @@ def _inspect(scans, policy):
             for edge in edges:
                 sites[consumer, provider, "event", edge["publisher"]["topic"]].append(edge)
     databases, unresolved = resolve(scans, policy, sites)
+    for scan in scans:
+        for site in scan.get("unresolved", []):
+            location = {k: site[k] for k in ("service", "file", "line", "repository") if k in site}
+            unresolved.append(dict(location, kind=site.get("kind", "event"), role=site.get("role"),
+                                   reason=site.get("reason", "dynamic-topic")))
     for consumer, provider, _, _ in sites:
         adjacency[consumer].add(provider)
     component, _ = components(adjacency)
@@ -169,12 +174,40 @@ def _inspect(scans, policy):
                                    layers=[layers.get(consumer), layers.get(provider)], evidence=evidence,
                                    path=paths[pair] if rule == "cycle" else list(pair)))
     topics = {p["topic"] for p in publishers}
-    return {"dependencies": len(sites), "noncompliant": bad,
-            "score": round(100 * (len(sites) - bad) / len(sites), 2) if sites else None,
-            "unresolvedTopics": sorted({s["topic"] for s in listeners} - topics),
+    unpublished = sorted({s["topic"] for s in listeners} - topics)
+    score = round(100 * (len(sites) - bad) / len(sites), 2) if sites else None
+    return {"dependencies": len(sites), "noncompliant": bad, "score": score,
+            "compliance": compliance(score, bad, unresolved, unpublished),
+            "coverage": coverage(sites, unresolved, unpublished),
+            "unresolvedTopics": unpublished,
             "edges": edges, "databases": databases, "unresolvedReferences": unresolved,
             "endpoints": [site for scan in scans for site in scan.get("endpoints", [])],
             "violations": violations}
+
+
+def coverage(sites, unresolved, unpublished):
+    """Share of link candidates that resolved to a known provider. The denominator is explicit."""
+    resolved = sum(len(evidence) for evidence in sites.values())
+    total = resolved + len(unresolved)
+    return {"resolved": resolved, "unresolved": len(unresolved), "candidates": total,
+            "ratio": round(100 * resolved / total, 2) if total else None,
+            "denominator": "kanıtı bulunan bağlantı adayları (çözümlenen + çözümlenemeyen)",
+            "unresolvedByKind": dict(sorted(Counter(item["kind"] for item in unresolved).items())),
+            "servicesWithGaps": sorted({item["service"] for item in unresolved if item.get("service")}),
+            "unpublishedTopics": len(unpublished)}
+
+
+def compliance(score, bad, unresolved, unpublished):
+    """Full compliance is only claimed when every candidate resolved and was compliant."""
+    if score is None:
+        return "unmeasured"
+    if bad:
+        return "violations"
+    return "partial" if unresolved or unpublished else "full"
+
+
+COMPLIANCE = {"full": "tam uyum", "partial": "kısmi kapsam, tam uyum doğrulanamadı",
+              "violations": "ihlal var", "unmeasured": "ölçülemedi"}
 
 
 def compare_snapshots(before, after):
@@ -201,12 +234,24 @@ def lines(result):
     def score(snapshot):
         return "ölçülemedi" if snapshot["score"] is None else f"{snapshot['score']:g}/100"
     after = result["after"]
+    def scope(snapshot):
+        cov = snapshot.get("coverage")
+        if not cov:
+            return ""
+        ratio = "ölçülemedi" if cov["ratio"] is None else f"%{cov['ratio']:g}"
+        state = COMPLIANCE[snapshot["compliance"]]
+        if snapshot["compliance"] == "partial":
+            reasons = [f"{cov['unresolved']} çözümlenemeyen bağlantı"] if cov["unresolved"] else []
+            if cov["unpublishedTopics"]:
+                reasons.append(f"{cov['unpublishedTopics']} yayıncısı bulunamayan konu")
+            state = "tam uyum doğrulanamadı (" + ", ".join(reasons) + ")"
+        return f" · kapsam {ratio} ({cov['resolved']}/{cov['candidates']}) · {state}"
     if "before" in result:
-        yield f"Mimari uyum · {score(result['before'])} -> {score(after)}"
+        yield f"Mimari uyum · {score(result['before'])} -> {score(after)}{scope(after)}"
         yield (f"Yeni {len(result['introduced'])} · Mevcut {result['existing']} · "
                f"Çözülen {len(result['resolved'])}")
     else:
-        yield f"Mimari uyum · {score(after)}"
+        yield f"Mimari uyum · {score(after)}{scope(after)}"
     if "policy" in after:
         stamp = after["policy"]
         version = f" · sürüm {stamp['version']}" if "version" in stamp else ""
@@ -229,3 +274,6 @@ def lines(result):
         rule = f" · {item['ruleId']} [{item['severity']}]" if "ruleId" in item else ""
         yield (f"{LABELS[item['rule']]}{rule} · {' -> '.join(item['path'])} · {item['kind']} · {item['topic']} · "
                f"{hit['file']}:{hit['line']}")
+    for item in after.get("coverage", {}).get("criticalGaps", []):
+        yield (f"Kritik serviste çözümlenemeyen bağlantı · {item['service']} · {item['kind']} · "
+               f"{item.get('file', '?')}:{item.get('line', '?')}")

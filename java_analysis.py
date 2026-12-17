@@ -50,7 +50,7 @@ def scan_java(root, event_id="", fields=()):
     root = Path(root)
     if root.is_symlink() or not root.is_dir():
         raise ValueError("Java kaynak kökü normal bir dizin olmalı")
-    graph = {k: [] for k in ("publications", "subscriptions", "references", "hits", "endpoints")}
+    graph = {k: [] for k in ("publications", "subscriptions", "references", "hits", "endpoints", "unresolved")}
     sources = []
 
     def fail(error):
@@ -91,6 +91,8 @@ def scan_java(root, event_id="", fields=()):
         elif kind in ("subscribe", "publish"):
             key = "subscriptions" if kind == "subscribe" else "publications"
             graph[key].append(dict(site, topic=values[0]))
+        elif kind == "unresolved":
+            graph["unresolved"].append(dict(site, kind="event", role=values[0], reason="dynamic-topic"))
         elif kind == "read":
             topic, field, subscription = values
             if topic == event_id and field in fields:

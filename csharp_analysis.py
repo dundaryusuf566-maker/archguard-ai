@@ -195,6 +195,11 @@ class Scanner:
     def publish(self, node, topic):
         if topic:
             self.graph["publications"].append(dict(self.site(node), topic=topic))
+        else:
+            self.unresolved(node, "publish")
+
+    def unresolved(self, node, role):
+        self.graph["unresolved"].append(dict(self.site(node), kind="event", role=role, reason="dynamic-topic"))
 
     def lookup(self, node):
         if node is None:
@@ -321,19 +326,19 @@ class Scanner:
         elif owner.kind in {"context", "IPublishEndpoint", "IBus", "IBusControl", "ConsumeContext"} and name == "Publish":
             payload = self.lookup(arg(node, 0, "message"))
             msg = generic or (payload.value if payload.kind == "instance" else "")
-            if msg:
-                self.publish(node, self.topic(msg))
+            self.publish(node, self.topic(msg) if msg else "")
         elif owner.kind in {"IChannel", "IModel"}:
             method = name.removesuffix("Async")
             if method == "BasicPublish":
                 exchange = self.value(arg(node, 0, "exchange"))
                 key = self.value(arg(node, 1, "routingKey"))
-                if exchange is not None and key is not None:
-                    self.publish(node, rabbit_topic(exchange, key))
+                self.publish(node, rabbit_topic(exchange, key) if exchange is not None and key is not None else "")
             elif method == "BasicConsume":
                 queue = self.value(arg(node, 0, "queue"))
                 if queue:
                     self.rabbit["listeners"].append((self.site(node), queue))
+                else:
+                    self.unresolved(node, "subscribe")
             elif method == "QueueBind":
                 queue = self.value(arg(node, 0, "queue"))
                 exchange = self.value(arg(node, 1, "exchange"))
@@ -446,7 +451,7 @@ def scan_csharp(root, event_id="", fields=()):
     root = Path(root)
     if not root.is_dir() or root.is_symlink():
         raise ValueError("C# kaynak kökü normal bir dizin olmalı")
-    graph = {k: [] for k in ("publications", "subscriptions", "references", "hits", "endpoints")}
+    graph = {k: [] for k in ("publications", "subscriptions", "references", "hits", "endpoints", "unresolved")}
     mapping = root / "archguard-topics.json"
     topics = {}
     if mapping.is_file() and not mapping.is_symlink():

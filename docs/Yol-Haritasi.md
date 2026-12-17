@@ -1,8 +1,8 @@
 # ArchGuard AI · Uygulama ve teslim planı
 
-17 Aralık 2026 · 11.5 sonrası yerel pilot · [PDF sürümü](../output/pdf/ArchGuard-AI-Yol-Haritasi.pdf)
+17 Aralık 2026 · 11.6 sonrası yerel pilot · [PDF sürümü](../output/pdf/ArchGuard-AI-Yol-Haritasi.pdf)
 
-11.5 aşaması tamamlandı; sıradaki adım 11.6. Daha sonraki numaralar önerilen sırayı gösterir. 12 ana aşama ve 60 alt görev tanımlanmıştır. Hesaplar için canlı kontrol yapılmadı. Ödeme yöntemi eklenmeyecek, yeni site açılmayacak ve dış gönderim kapalı kalacak.
+11.5 ve 11.6 aşamaları tamamlandı; sıradaki adım 11.7. Daha sonraki numaralar önerilen sırayı gösterir. 12 ana aşama ve 60 alt görev tanımlanmıştır. Hesaplar için canlı kontrol yapılmadı. Ödeme yöntemi eklenmeyecek, yeni site açılmayacak ve dış gönderim kapalı kalacak.
 
 11.4 referansında 134 Python ve 22 Node.js testi geçti. Yerel otomasyon sayacı ile Forge rezervasyon sınırı gerçek Atlassian faturasını, Rovo kredisini veya Pipeline dakikalarını ölçmez. Sonraki işlem %75 sınırına ulaşacaksa veya bütçe doğrulanamıyorsa canlı işe başlanmamalı.
 
@@ -92,15 +92,15 @@ Bir PR sonucunu inceleyen geliştirici, hangi bağlantının kanıtlandığını
 **Ön koşul** · 11.5  
 **İlgili dosyalar** · workspace_analysis.py · api_links.py · blast_radius.py
 
-- [ ] **11.6.1 · Referans veri kümesini kur**  
+- [x] **11.6.1 · Referans veri kümesini kur** · 17 Aralık · `examples/accuracy/`  
   Go, TypeScript, Python, Java, C# ve Rust için küçük, sürümlü depolar hazırla. Her dilde doğru bağlantı, sahte eşleşme ve çözülemeyen dinamik çağrı örneklerini beklenen dosya ve satırla etiketle.
-- [ ] **11.6.2 · Bağlantı türlerini ayır**  
+- [x] **11.6.2 · Bağlantı türlerini ayır** · 17 Aralık · `accuracy.py`, API vakaları  
   Olay üreticisi ve tüketicisi, HTTP çağrısı ve modül bağımlılığını ayrı ölç. OpenAPI, GraphQL ve Protobuf örneklerinde alan silme, isteğe bağlı alan ekleme ve ad değişikliğini karşılaştır.
-- [ ] **11.6.3 · Eksik kapsamı görünür kıl**  
+- [x] **11.6.3 · Eksik kapsamı görünür kıl** · 17 Aralık · `coverage`, `--require-coverage` · Sınır: ayrıştırılamayan dosya analizi hatayla durdurur (sessiz geçmez) ama ayrı kapsam durumu olarak sayılmaz; 12.0.3'e taşındı  
   Çözülemeyen hedefi, desteklenmeyen sözdizimini ve taranamayan dosyayı ayrı durumlar olarak raporla. Kritik bir alan taranmadığında tam uyum sonucu verme. Kapsam oranının paydasını açıkça yaz.
-- [ ] **11.6.4 · Etki zincirini doğrula**  
+- [x] **11.6.4 · Etki zincirini doğrula** · 17 Aralık · `test_impact_chain.py`  
   Döngü, aynı adlı servis, birden fazla tüketici ve farklı depolarda aynı olay adı için test yaz. Doğrudan kanıtı dolaylı etkiden ayır. Yanlış takıma giden öneriyi hata olarak say.
-- [ ] **11.6.5 · Kalite eşiğini belirle**  
+- [x] **11.6.5 · Kalite eşiğini belirle** · 17 Aralık · `baseline-initial.json`, `baseline.json`  
   Dil ve bağlantı türü bazında doğru bulgu, yanlış alarm ve kaçırılan ilişki sayısını yayınla. İlk ölçümü referans al. Sonraki sürümde kritik kayıp varsa örneği regresyon testine ekle.
 
 **Kabul ölçütü** · Altı dilin her birinde olumlu, olumsuz ve belirsiz örnekler çalışır. Bilinen kritik örneklerin hiçbiri sessizce geçmez. Sonuçlar temiz kurulumda tekrar üretilebilir.
@@ -137,7 +137,7 @@ Güncel proje ikinci bilgisayarda yeniden kurulabilmeli. Öncelik, yalnızca ilk
 - [ ] **12.0.2 · Bağımlılık listesini sabitle**  
   Kök, forge ve jira-graph kilit dosyalarını doğrula. Python gereksinimlerini, JDK ve SDK sürümlerini kayıt altına al. Yerel derleyici bulunamadığında kurulumun vereceği yönlendirmeyi kontrol et.
 - [ ] **12.0.3 · Temiz kurulum dene**  
-  Ayrı bir klasörde yalnızca seçilmiş kaynaklarla kurulum yap. Demo, tam test ve hazırlık raporunu üret. Eksik araçtan dolayı atlanan testi başarısız kabul et. Makineye özgü sabit yolları kaldır.
+  Ayrı bir klasörde yalnızca seçilmiş kaynaklarla kurulum yap. Demo, tam test ve hazırlık raporunu üret. Eksik araçtan dolayı atlanan testi başarısız kabul et. Makineye özgü sabit yolları kaldır. Ayrıştırılamayan dosyayı analizi durdurmadan ayrı kapsam durumu olarak raporla.
 - [ ] **12.0.4 · Sürüm paketini oluştur**  
   Sürüm numarasını paketler ve değişiklik kaydıyla eşleştir. İncelenen kaynakların izin listesiyle ZIP ve SHA-256 özeti üret. Arşivi açıp kritik modülleri ve kılavuz bağlantılarını tekrar doğrula.
 - [ ] **12.0.5 · Devri prova et**  

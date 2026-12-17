@@ -188,6 +188,46 @@ Bu sürümde onaylayıcı adları komut satırından verilir ve kimlik doğrulan
 güvenilen oturumdan alınması 12.1 aşamasının konusudur.
 
 
+## Doğruluk ölçümü ve kapsam
+
+`examples/accuracy/` içindeki her dilde `orders` ve `shipping` servisleri vardır. Vakalar
+`expected.json` dosyasında üç etiketle tanımlanır. `positive` bulunması gereken bağlantıdır.
+`negative` bağlantı üretmemesi gereken benzer koddur: metin içi çağrı görünümü, yorum,
+aynı adlı yerel fonksiyon. `ambiguous` hedefi yalnızca çalışma anında bilinen çağrıdır ve
+çözülemedi olarak bildirilmelidir. Beklenen satır, kaynaktaki `ACC[kimlik]` işaretinden
+okunur. İşaretsiz vaka ve vakasız işaret hata verir. Etiketlenmemiş her bulgu yanlış alarm sayılır.
+
+```powershell
+python tools/project.py accuracy
+python accuracy.py --language python --language go --html-out lab-local/accuracy.html
+python accuracy.py --update-baseline examples/accuracy/baseline.json
+```
+
+Rapor dil ve bağlantı türü (olay, HTTP, modül, sözleşme) başına doğru bulgu, yanlış alarm
+ve kaçırılan ilişki sayısını; kesinlik ve duyarlılığı; bildirilen ve sessiz kalan belirsiz
+vakaları gösterir. `critical` işaretli bir vaka kaçırılırsa ya da sessiz kalırsa komut 1 döner.
+Referansa göre kötüleşen her vaka gerileme sayılır. Referansı yalnızca bilinçli bir
+iyileştirmeden sonra güncelleyin ve değişikliği inceleme notuna ekleyin. Yeni bir kaçırma
+bulunduğunda önce ilgili dilin klasörüne en küçük örneği ve işaretini ekleyin.
+
+API vakaları aynı servisin yayımlanmış ve önerilen sözleşmesini karşılaştırır. Alan silme,
+ad değişikliği, tür değişikliği ve zorunlu hale gelen girdi uyumsuz olarak bildirilmelidir.
+İsteğe bağlı alan eklemek bildirilmemelidir.
+
+Sınırlar: Veri kümesi küçüktür ve analizörlerin desteklediği kalıpları sınar. %100 sonuç,
+gerçek şirket kodunda aynı oranın elde edileceğini göstermez. Başka modülden gelen sabitler,
+yeniden atanan değişkenler, yapılandırmadan okunan konular ve sarmalayıcı fonksiyonlar
+çözülmez. Bu çağrılar sessizce geçmez, çözülemedi olarak bildirilir.
+
+### Kapsam durumu
+
+Her mimari sonuç `coverage` ve `compliance` alanlarını içerir. Kapsam oranının paydası
+kanıtı bulunan bağlantı adaylarıdır: çözümlenen çağrılar ve çözümlenemeyen çağrılar.
+Çözümlenemeyen olay, HTTP veya modül çağrısı ya da yayıncısı bulunamayan konu varsa
+100 puan bile `partial` olarak raporlanır ve "tam uyum doğrulanamadı" yazılır. `--catalog`
+verildiğinde kritik servislerdeki boşluklar ayrıca listelenir. `--require-coverage` ile bu
+boşluklar PR sonucunu başarısız yapar.
+
 ## Python AST
 
 `--python-root` altındaki ilk klasör servis adıdır. Örneğin `examples/trilingual/python/invoice/consumer.py` dosyası `invoice` servisine aittir. UTF-8 kodlu Python kaynakları standart kütüphanedeki `ast` ile okunur. Tarama proje kodunu çalıştırmaz. Kullanılan Python yorumlayıcısı kaynak dilinin sözdizimini desteklemelidir. Hatalı sözdizimi analiz hatası üretir. Sanal ortamlar, önbellekler ve yerel sembolik bağlantılar taranmaz.

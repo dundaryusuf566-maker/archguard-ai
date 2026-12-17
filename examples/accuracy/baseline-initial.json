@@ -1,0 +1,485 @@
+{
+ "version": 1,
+ "dataset": "examples/accuracy",
+ "metrics": {
+  "rows": [
+   {
+    "language": "csharp",
+    "kind": "event",
+    "tp": 6,
+    "fp": 0,
+    "fn": 0,
+    "flagged": 0,
+    "silent": 1,
+    "precision": 1.0,
+    "recall": 1.0
+   },
+   {
+    "language": "csharp",
+    "kind": "http",
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "flagged": 1,
+    "silent": 0,
+    "precision": 1.0,
+    "recall": 1.0
+   },
+   {
+    "language": "csharp",
+    "kind": "import",
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "flagged": 0,
+    "silent": 0,
+    "precision": 1.0,
+    "recall": 1.0
+   },
+   {
+    "language": "go",
+    "kind": "event",
+    "tp": 3,
+    "fp": 0,
+    "fn": 1,
+    "flagged": 0,
+    "silent": 1,
+    "precision": 1.0,
+    "recall": 0.75
+   },
+   {
+    "language": "go",
+    "kind": "http",
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "flagged": 1,
+    "silent": 0,
+    "precision": 1.0,
+    "recall": 1.0
+   },
+   {
+    "language": "go",
+    "kind": "import",
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "flagged": 0,
+    "silent": 0,
+    "precision": 1.0,
+    "recall": 1.0
+   },
+   {
+    "language": "java",
+    "kind": "event",
+    "tp": 4,
+    "fp": 0,
+    "fn": 0,
+    "flagged": 0,
+    "silent": 1,
+    "precision": 1.0,
+    "recall": 1.0
+   },
+   {
+    "language": "java",
+    "kind": "http",
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "flagged": 1,
+    "silent": 0,
+    "precision": 1.0,
+    "recall": 1.0
+   },
+   {
+    "language": "java",
+    "kind": "import",
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "flagged": 0,
+    "silent": 0,
+    "precision": 1.0,
+    "recall": 1.0
+   },
+   {
+    "language": "python",
+    "kind": "event",
+    "tp": 3,
+    "fp": 0,
+    "fn": 1,
+    "flagged": 0,
+    "silent": 1,
+    "precision": 1.0,
+    "recall": 0.75
+   },
+   {
+    "language": "python",
+    "kind": "http",
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "flagged": 1,
+    "silent": 0,
+    "precision": 1.0,
+    "recall": 1.0
+   },
+   {
+    "language": "python",
+    "kind": "import",
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "flagged": 0,
+    "silent": 0,
+    "precision": 1.0,
+    "recall": 1.0
+   },
+   {
+    "language": "rust",
+    "kind": "event",
+    "tp": 4,
+    "fp": 0,
+    "fn": 0,
+    "flagged": 0,
+    "silent": 1,
+    "precision": 1.0,
+    "recall": 1.0
+   },
+   {
+    "language": "rust",
+    "kind": "http",
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "flagged": 1,
+    "silent": 0,
+    "precision": 1.0,
+    "recall": 1.0
+   },
+   {
+    "language": "rust",
+    "kind": "import",
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "flagged": 0,
+    "silent": 0,
+    "precision": 1.0,
+    "recall": 1.0
+   },
+   {
+    "language": "typescript",
+    "kind": "event",
+    "tp": 3,
+    "fp": 0,
+    "fn": 1,
+    "flagged": 0,
+    "silent": 1,
+    "precision": 1.0,
+    "recall": 0.75
+   },
+   {
+    "language": "typescript",
+    "kind": "http",
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "flagged": 1,
+    "silent": 0,
+    "precision": 1.0,
+    "recall": 1.0
+   },
+   {
+    "language": "typescript",
+    "kind": "import",
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "flagged": 0,
+    "silent": 0,
+    "precision": 1.0,
+    "recall": 1.0
+   }
+  ],
+  "total": {
+   "tp": 35,
+   "fp": 0,
+   "fn": 3,
+   "flagged": 6,
+   "silent": 6,
+   "precision": 1.0,
+   "recall": 0.921
+  }
+ },
+ "cases": [
+  {
+   "id": "py-pub-literal",
+   "outcome": "tp"
+  },
+  {
+   "id": "py-pub-constant",
+   "outcome": "fn"
+  },
+  {
+   "id": "py-http-literal",
+   "outcome": "tp"
+  },
+  {
+   "id": "py-import-shipping",
+   "outcome": "tp"
+  },
+  {
+   "id": "py-pub-dynamic",
+   "outcome": "silent"
+  },
+  {
+   "id": "py-http-dynamic",
+   "outcome": "flagged"
+  },
+  {
+   "id": "py-decoy-string",
+   "outcome": "clean"
+  },
+  {
+   "id": "py-decoy-comment",
+   "outcome": "clean"
+  },
+  {
+   "id": "py-decoy-shadow",
+   "outcome": "clean"
+  },
+  {
+   "id": "py-sub-decorator",
+   "outcome": "tp"
+  },
+  {
+   "id": "py-sub-call",
+   "outcome": "tp"
+  },
+  {
+   "id": "ts-pub-literal",
+   "outcome": "tp"
+  },
+  {
+   "id": "ts-pub-constant",
+   "outcome": "fn"
+  },
+  {
+   "id": "ts-http-literal",
+   "outcome": "tp"
+  },
+  {
+   "id": "ts-import-shipping",
+   "outcome": "tp"
+  },
+  {
+   "id": "ts-pub-dynamic",
+   "outcome": "silent"
+  },
+  {
+   "id": "ts-http-dynamic",
+   "outcome": "flagged"
+  },
+  {
+   "id": "ts-decoy-string",
+   "outcome": "clean"
+  },
+  {
+   "id": "ts-decoy-comment",
+   "outcome": "clean"
+  },
+  {
+   "id": "ts-decoy-shadow",
+   "outcome": "clean"
+  },
+  {
+   "id": "ts-sub-literal",
+   "outcome": "tp"
+  },
+  {
+   "id": "ts-sub-placed",
+   "outcome": "tp"
+  },
+  {
+   "id": "go-pub-literal",
+   "outcome": "tp"
+  },
+  {
+   "id": "go-pub-constant",
+   "outcome": "fn"
+  },
+  {
+   "id": "go-http-literal",
+   "outcome": "tp"
+  },
+  {
+   "id": "go-import-shipping",
+   "outcome": "tp"
+  },
+  {
+   "id": "go-pub-dynamic",
+   "outcome": "silent"
+  },
+  {
+   "id": "go-http-dynamic",
+   "outcome": "flagged"
+  },
+  {
+   "id": "go-decoy-string",
+   "outcome": "clean"
+  },
+  {
+   "id": "go-decoy-comment",
+   "outcome": "clean"
+  },
+  {
+   "id": "go-decoy-shadow",
+   "outcome": "clean"
+  },
+  {
+   "id": "go-sub-literal",
+   "outcome": "tp"
+  },
+  {
+   "id": "go-sub-placed",
+   "outcome": "tp"
+  },
+  {
+   "id": "java-pub-literal",
+   "outcome": "tp"
+  },
+  {
+   "id": "java-pub-constant",
+   "outcome": "tp"
+  },
+  {
+   "id": "java-http-literal",
+   "outcome": "tp"
+  },
+  {
+   "id": "java-import-shipping",
+   "outcome": "tp"
+  },
+  {
+   "id": "java-pub-dynamic",
+   "outcome": "silent"
+  },
+  {
+   "id": "java-http-dynamic",
+   "outcome": "flagged"
+  },
+  {
+   "id": "java-decoy-string",
+   "outcome": "clean"
+  },
+  {
+   "id": "java-decoy-comment",
+   "outcome": "clean"
+  },
+  {
+   "id": "java-decoy-shadow",
+   "outcome": "clean"
+  },
+  {
+   "id": "java-sub-literal",
+   "outcome": "tp"
+  },
+  {
+   "id": "java-sub-placed",
+   "outcome": "tp"
+  },
+  {
+   "id": "cs-pub-literal",
+   "outcome": "tp"
+  },
+  {
+   "id": "cs-pub-constant",
+   "outcome": "tp"
+  },
+  {
+   "id": "cs-pub-masstransit",
+   "outcome": "tp"
+  },
+  {
+   "id": "cs-http-literal",
+   "outcome": "tp"
+  },
+  {
+   "id": "cs-import-shipping",
+   "outcome": "tp"
+  },
+  {
+   "id": "cs-pub-dynamic",
+   "outcome": "silent"
+  },
+  {
+   "id": "cs-http-dynamic",
+   "outcome": "flagged"
+  },
+  {
+   "id": "cs-decoy-string",
+   "outcome": "clean"
+  },
+  {
+   "id": "cs-decoy-comment",
+   "outcome": "clean"
+  },
+  {
+   "id": "cs-sub-rabbit",
+   "outcome": "tp"
+  },
+  {
+   "id": "cs-sub-direct",
+   "outcome": "tp"
+  },
+  {
+   "id": "cs-sub-masstransit",
+   "outcome": "tp"
+  },
+  {
+   "id": "rust-pub-literal",
+   "outcome": "tp"
+  },
+  {
+   "id": "rust-pub-constant",
+   "outcome": "tp"
+  },
+  {
+   "id": "rust-http-literal",
+   "outcome": "tp"
+  },
+  {
+   "id": "rust-import-shipping",
+   "outcome": "tp"
+  },
+  {
+   "id": "rust-pub-dynamic",
+   "outcome": "silent"
+  },
+  {
+   "id": "rust-http-dynamic",
+   "outcome": "flagged"
+  },
+  {
+   "id": "rust-decoy-string",
+   "outcome": "clean"
+  },
+  {
+   "id": "rust-decoy-comment",
+   "outcome": "clean"
+  },
+  {
+   "id": "rust-decoy-shadow",
+   "outcome": "clean"
+  },
+  {
+   "id": "rust-sub-literal",
+   "outcome": "tp"
+  },
+  {
+   "id": "rust-sub-placed",
+   "outcome": "tp"
+  }
+ ]
+}

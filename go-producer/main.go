@@ -31,6 +31,38 @@ type report struct {
 	Publications  []hit       `json:"publications"`
 	Subscriptions []hit       `json:"subscriptions"`
 	Hits          []hit       `json:"hits"`
+	Unresolved    []dynamic   `json:"unresolved"`
+}
+
+// An SDK call whose topic is only known at run time. Reported, never dropped.
+type dynamic struct {
+	Service string `json:"service"`
+	File    string `json:"file"`
+	Line    int    `json:"line"`
+	Kind    string `json:"kind"`
+	Role    string `json:"role"`
+	Reason  string `json:"reason"`
+}
+
+// A string literal, or an identifier bound to a single string constant in the same file.
+func constant(expr ast.Expr) string {
+	if value := literal(expr); value != "" {
+		return value
+	}
+	id, ok := ast.Unparen(expr).(*ast.Ident)
+	if !ok || id.Obj == nil || id.Obj.Kind != ast.Con {
+		return ""
+	}
+	spec, ok := id.Obj.Decl.(*ast.ValueSpec)
+	if !ok || spec.Type != nil && fmt.Sprint(spec.Type) != "string" {
+		return ""
+	}
+	for index, name := range spec.Names {
+		if name.Name == id.Name && index < len(spec.Values) {
+			return literal(spec.Values[index])
+		}
+	}
+	return ""
 }
 
 type reference struct {
@@ -117,7 +149,7 @@ func reads(handler ast.Expr, site hit, fset *token.FileSet, result *report) {
 }
 
 func scan(root string) (*report, error) {
-	result := &report{Publications: []hit{}, Subscriptions: []hit{}, Hits: []hit{}, References: []reference{}}
+	result := &report{Publications: []hit{}, Subscriptions: []hit{}, Hits: []hit{}, References: []reference{}, Unresolved: []dynamic{}}
 	info, err := os.Stat(root)
 	if err != nil {
 		return nil, err
@@ -193,13 +225,18 @@ func scan(root string) (*report, error) {
 			if aliases[pkg.Name] != eventsPackage || len(call.Args) != 2 || (sel.Sel.Name != "Publish" && sel.Sel.Name != "Subscribe") {
 				return true
 			}
-			arg, ok := call.Args[0].(*ast.BasicLit)
-			if ok && arg.Kind == token.STRING {
-				id, _ := strconv.Unquote(arg.Value)
-				if id == "" {
-					return true
+			id := constant(call.Args[0])
+			line := fset.PositionFor(call.Pos(), false).Line
+			if id == "" {
+				role := "publish"
+				if sel.Sel.Name == "Subscribe" {
+					role = "subscribe"
 				}
-				site := hit{Service: service, File: path, Line: fset.PositionFor(call.Pos(), false).Line, Topic: id}
+				result.Unresolved = append(result.Unresolved, dynamic{service, path, line, "event", role, "dynamic-topic"})
+				return true
+			}
+			{
+				site := hit{Service: service, File: path, Line: line, Topic: id}
 				if sel.Sel.Name == "Publish" {
 					result.Publications = append(result.Publications, site)
 				} else {

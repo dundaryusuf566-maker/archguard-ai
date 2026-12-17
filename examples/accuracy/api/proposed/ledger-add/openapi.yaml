@@ -1,0 +1,20 @@
+openapi: 3.0.3
+info: {title: Ledger, version: "1"}
+paths:
+  /entries/{id}:
+    get:
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+        - {name: verbose, in: query, required: false, schema: {type: boolean}}
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, amount]
+                properties:
+                  id: {type: string}
+                  amount: {type: integer}
+                  note: {type: string}

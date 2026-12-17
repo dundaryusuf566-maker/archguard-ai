@@ -2,11 +2,11 @@
  "cover": {
   "title": "ArchGuard AI | Uygulama ve teslim planı | 11.5 – 15.0",
   "date": "17 ARALIK 2026",
-  "subtitle": "11.5 tamamlandı  /  Doğruluk ölçümünden pazara açılıma",
-  "lead": "Kaynaklar yerel dalda güvence altında. Merkezi politikalar sürümlü, onaylı, önizlenebilir ve geri alınabilir durumda. Sıradaki iş 11.6 ile altı dilde doğruluğu ölçmek. 15.0, ürünü Atlassian dışına açar.",
+  "subtitle": "11.6 tamamlandı  /  Geliştirici akışından pazara açılıma",
+  "lead": "Kaynaklar güvence altında. Merkezi politikalar sürümlü ve geri alınabilir. Altı dilde doğruluk ölçülüyor; kritik vakaların hiçbiri sessiz geçmiyor. Sıradaki iş 11.7 ile geliştirici inceleme akışı.",
   "stats": [
    [
-    "5/60",
+    "10/60",
     "Tamamlanan alt görev"
    ],
    [
@@ -18,7 +18,7 @@
     "Alt görev"
    ]
   ],
-  "limits": "Yeni site ve ödeme yöntemi yok. Yerel sayaç tüm bulut tüketimini ölçmez. Kota bilgisi eksikse veya sonraki işlem %75 sınırına ulaşacaksa canlı işlem başlatma. 11.4 referansı 134 Python ve 22 Node.js testidir; 11.5 ile 36 politika testi eklendi."
+  "limits": "Yeni site ve ödeme yöntemi yok. Yerel sayaç tüm bulut tüketimini ölçmez. Kota bilgisi eksikse veya sonraki işlem %75 sınırına ulaşacaksa canlı işlem başlatma. Temiz Linux kurulumunda 185 Python ve 22 Node testi geçti."
  },
  "pages": [
   [
@@ -168,33 +168,33 @@
    [
     [
      "11.6.1",
-     "Referans veri kümesini kur",
+     "Referans veri kümesini kur · tamamlandı",
      "Go, TypeScript, Python, Java, C# ve Rust için küçük, sürümlü depolar hazırla. Her dilde doğru bağlantı, sahte eşleşme ve çözülemeyen dinamik çağrı örneklerini beklenen dosya ve satırla etiketle."
     ],
     [
      "11.6.2",
-     "Bağlantı türlerini ayır",
+     "Bağlantı türlerini ayır · tamamlandı",
      "Olay üreticisi ve tüketicisi, HTTP çağrısı ve modül bağımlılığını ayrı ölç. OpenAPI, GraphQL ve Protobuf örneklerinde alan silme, isteğe bağlı alan ekleme ve ad değişikliğini karşılaştır."
     ],
     [
      "11.6.3",
-     "Eksik kapsamı görünür kıl",
+     "Eksik kapsamı görünür kıl · sınırla tamamlandı",
      "Çözülemeyen hedefi, desteklenmeyen sözdizimini ve taranamayan dosyayı ayrı durumlar olarak raporla. Kritik bir alan taranmadığında tam uyum sonucu verme. Kapsam oranının paydasını açıkça yaz."
     ],
     [
      "11.6.4",
-     "Etki zincirini doğrula",
+     "Etki zincirini doğrula · tamamlandı",
      "Döngü, aynı adlı servis, birden fazla tüketici ve farklı depolarda aynı olay adı için test yaz. Doğrudan kanıtı dolaylı etkiden ayır. Yanlış takıma giden öneriyi hata olarak say."
     ],
     [
      "11.6.5",
-     "Kalite eşiğini belirle",
+     "Kalite eşiğini belirle · tamamlandı",
      "Dil ve bağlantı türü bazında doğru bulgu, yanlış alarm ve kaçırılan ilişki sayısını yayınla. İlk ölçümü referans al. Sonraki sürümde kritik kayıp varsa örneği regresyon testine ekle."
     ]
    ],
    "Altı dilin her birinde olumlu, olumsuz ve belirsiz örnekler çalışır. Bilinen kritik örneklerin hiçbiri sessizce geçmez. Sonuçlar temiz kurulumda tekrar üretilebilir.",
    "11.5",
-   "workspace_analysis.py · api_links.py · blast_radius.py"
+   "accuracy.py · examples/accuracy/ · erosion.py · test_accuracy.py · test_impact_chain.py"
   ],
   [
    "11.7 · Geliştirici inceleme akışı",
@@ -247,7 +247,7 @@
     [
      "12.0.3",
      "Temiz kurulum dene",
-     "Ayrı bir klasörde yalnızca seçilmiş kaynaklarla kurulum yap. Demo, tam test ve hazırlık raporunu üret. Eksik araçtan dolayı atlanan testi başarısız kabul et. Makineye özgü sabit yolları kaldır."
+     "Ayrı bir klasörde yalnızca seçilmiş kaynaklarla kurulum yap. Demo, tam test ve hazırlık raporunu üret. Eksik araçtan dolayı atlanan testi başarısız kabul et. Makineye özgü sabit yolları kaldır. Ayrıştırılamayan dosyayı analizi durdurmadan ayrı kapsam durumu olarak raporla."
     ],
     [
      "12.0.4",

@@ -1,0 +1,9 @@
+[package]
+name = "orders"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+acc_shipping = { path = "../shipping", package = "shipping" }
+rdkafka = "0.37"
+reqwest = "0.12"

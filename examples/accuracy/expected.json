@@ -1,0 +1,829 @@
+{
+ "version": 1,
+ "description": "ArchGuard doğruluk referans veri kümesi. Satırlar kaynak dosyadaki ACC[kimlik] işaretlerinden çözülür.",
+ "lineTolerance": 3,
+ "languages": {
+  "python": {
+   "root": "python",
+   "internalPrefixes": [
+    "acc."
+   ]
+  },
+  "typescript": {
+   "root": "ts",
+   "internalPrefixes": [
+    "@acc/"
+   ]
+  },
+  "go": {
+   "root": "go",
+   "internalPrefixes": [
+    "example.com/acc/"
+   ]
+  },
+  "java": {
+   "root": "java",
+   "internalPrefixes": [
+    "acc."
+   ]
+  },
+  "csharp": {
+   "root": "csharp",
+   "internalPrefixes": [
+    "Acc."
+   ]
+  },
+  "rust": {
+   "root": "rust",
+   "internalPrefixes": [
+    "acc_shipping"
+   ]
+  }
+ },
+ "cases": [
+  {
+   "id": "py-pub-literal",
+   "language": "python",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "positive",
+   "target": "urn:acc:OrderCreated:v1",
+   "critical": true,
+   "note": "Sabit metin konu"
+  },
+  {
+   "id": "py-pub-constant",
+   "language": "python",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "positive",
+   "target": "urn:acc:OrderPlaced:v1",
+   "critical": true,
+   "note": "Aynı dosyadaki sabit konu"
+  },
+  {
+   "id": "py-http-literal",
+   "language": "python",
+   "kind": "http",
+   "service": "orders",
+   "label": "positive",
+   "target": "shipping.acc",
+   "critical": true,
+   "note": "Sabit URL ile HTTP çağrısı"
+  },
+  {
+   "id": "py-import-shipping",
+   "language": "python",
+   "kind": "import",
+   "service": "orders",
+   "label": "positive",
+   "target": "acc.shipping",
+   "note": "Başka servisin modülüne bağımlılık"
+  },
+  {
+   "id": "py-pub-dynamic",
+   "language": "python",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "ambiguous",
+   "critical": true,
+   "note": "Çalışma anında belirlenen konu; çözülemedi olarak raporlanmalı"
+  },
+  {
+   "id": "py-http-dynamic",
+   "language": "python",
+   "kind": "http",
+   "service": "orders",
+   "label": "ambiguous",
+   "critical": true,
+   "note": "Çalışma anında belirlenen URL; çözülemedi olarak raporlanmalı"
+  },
+  {
+   "id": "py-decoy-string",
+   "language": "python",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "negative",
+   "target": "urn:acc:Decoy:v1",
+   "note": "Metin içindeki çağrı görünümü"
+  },
+  {
+   "id": "py-decoy-comment",
+   "language": "python",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "negative",
+   "target": "urn:acc:Commented:v1",
+   "note": "Yorum satırındaki çağrı"
+  },
+  {
+   "id": "py-decoy-shadow",
+   "language": "python",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "negative",
+   "target": "urn:acc:Shadowed:v1",
+   "note": "Aynı adlı yerel fonksiyon veya nesne"
+  },
+  {
+   "id": "py-sub-decorator",
+   "language": "python",
+   "kind": "event-subscribe",
+   "service": "shipping",
+   "label": "positive",
+   "target": "urn:acc:OrderCreated:v1",
+   "critical": true,
+   "note": "Dekoratörle abonelik"
+  },
+  {
+   "id": "py-sub-call",
+   "language": "python",
+   "kind": "event-subscribe",
+   "service": "shipping",
+   "label": "positive",
+   "target": "urn:acc:OrderPlaced:v1",
+   "critical": true,
+   "note": "Çağrıyla abonelik"
+  },
+  {
+   "id": "ts-pub-literal",
+   "language": "typescript",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "positive",
+   "target": "urn:acc:OrderCreated:v1",
+   "critical": true,
+   "note": "Sabit metin konu"
+  },
+  {
+   "id": "ts-pub-constant",
+   "language": "typescript",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "positive",
+   "target": "urn:acc:OrderPlaced:v1",
+   "critical": true,
+   "note": "Aynı dosyadaki sabit konu"
+  },
+  {
+   "id": "ts-http-literal",
+   "language": "typescript",
+   "kind": "http",
+   "service": "orders",
+   "label": "positive",
+   "target": "shipping.acc",
+   "critical": true,
+   "note": "Sabit URL ile HTTP çağrısı"
+  },
+  {
+   "id": "ts-import-shipping",
+   "language": "typescript",
+   "kind": "import",
+   "service": "orders",
+   "label": "positive",
+   "target": "@acc/shipping",
+   "note": "Başka servisin modülüne bağımlılık"
+  },
+  {
+   "id": "ts-pub-dynamic",
+   "language": "typescript",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "ambiguous",
+   "critical": true,
+   "note": "Çalışma anında belirlenen konu; çözülemedi olarak raporlanmalı"
+  },
+  {
+   "id": "ts-http-dynamic",
+   "language": "typescript",
+   "kind": "http",
+   "service": "orders",
+   "label": "ambiguous",
+   "critical": true,
+   "note": "Çalışma anında belirlenen URL; çözülemedi olarak raporlanmalı"
+  },
+  {
+   "id": "ts-decoy-string",
+   "language": "typescript",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "negative",
+   "target": "urn:acc:Decoy:v1",
+   "note": "Metin içindeki çağrı görünümü"
+  },
+  {
+   "id": "ts-decoy-comment",
+   "language": "typescript",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "negative",
+   "target": "urn:acc:Commented:v1",
+   "note": "Yorum satırındaki çağrı"
+  },
+  {
+   "id": "ts-decoy-shadow",
+   "language": "typescript",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "negative",
+   "target": "urn:acc:Shadowed:v1",
+   "note": "Aynı adlı yerel fonksiyon veya nesne"
+  },
+  {
+   "id": "ts-sub-literal",
+   "language": "typescript",
+   "kind": "event-subscribe",
+   "service": "shipping",
+   "label": "positive",
+   "target": "urn:acc:OrderCreated:v1",
+   "critical": true,
+   "note": "Sabit metin abonelik"
+  },
+  {
+   "id": "ts-sub-placed",
+   "language": "typescript",
+   "kind": "event-subscribe",
+   "service": "shipping",
+   "label": "positive",
+   "target": "urn:acc:OrderPlaced:v1",
+   "critical": true,
+   "note": "İkinci konuya abonelik"
+  },
+  {
+   "id": "go-pub-literal",
+   "language": "go",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "positive",
+   "target": "urn:acc:OrderCreated:v1",
+   "critical": true,
+   "note": "Sabit metin konu"
+  },
+  {
+   "id": "go-pub-constant",
+   "language": "go",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "positive",
+   "target": "urn:acc:OrderPlaced:v1",
+   "critical": true,
+   "note": "Aynı dosyadaki sabit konu"
+  },
+  {
+   "id": "go-http-literal",
+   "language": "go",
+   "kind": "http",
+   "service": "orders",
+   "label": "positive",
+   "target": "shipping.acc",
+   "critical": true,
+   "note": "Sabit URL ile HTTP çağrısı"
+  },
+  {
+   "id": "go-import-shipping",
+   "language": "go",
+   "kind": "import",
+   "service": "orders",
+   "label": "positive",
+   "target": "example.com/acc/shipping",
+   "note": "Başka servisin modülüne bağımlılık"
+  },
+  {
+   "id": "go-pub-dynamic",
+   "language": "go",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "ambiguous",
+   "critical": true,
+   "note": "Çalışma anında belirlenen konu; çözülemedi olarak raporlanmalı"
+  },
+  {
+   "id": "go-http-dynamic",
+   "language": "go",
+   "kind": "http",
+   "service": "orders",
+   "label": "ambiguous",
+   "critical": true,
+   "note": "Çalışma anında belirlenen URL; çözülemedi olarak raporlanmalı"
+  },
+  {
+   "id": "go-decoy-string",
+   "language": "go",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "negative",
+   "target": "urn:acc:Decoy:v1",
+   "note": "Metin içindeki çağrı görünümü"
+  },
+  {
+   "id": "go-decoy-comment",
+   "language": "go",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "negative",
+   "target": "urn:acc:Commented:v1",
+   "note": "Yorum satırındaki çağrı"
+  },
+  {
+   "id": "go-decoy-shadow",
+   "language": "go",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "negative",
+   "target": "urn:acc:Shadowed:v1",
+   "note": "Aynı adlı yerel fonksiyon veya nesne"
+  },
+  {
+   "id": "go-sub-literal",
+   "language": "go",
+   "kind": "event-subscribe",
+   "service": "shipping",
+   "label": "positive",
+   "target": "urn:acc:OrderCreated:v1",
+   "critical": true,
+   "note": "Sabit metin abonelik"
+  },
+  {
+   "id": "go-sub-placed",
+   "language": "go",
+   "kind": "event-subscribe",
+   "service": "shipping",
+   "label": "positive",
+   "target": "urn:acc:OrderPlaced:v1",
+   "critical": true,
+   "note": "İkinci konuya abonelik"
+  },
+  {
+   "id": "java-pub-literal",
+   "language": "java",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "positive",
+   "target": "urn:acc:OrderCreated:v1",
+   "critical": true,
+   "note": "Sabit metin konu"
+  },
+  {
+   "id": "java-pub-constant",
+   "language": "java",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "positive",
+   "target": "urn:acc:OrderPlaced:v1",
+   "critical": true,
+   "note": "Aynı dosyadaki sabit konu"
+  },
+  {
+   "id": "java-http-literal",
+   "language": "java",
+   "kind": "http",
+   "service": "orders",
+   "label": "positive",
+   "target": "shipping.acc",
+   "critical": true,
+   "note": "Sabit URL ile HTTP çağrısı"
+  },
+  {
+   "id": "java-import-shipping",
+   "language": "java",
+   "kind": "import",
+   "service": "orders",
+   "label": "positive",
+   "target": "acc.shipping.Rates",
+   "note": "Başka servisin modülüne bağımlılık"
+  },
+  {
+   "id": "java-pub-dynamic",
+   "language": "java",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "ambiguous",
+   "critical": true,
+   "note": "Çalışma anında belirlenen konu; çözülemedi olarak raporlanmalı"
+  },
+  {
+   "id": "java-http-dynamic",
+   "language": "java",
+   "kind": "http",
+   "service": "orders",
+   "label": "ambiguous",
+   "critical": true,
+   "note": "Çalışma anında belirlenen URL; çözülemedi olarak raporlanmalı"
+  },
+  {
+   "id": "java-decoy-string",
+   "language": "java",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "negative",
+   "target": "urn:acc:Decoy:v1",
+   "note": "Metin içindeki çağrı görünümü"
+  },
+  {
+   "id": "java-decoy-comment",
+   "language": "java",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "negative",
+   "target": "urn:acc:Commented:v1",
+   "note": "Yorum satırındaki çağrı"
+  },
+  {
+   "id": "java-decoy-shadow",
+   "language": "java",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "negative",
+   "target": "urn:acc:Shadowed:v1",
+   "note": "Aynı adlı yerel fonksiyon veya nesne"
+  },
+  {
+   "id": "java-sub-literal",
+   "language": "java",
+   "kind": "event-subscribe",
+   "service": "shipping",
+   "label": "positive",
+   "target": "urn:acc:OrderCreated:v1",
+   "critical": true,
+   "note": "Sabit metin abonelik"
+  },
+  {
+   "id": "java-sub-placed",
+   "language": "java",
+   "kind": "event-subscribe",
+   "service": "shipping",
+   "label": "positive",
+   "target": "urn:acc:OrderPlaced:v1",
+   "critical": true,
+   "note": "İkinci konuya abonelik"
+  },
+  {
+   "id": "cs-pub-literal",
+   "language": "csharp",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "positive",
+   "target": "rabbitmq:[\"acc\",\"order.shipped\"]",
+   "critical": true,
+   "note": "RabbitMQ yayını, sabit metin yönlendirme anahtarı"
+  },
+  {
+   "id": "cs-pub-constant",
+   "language": "csharp",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "positive",
+   "target": "rabbitmq:[\"acc\",\"order.created\"]",
+   "critical": true,
+   "note": "Sınıf sabiti yönlendirme anahtarı"
+  },
+  {
+   "id": "cs-pub-masstransit",
+   "language": "csharp",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "positive",
+   "target": "urn:acc:OrderPlaced:v1",
+   "critical": true,
+   "note": "MassTransit ileti türü ve konu eşlemesi"
+  },
+  {
+   "id": "cs-http-literal",
+   "language": "csharp",
+   "kind": "http",
+   "service": "orders",
+   "label": "positive",
+   "target": "shipping.acc",
+   "critical": true,
+   "note": "Sabit URL ile HTTP çağrısı"
+  },
+  {
+   "id": "cs-import-shipping",
+   "language": "csharp",
+   "kind": "import",
+   "service": "orders",
+   "label": "positive",
+   "target": "Acc.Shipping",
+   "note": "Başka servisin modülüne bağımlılık"
+  },
+  {
+   "id": "cs-pub-dynamic",
+   "language": "csharp",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "ambiguous",
+   "critical": true,
+   "note": "Çalışma anında belirlenen konu; çözülemedi olarak raporlanmalı"
+  },
+  {
+   "id": "cs-http-dynamic",
+   "language": "csharp",
+   "kind": "http",
+   "service": "orders",
+   "label": "ambiguous",
+   "critical": true,
+   "note": "Çalışma anında belirlenen URL; çözülemedi olarak raporlanmalı"
+  },
+  {
+   "id": "cs-decoy-string",
+   "language": "csharp",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "negative",
+   "target": "urn:acc:Decoy:v1",
+   "note": "Metin içindeki çağrı görünümü"
+  },
+  {
+   "id": "cs-decoy-comment",
+   "language": "csharp",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "negative",
+   "target": "urn:acc:Commented:v1",
+   "note": "Yorum satırındaki çağrı"
+  },
+  {
+   "id": "cs-sub-rabbit",
+   "language": "csharp",
+   "kind": "event-subscribe",
+   "service": "shipping",
+   "label": "positive",
+   "target": "rabbitmq:[\"acc\",\"order.shipped\"]",
+   "critical": true,
+   "note": "Kuyruk bağlaması üzerinden abonelik"
+  },
+  {
+   "id": "cs-sub-direct",
+   "language": "csharp",
+   "kind": "event-subscribe",
+   "service": "shipping",
+   "label": "positive",
+   "target": "rabbitmq:[\"\",\"shipping\"]",
+   "note": "Varsayılan exchange ile doğrudan kuyruk"
+  },
+  {
+   "id": "cs-sub-masstransit",
+   "language": "csharp",
+   "kind": "event-subscribe",
+   "service": "shipping",
+   "label": "positive",
+   "target": "urn:acc:OrderPlaced:v1",
+   "critical": true,
+   "note": "IConsumer<T> aboneliği"
+  },
+  {
+   "id": "rust-pub-literal",
+   "language": "rust",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "positive",
+   "target": "urn:acc:OrderCreated:v1",
+   "critical": true,
+   "note": "Sabit metin konu"
+  },
+  {
+   "id": "rust-pub-constant",
+   "language": "rust",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "positive",
+   "target": "urn:acc:OrderPlaced:v1",
+   "critical": true,
+   "note": "Aynı dosyadaki sabit konu"
+  },
+  {
+   "id": "rust-http-literal",
+   "language": "rust",
+   "kind": "http",
+   "service": "orders",
+   "label": "positive",
+   "target": "shipping.acc",
+   "critical": true,
+   "note": "Sabit URL ile HTTP çağrısı"
+  },
+  {
+   "id": "rust-import-shipping",
+   "language": "rust",
+   "kind": "import",
+   "service": "orders",
+   "label": "positive",
+   "target": "acc_shipping::rates",
+   "note": "Başka servisin modülüne bağımlılık"
+  },
+  {
+   "id": "rust-pub-dynamic",
+   "language": "rust",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "ambiguous",
+   "critical": true,
+   "note": "Çalışma anında belirlenen konu; çözülemedi olarak raporlanmalı"
+  },
+  {
+   "id": "rust-http-dynamic",
+   "language": "rust",
+   "kind": "http",
+   "service": "orders",
+   "label": "ambiguous",
+   "critical": true,
+   "note": "Çalışma anında belirlenen URL; çözülemedi olarak raporlanmalı"
+  },
+  {
+   "id": "rust-decoy-string",
+   "language": "rust",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "negative",
+   "target": "urn:acc:Decoy:v1",
+   "note": "Metin içindeki çağrı görünümü"
+  },
+  {
+   "id": "rust-decoy-comment",
+   "language": "rust",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "negative",
+   "target": "urn:acc:Commented:v1",
+   "note": "Yorum satırındaki çağrı"
+  },
+  {
+   "id": "rust-decoy-shadow",
+   "language": "rust",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "negative",
+   "target": "urn:acc:Shadowed:v1",
+   "note": "Aynı adlı yerel fonksiyon veya nesne"
+  },
+  {
+   "id": "rust-sub-literal",
+   "language": "rust",
+   "kind": "event-subscribe",
+   "service": "shipping",
+   "label": "positive",
+   "target": "urn:acc:OrderCreated:v1",
+   "critical": true,
+   "note": "Sabit metin abonelik"
+  },
+  {
+   "id": "rust-sub-placed",
+   "language": "rust",
+   "kind": "event-subscribe",
+   "service": "shipping",
+   "label": "positive",
+   "target": "urn:acc:OrderPlaced:v1",
+   "critical": true,
+   "note": "İkinci konuya abonelik"
+  },
+  {
+   "id": "py-pub-reassigned",
+   "language": "python",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "ambiguous",
+   "critical": true,
+   "note": "Yeniden atanan değişken; tek bir değere çözülmemeli, çözülemedi olarak raporlanmalı"
+  },
+  {
+   "id": "py-pub-imported-constant",
+   "language": "python",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "ambiguous",
+   "critical": true,
+   "note": "Başka modülden gelen sabit henüz çözülmüyor; çözülemedi olarak raporlanmalı"
+  },
+  {
+   "id": "py-import-topics",
+   "language": "python",
+   "kind": "import",
+   "service": "orders",
+   "label": "positive",
+   "target": "acc.topics",
+   "note": "Fonksiyon içi içe aktarma"
+  },
+  {
+   "id": "ts-pub-let",
+   "language": "typescript",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "ambiguous",
+   "critical": true,
+   "note": "Yeniden atanan değişken; tek bir değere çözülmemeli, çözülemedi olarak raporlanmalı"
+  },
+  {
+   "id": "go-pub-var",
+   "language": "go",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "ambiguous",
+   "critical": true,
+   "note": "Yeniden atanan değişken; tek bir değere çözülmemeli, çözülemedi olarak raporlanmalı"
+  }
+ ],
+ "api": {
+  "published": "api/published",
+  "proposed": "api/proposed",
+  "cases": [
+   {
+    "id": "api-proto-remove",
+    "protocol": "protobuf",
+    "service": "pay-remove",
+    "change": "remove",
+    "breaking": true,
+    "critical": true,
+    "note": "Alan silindi, numara rezerve edildi"
+   },
+   {
+    "id": "api-proto-add",
+    "protocol": "protobuf",
+    "service": "pay-add",
+    "change": "optional-add",
+    "breaking": false,
+    "critical": false,
+    "note": "İsteğe bağlı yeni alan geriye uyumludur"
+   },
+   {
+    "id": "api-proto-rename",
+    "protocol": "protobuf",
+    "service": "pay-rename",
+    "change": "rename",
+    "breaking": true,
+    "critical": true,
+    "note": "Ad değişikliği JSON ve üretilen kodu bozar"
+   },
+   {
+    "id": "api-proto-type",
+    "protocol": "protobuf",
+    "service": "pay-type",
+    "change": "type-change",
+    "breaking": true,
+    "critical": true,
+    "note": "Alan türü değişti"
+   },
+   {
+    "id": "api-openapi-remove",
+    "protocol": "openapi",
+    "service": "ledger-remove",
+    "change": "remove",
+    "breaking": true,
+    "critical": true,
+    "note": "Yanıt alanı silindi"
+   },
+   {
+    "id": "api-openapi-add",
+    "protocol": "openapi",
+    "service": "ledger-add",
+    "change": "optional-add",
+    "breaking": false,
+    "critical": false,
+    "note": "İsteğe bağlı yanıt alanı ve sorgu parametresi"
+   },
+   {
+    "id": "api-openapi-rename",
+    "protocol": "openapi",
+    "service": "ledger-rename",
+    "change": "rename",
+    "breaking": true,
+    "critical": true,
+    "note": "Yanıt alanının adı değişti"
+   },
+   {
+    "id": "api-openapi-required",
+    "protocol": "openapi",
+    "service": "ledger-required",
+    "change": "now-required",
+    "breaking": true,
+    "critical": true,
+    "note": "İsteğe bağlı parametre zorunlu oldu"
+   },
+   {
+    "id": "api-graphql-remove",
+    "protocol": "graphql",
+    "service": "billing-remove",
+    "change": "remove",
+    "breaking": true,
+    "critical": true,
+    "note": "Alan silindi"
+   },
+   {
+    "id": "api-graphql-add",
+    "protocol": "graphql",
+    "service": "billing-add",
+    "change": "optional-add",
+    "breaking": false,
+    "critical": false,
+    "note": "Boş olabilir yeni alan geriye uyumludur"
+   },
+   {
+    "id": "api-graphql-rename",
+    "protocol": "graphql",
+    "service": "billing-rename",
+    "change": "rename",
+    "breaking": true,
+    "critical": true,
+    "note": "Alanın adı değişti"
+   }
+  ]
+ }
+}

@@ -1,5 +1,18 @@
 # Değişiklik günlüğü
 
+## Yayımlanmamış · Aşama 11.6
+
+- `examples/accuracy/` altı dilde etiketli referans veri kümesidir: Go, TypeScript, Python, Java, C# ve Rust. Her dilde doğru bağlantılar, sahte eşleşmeler (metin içi, yorum, gölgelenmiş fonksiyon) ve çalışma anında belirlenen konu ve URL'ler vardır. Ek olarak Protobuf, OpenAPI ve GraphQL için 11 sözleşme değişikliği bulunur. Beklenen satırlar kaynaktaki `ACC[kimlik]` işaretlerinden okunur. Toplam 72 bağlantı ve 11 sözleşme vakası.
+- `python accuracy.py` (veya `python tools/project.py accuracy`) dil ve bağlantı türü bazında doğru bulgu, yanlış alarm, kaçırılan ilişki ile bildirilen ve sessiz kalan belirsiz vakaları ölçer. Kritik vaka sessiz geçerse, referansa göre gerileme olursa veya bir dil araç eksikliğinden ölçülemezse başarısız olur. HTML ve JSON rapor üretir.
+- İlk ölçüm `examples/accuracy/baseline-initial.json` dosyasında: 35 doğru, 0 yanlış alarm, 3 kaçırılan bağlantı. Kaçırılanlar Python, TypeScript ve Go'daki sabit konulardı. Ayrıca altı dilin hepsinde dinamik konular sessiz geçiyordu. Bu açıklar kapatıldı. Güncel referans `baseline.json`: 47 doğru, 0 yanlış alarm, 0 kaçırılan. 16 belirsiz vakanın hepsi bildirildi, sessiz geçen yok.
+- Altı tarayıcı, konusu çalışma anında belirlenen olay çağrılarını artık `unresolved` olarak bildirir. Python, TypeScript ve Go aynı dosyadaki değişmez metin sabitlerini çözer. Yeniden atanan değişkenler ve başka modülden gelen sabitler bilerek çözülmez; bunlar çözülemedi olarak bildirilir.
+- Mimari sonuç `coverage` bölümünü içerir: çözümlenen ve çözümlenemeyen bağlantı adayı sayısı, açıkça yazılmış payda ve eksik servisler. `compliance` alanı tam uyum, kısmi kapsam, ihlal veya ölçülemedi durumunu gösterir. Çözümlenemeyen bağlantı ya da yayıncısı bulunamayan konu varsa 100 puan "tam uyum" olarak sunulmaz. Katalogla birlikte kritik servislerdeki boşluklar ayrıca listelenir. `--require-coverage` bu durumda sonucu başarısız yapar.
+- Çoklu depo taramasında çözümlenemeyen bağlantılar da depo bilgisini taşır.
+- Bilinen sınır: ayrıştırılamayan kaynak dosyası analizi hatayla durdurur. Bulgu sessizce kaybolmaz, ama bu durum henüz ayrı bir kapsam durumu olarak sayılmıyor. 12.0.3'te ele alınacak.
+- Etki zinciri testleri eklendi: birden fazla doğrudan tüketici, alanı okumayan abone, döngüler, farklı depolarda aynı olay adı, katalog dışı servis. Bir öneri servisin katalogdaki ekibi dışında bir ekibe giderse hata sayılır.
+- Go analiz aracı güncellendi. Eski derlenmiş araç anlaşılır bir hatayla reddedilir. `python tools/project.py setup` ile yeniden derleyin.
+- 15 yeni test eklendi. Temiz bir Linux kurulumunda (Go 1.24, JDK, Node 22, tüm ayrıştırıcılar) 185 Python ve 22 Node testinin hepsi geçti; yalnızca isteğe bağlı Chromium testi atlandı.
+
 ## Yayımlanmamış · Aşama 11.5.4–11.5.5
 
 - `python policy.py preview` kaynakları bir kez tarar. Ardından yürürlükteki ve aday politikayı aynı sonuç üzerinde karşılaştırır. `--revision` ile kaynaklar çalışma ağacına dokunmadan belirli bir Git commit'inden okunur. Yeni, kapanan, istisnaya alınan ve değişmeyen ihlaller ile önemi değişen bulgular servis ve takım bazında listelenir. Önizleme politika deposuna ve dış sistemlere yazmaz.

@@ -1,5 +1,6 @@
 """Static Python service analysis. Never import or execute the scanned project."""
 import ast
+from collections import Counter
 import os
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -138,13 +139,31 @@ class Reads(Scope):
         pass
 
 
+def module_constants(tree):
+    """Module-level names bound exactly once to a string literal anywhere in the file."""
+    stores = Counter(node.id for node in ast.walk(tree) if isinstance(node, ast.Name) and not isinstance(node.ctx, ast.Load))
+    stores.update(name for node in ast.walk(tree) if isinstance(node, (ast.Global, ast.Nonlocal)) for name in node.names)
+    result = {}
+    for stmt in tree.body:
+        if isinstance(stmt, ast.Assign) and len(stmt.targets) == 1:
+            target, value = stmt.targets[0], stmt.value
+        elif isinstance(stmt, ast.AnnAssign) and stmt.value is not None:
+            target, value = stmt.target, stmt.value
+        else:
+            continue
+        if isinstance(target, ast.Name) and literal(value) and stores[target.id] == 1:
+            result[target.id] = literal(value)
+    return result
+
+
 class Scanner(Scope):
-    def __init__(self, graph, file, service, event, fields):
+    def __init__(self, graph, file, service, event, fields, constants=None):
         super().__init__()
         self.graph = graph
         self.site = {"file": str(file), "service": service}
         self.event = event
         self.fields = set(fields)
+        self.constants = dict(constants or {})
 
     def reference(self, node, kind, target, **extra):
         self.graph["references"].append(dict(self.site, line=node.lineno, kind=kind,
@@ -172,9 +191,20 @@ class Scanner(Scope):
                 return f"{base}.{node.attr}"
         return None
 
+    def topic(self, node):
+        if isinstance(node, ast.Name):
+            return self.constants.get(node.id, "")
+        return literal(node)
+
     def event_call(self, call, method, handler=None):
-        topic = literal(arg(call, 0, "topic"))
+        node = arg(call, 0, "topic")
+        topic = self.topic(node)
         if not topic:
+            complete = arg(call, 1, "payload") is not None if method == "publish" else (
+                handler is not None or arg(call, 1, "handler") is not None)
+            if node is not None and complete:
+                self.graph["unresolved"].append(dict(self.site, line=call.lineno, kind="event", role=method,
+                                                     reason="dynamic-topic"))
             return
         site = dict(self.site, line=call.lineno, topic=topic)
         if method == "publish":
@@ -225,9 +255,12 @@ class Scanner(Scope):
             local.visit(stmt)
         local.names.update(a.arg for a in ast.walk(args) if isinstance(a, ast.arg))
         self.names = {k: v for k, v in outer.items() if k not in local.names}
+        constants = self.constants
+        self.constants = {k: v for k, v in constants.items() if k not in local.names}
         for stmt in body:
             self.visit(stmt)
         self.names = outer
+        self.constants = constants
 
     def visit_ClassDef(self, node):
         outer = self.names
@@ -241,7 +274,7 @@ def scan_python(root, event_id="", fields=()):
     root = Path(root)
     if not root.is_dir() or root.is_symlink():
         raise ValueError("Python kaynak kökü normal bir dizin olmalı")
-    graph = {key: [] for key in ("publications", "subscriptions", "references", "hits")}
+    graph = {key: [] for key in ("publications", "subscriptions", "references", "hits", "unresolved")}
 
     def fail(error):
         raise error
@@ -259,7 +292,7 @@ def scan_python(root, event_id="", fields=()):
                 raise ValueError(f"{file}: Python dosyası servis alt dizininde olmalı")
             try:
                 tree = ast.parse(file.read_text(encoding="utf-8-sig"), filename=str(file))
-                Scanner(graph, file, relative.parts[0], event_id, fields).visit(tree)
+                Scanner(graph, file, relative.parts[0], event_id, fields, module_constants(tree)).visit(tree)
             except (SyntaxError, UnicodeError, RecursionError) as exc:
                 line = getattr(exc, "lineno", None) or "?"
                 raise ValueError(f"{file}:{line}: Python AST analizi tamamlanamadı") from exc

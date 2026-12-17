@@ -12,6 +12,7 @@ const hits = [];
 const subscriptions = [];
 const publications = [];
 const references = [];
+const unresolved = [];
 const sourceFiles = new Set(files.map(file => path.resolve(file)));
 
 function walk(node, visit) {
@@ -26,6 +27,19 @@ function importedMethod(callee, moduleName) {
       && spec.parent.parent.parent.moduleSpecifier.text === moduleName) {
     return (spec.propertyName ?? spec.name).text;
   }
+}
+
+// A literal, or a const declared with a literal initializer and never reassigned.
+function constantText(node) {
+  if (ts.isStringLiteralLike(node)) return node.text;
+  if (!ts.isIdentifier(node)) return "";
+  const declarations = checker.getSymbolAtLocation(node)?.declarations || [];
+  if (declarations.length !== 1) return "";
+  const declaration = declarations[0];
+  if (!ts.isVariableDeclaration(declaration) || !declaration.initializer
+      || !(ts.getCombinedNodeFlags(declaration) & ts.NodeFlags.Const)) return "";
+  const value = declaration.initializer;
+  return ts.isStringLiteralLike(value) ? value.text : "";
 }
 
 function endpoint(kind, expression) {
@@ -89,8 +103,13 @@ for (const file of files) {
     if (!ts.isCallExpression(call)) return;
     const method = importedMethod(call.expression, "@archguard/events");
     if (method !== "subscribe" && method !== "publish") return;
-    const [topic, handler] = call.arguments;
-    if (!topic || !ts.isStringLiteral(topic) || !topic.text || !handler) return;
+    const [argument, handler] = call.arguments;
+    if (!argument || !handler) return;
+    const topic = { text: constantText(argument) };
+    if (!topic.text) {
+      unresolved.push({ ...site, kind: "event", role: method, reason: "dynamic-topic" });
+      return;
+    }
     if (method === "publish") {
       publications.push({ topic: topic.text, ...site });
       return;
@@ -117,4 +136,4 @@ for (const file of files) {
     });
   });
 }
-process.stdout.write(JSON.stringify(graphMode ? { hits, subscriptions, publications, references } : hits));
+process.stdout.write(JSON.stringify(graphMode ? { hits, subscriptions, publications, references, unresolved } : hits));

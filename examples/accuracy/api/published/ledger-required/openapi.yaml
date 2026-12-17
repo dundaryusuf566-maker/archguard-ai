@@ -1,0 +1,10 @@
+openapi: 3.0.3
+info: {title: Ledger, version: "1"}
+paths:
+  /entries:
+    get:
+      parameters:
+        - {name: region, in: query, required: false, schema: {type: string}}
+      responses:
+        "200":
+          description: OK

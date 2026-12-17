@@ -109,7 +109,7 @@ def scan_services(consumers, producers, event_id="", fields=(), *, python_root=N
             result = subprocess.run([*command, "--graph", str(producers)], capture_output=True,
                                     text=True, encoding="utf-8", check=True, timeout=command_timeout.get())
             scan = json.loads(result.stdout)
-            if "references" not in scan:
+            if "references" not in scan or "unresolved" not in scan:
                 raise ValueError("Go analiz aracını güncel kaynakla yeniden derleyin")
             scans.append(scan)
         except (OSError, ValueError, subprocess.CalledProcessError) as error:
@@ -274,6 +274,10 @@ def check_architecture(args, report):
         report["findings"].append(item)
         print(f"{item['contract']} · {item['change']}")
     current = erosion.inspect(after, policy)
+    if args.catalog:
+        criticality = {name: entry["criticality"] for name, entry in load_catalog(args.catalog).items()}
+        current["coverage"]["criticalGaps"] = [item for item in current["unresolvedReferences"]
+                                               if criticality.get(item.get("service")) == "critical"]
     if before is not None:
         result = erosion.compare_snapshots(erosion.inspect(before, policy), current)
         failures = result["introduced"] or changes
@@ -283,6 +287,9 @@ def check_architecture(args, report):
     report["architecture"] = result
     for line in erosion.lines(result):
         print(line)
+    if getattr(args, "require_coverage", False) and current["coverage"].get("criticalGaps"):
+        print("Kapsam şartı karşılanmadı · kritik serviste çözümlenemeyen bağlantı var")
+        return 1
     return int(bool(failures))
 
 
@@ -366,6 +373,8 @@ def main():
     parser.add_argument("--python-root", type=Path, help="Python servislerinin kök dizini")
     parser.add_argument("--producers", "--go-root", type=Path, help="Go üretici ve tüketici servislerinin kök dizini")
     parser.add_argument("--catalog", type=Path, help="Servis sahipliği ve kritiklik kataloğu")
+    parser.add_argument("--require-coverage", action="store_true",
+                        help="Kritik serviste çözümlenemeyen bağlantı varsa başarısız say")
     parser.add_argument("--architecture", type=Path, help="Olay bağımlılıkları için katman politikası")
     parser.add_argument("--json-out", type=Path, help="JSON raporunun yazılacağı dosya")
     parser.add_argument("--html-out", type=Path, help="Çevrimdışı etkileşimli etki haritası")

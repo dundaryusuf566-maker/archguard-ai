@@ -197,6 +197,7 @@ def main():
     commands.add_parser("api", help="Install offline API parsers")
     commands.add_parser("rust", help="Install the Rust parser under .ci-bin")
     commands.add_parser("migrate", help="Install import migration parsers under .ci-bin")
+    commands.add_parser("accuracy", help="Measure six-language accuracy against examples/accuracy and its baseline")
     examples = commands.add_parser("demo")
     examples.add_argument("--java", action="store_true", help="Include JDK AST demo")
     examples.add_argument("--csharp", action="store_true", help="Include five-language demo (requires JDK)")
@@ -234,6 +235,9 @@ def main():
         sys.path.insert(0, str(ROOT))
         from tools.readiness import main as readiness
         raise SystemExit(readiness(options.workers, options.services))
+    elif options.action == "accuracy":
+        run(PYTHON, "accuracy.py", "--baseline", "examples/accuracy/baseline.json",
+            "--json-out", "lab-local/accuracy.json", "--html-out", "lab-local/accuracy.html")
     elif options.action == "csharp":
         install_csharp()
     elif options.action == "api":

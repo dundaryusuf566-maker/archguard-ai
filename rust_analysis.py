@@ -159,6 +159,8 @@ class Source:
                       if not n.type.endswith("comment")] if array.type == "array_expression" else []
             for topic in filter(None, topics):
                 self.emit("subscriptions", node, topic=topic)
+            if array.type != "array_expression" or not all(topics):
+                self.emit("unresolved", node, kind="event", role="subscribe", reason="dynamic-topic")
             self.listeners[text(obj)] = (node.start_point.row + 1 if topics == [self.event_id]
                                          and self.event_id else None)
         elif name in ("send", "send_result") and kind in PRODUCERS:
@@ -168,6 +170,8 @@ class Source:
                     topic = self.literal(params[0])
                     if topic:
                         self.emit("publications", node, topic=topic)
+                    else:
+                        self.emit("unresolved", node, kind="event", role="publish", reason="dynamic-topic")
 
     def walk(self, node):
         scope = node.type in ("source_file", "declaration_list", "function_item", "block", "closure_expression")
@@ -260,7 +264,7 @@ def scan_rust(root, event_id="", fields=()):
     if not root.is_dir() or root.is_symlink():
         raise ValueError("Rust kaynak dizini geçersiz")
     rust, toml = parser()
-    graph = {key: [] for key in ("publications", "subscriptions", "hits", "references", "endpoints")}
+    graph = {key: [] for key in ("publications", "subscriptions", "hits", "references", "endpoints", "unresolved")}
     manifests = {}
     for folder, dirs, files in os.walk(root):
         dirs[:] = sorted(d for d in dirs if d != "target" and not d.startswith(".")

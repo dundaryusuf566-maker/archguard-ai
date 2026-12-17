@@ -132,6 +132,27 @@ public final class ServiceScanner extends TreeScanner<Void, Void> {
         return result;
     }
 
+    // Listener topics that are not literals or same-class constants: runtime properties, SpEL, fields.
+    int dynamicValues(AnnotationTree annotation, String... names) {
+        int count = 0;
+        for (ExpressionTree expr : annotation.getArguments()) {
+            String key = "value";
+            if (expr instanceof AssignmentTree a) {
+                key = a.getVariable().toString();
+                expr = a.getExpression();
+            }
+            if (!Arrays.asList(names).contains(key)) continue;
+            List<? extends ExpressionTree> items = expr instanceof NewArrayTree array
+                ? array.getInitializers() : List.of(expr);
+            if (items == null) continue;
+            for (Tree item : items) {
+                String value = text(item);
+                if (value == null || value.isBlank() || value.contains("${") || value.contains("#{")) count++;
+            }
+        }
+        return count;
+    }
+
     static String host(String url) {
         if (url == null) return "";
         try {
@@ -214,6 +235,7 @@ public final class ServiceScanner extends TreeScanner<Void, Void> {
         constants = new HashMap<>(c);
         for (AnnotationTree a : node.getModifiers().getAnnotations()) {
             if (annotated(a, LISTENER)) {
+                if (dynamicValues(a, "topics", "topicPattern") > 0) emit("unresolved", a, "subscribe");
                 for (String topic : values(a, "topics")) {
                     if (topic.isBlank()) continue;
                     emit("subscribe", a, topic);
@@ -272,8 +294,10 @@ public final class ServiceScanner extends TreeScanner<Void, Void> {
             String type = receiver(member.getExpression());
             String method = member.getIdentifier().toString();
             String first = text(node.getArguments().get(0));
-            if (matches(type,KAFKA) && method.equals("send") && node.getArguments().size() >= 2
-                    && first != null && !first.isBlank()) emit("publish",node,first);
+            if (matches(type,KAFKA) && method.equals("send") && node.getArguments().size() >= 2) {
+                if (first != null && !first.isBlank()) emit("publish",node,first);
+                else emit("unresolved",node,"publish");
+            }
             if ((matches(type,REST) && HTTP.contains(method)) ||
                 ((matches(type,CLIENT) || matches(type,REACTIVE)) && method.equals("uri")))
                 emit("http",node,host(first));
