@@ -1,0 +1,4 @@
+{
+  "Pilot.Contracts.NotificationSent": "urn:archguard:NotificationSent:v1",
+  "Pilot.Contracts.ReportReady": "urn:archguard:ReportReady:v1"
+}

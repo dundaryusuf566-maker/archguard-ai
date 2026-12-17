@@ -1,0 +1,92 @@
+"""Offline, script-free health report for a single authorized snapshot."""
+from observability import timestamp
+
+MESSAGES = {
+    "open": "Geçici hatalar nedeniyle taramalar duraklatıldı.",
+    "half-open": "Bekleme süresi doldu. Sonraki tarama tek denemeyle çalışacak.",
+    "interrupted": "Yarım kalmış işlem var. Sonraki yetkili tarama güncel kaynaklardan başlayacak.",
+    "quota_unknown": "Güncel yerel sayaç yok. Kota kullanımı bilinmiyor.",
+    "quota_stop": "Bir sonraki istek %75 sınırına ulaşır veya aşar. Yerel bütçe kapalı.",
+    "quota_near": "Yerel istek kullanımı %70’e ulaştı. Yeni işleri planlamadan önce bütçeyi kontrol edin.",
+    "empty": "Son 24 saatte ölçülmüş tarama yok.",
+    "failure": "Son tarama tamamlanamadı. Depoları ve çalışma alanı ayarlarını kontrol edin.",
+    "repeated": "Son taramalarda en az iki işlem hatası var. Denetim kayıtlarını inceleyin.",
+    "slow": "Son tarama önceki başarılı taramaların ortanca süresinin en az iki katına çıktı.",
+    "memory": "Son taramada örneklenen bellek 1 GiB sınırına ulaştı.",
+    "memory_unknown": "Bellek ölçümü yok. Yerel perf kurulumunu kontrol edin.",
+}
+LABEL = {"clean": "Temiz", "finding": "Bulgu", "error": "İşlem hatası"}
+
+
+def val(n, unit=""):
+    return "—" if n is None else f"{n:g}".replace(".", ",") + unit
+
+
+def render(data, demo=False):
+    rows, q = data["rows"], data["quota"]
+    cards = [("Tarama", data["scans"], f'{data["flagged"]} mimari bulgulu'),
+             ("İşlem hatası", data["errors"], "Tamamlanamayan taramalar"),
+             ("P95 süre", val(data["p95"], " ms"), "Tamamlanan taramalar"),
+             ("Bellek zirvesi", val(data["peak"], " MiB"), "Örneklenen süreç ağacı"),
+             ("Önbellek isabeti", val(data["cache"], "%"), "Kalıcı önbellek")]
+    tiles = "".join(f"<article>{label}<strong>{v}</strong><small>{note}</small></article>"
+                    for label, v, note in cards)
+    alerts = "".join(f"<li>{MESSAGES[a]}</li>" for a in data["alerts"])
+    danger = any(a in data["alerts"] for a in ("failure", "quota_stop", "repeated", "open"))
+    recovery = ""
+    if "recovery" in data:
+        state = data["recovery"]
+        phase = {"open": "Beklemede", "half-open": "Tek deneme", "closed": "Hazır"}[state["circuit"]]
+        recovery = f"""<article><h2>Tarama durumu · {phase}</h2>
+        Kalan bekleme {state["retryAfter"]} sn · Yeniden deneme {sum(r["retries"] for r in rows)}
+        · Yenilenen önbellek kaydı {sum(r["repairs"] for r in rows)}
+        · Kesinti sonrası başlangıç {sum(r["restarted"] for r in rows)}</article>"""
+    status = "Müdahale gerekli" if danger else "Kontrol gerekli" if alerts else "Normal"
+    budget = "<h2>Kullanım bilinmiyor</h2>"
+    if q["state"] != "unknown":
+        pct = 100*q["used"]/q["limit"]
+        budget = f"""<h2>%{val(round(pct,2))} <small> · {q['used']} / {q['limit']} istek</small></h2>
+        <div class="meter"><div style="width:{min(100,pct)}%"></div></div>
+        <div class="axis"><span>0</span><b>%75 durdurma sınırı</b><span>%100</span></div>
+        <p>Sınıra ulaşmadan {q['remaining']} istek daha ayrılabilir.</p><small>{timestamp(q['at'])}</small>"""
+    top = max([1]+[r["ms"] for r in rows])
+    bars, table = "", ""
+    for i, r in enumerate(rows, 1):
+        key = r["outcome"]
+        label = LABEL[key]
+        title = f"{i} · {label} · {val(r['ms'])} ms"
+        bars += f'<div title="{title}" class="{key}" style="height:{max(3,100*r["ms"]/top)}%"></div>'
+        table = f"""<tr><td>{i:02}</td><td>{timestamp(r['at'])}</td><td><span class="{key}">{label}</span></td>
+        <td>{val(r['ms'])}</td><td>{val(r['cpu'])}</td><td>{val(r['rss'])}</td>
+        <td>{r['hits']} / {r['misses']}</td></tr>""" + table
+    mode = "DEMO · ÖRNEK KOTA VE KONTROLLÜ HATA" if demo else "YEREL · ANLIK RAPOR"
+    return f"""<!doctype html><html lang="tr"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>ArchGuard AI · Sistem sağlığı</title><style>
+*{{box-sizing:border-box}}body{{margin:0;background:#f3f6fa;color:#172c42;font:15px/1.55 'Segoe UI',sans-serif}}
+main,header div{{width:min(1180px,94%);margin:auto}}header{{background:#11293f;color:white;padding:28px 0 36px}}
+header b{{color:#64e4cd;letter-spacing:1.6px}}header small{{color:#cedae6}}h1{{margin:12px 0 4px;font-size:34px}}
+h2{{font-size:19px;margin:0 0 12px}}section,.tiles{{display:grid;gap:14px;margin:18px 0}}
+.tiles{{grid-template-columns:repeat(auto-fit,minmax(185px,1fr))}}section{{grid-template-columns:1.65fr 1fr}}
+article{{background:white;border:1px solid #dce4eb;border-radius:14px;padding:20px;min-width:0}}
+strong{{display:block;font-size:25px;letter-spacing:-.6px;margin:5px 0}}small,.axis,footer{{color:#546880;font-size:13px}}
+aside{{margin-top:20px;background:#fff;border-left:5px solid {'#ce425b' if danger else '#e5a42c' if alerts else '#0a907b'};padding:14px 22px}}
+ul{{margin:4px 0;padding-left:18px}}.meter{{height:12px;background:#edf1f6;position:relative;border-radius:4px;margin-top:25px}}
+.meter div{{background:#3174cc;height:100%;border-radius:4px}}.meter:after{{content:"";position:absolute;left:75%;top:-5px;height:22px;border-left:3px solid #b33049}}
+.axis{{display:flex;justify-content:space-between;margin:8px 0}}.plot{{display:flex;align-items:end;gap:min(0.4%,5px);height:158px;border-bottom:1px solid #cddbe8;background:repeating-linear-gradient(#edf2f6 0 1px,transparent 1px 39px)}}
+.plot div{{flex:1;max-width:140px;border-radius:5px 5px 0 0}}.error{{background:#ca425c}}.clean{{background:#0b8876}}.finding{{background:#3876c9}}
+span[class]{{display:inline-block;color:white;padding:2px 10px;border-radius:6px;font-size:13px;white-space:nowrap}}
+table{{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}}td,th{{text-align:right;padding:11px;border-bottom:1px solid #e4ebf2}}td:nth-child(-n+3),th:nth-child(-n+3){{text-align:left}}
+details{{overflow:auto}}summary{{font-size:18px;font-weight:600;cursor:pointer;margin-bottom:10px}}footer{{margin:20px 0 36px}}
+@media(max-width:760px){{section{{grid-template-columns:1fr}}.tiles{{grid-template-columns:1fr 1fr}}strong{{font-size:20px}}article{{padding:13px}}}}
+</style><header><div><b>ARCHGUARD AI</b>　 <small>{mode}</small><h1>Sistem sağlığı</h1>
+<small>Son 24 saat · En fazla 100 tarama · {timestamp(data['at'])}</small></div></header>
+<main><aside><b>{status}</b><ul>{alerts}</ul></aside><div class="tiles">{tiles}</div>
+<section><article><h2>Tarama süreleri <small> · ms</small></h2>
+<div class="plot">{bars or 'Ölçüm yok'}</div><div class="axis"><span>En eski</span><span>En yeni</span></div>
+<span class="clean">Temiz</span> <span class="finding">Bulgu</span> <span class="error">İşlem hatası</span></article>
+<article><h2>Yerel istek bütçesi</h2>{budget}<p><small>Atlassian fatura veya kota verisi içermez.</small></p></article></section>
+{recovery}<article><details open><summary>Tarama geçmişi</summary><table><thead><tr><th>#</th><th>Bitiş</th><th>Sonuç</th>
+<th>Süre (ms)</th><th>CPU (ms)</th><th>RSS (MiB)</th><th>İsabet / Kaçırma</th></tr></thead><tbody>{table}</tbody></table></details></article>
+<footer>CPU yalnızca ana Python sürecini kapsar. Bellek örneklemesi kısa işlemleri kaçırabilir. Mimari bulgular işlem hatası sayılmaz.</footer></main></html>"""

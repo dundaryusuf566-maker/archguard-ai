@@ -1,0 +1,6 @@
+query Report($id: ID!) {
+  invoice(id: $id) {
+    id
+    amount: total
+  }
+}

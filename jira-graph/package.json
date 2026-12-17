@@ -1,0 +1,10 @@
+{
+  "name": "archguard-jira-graph",
+  "private": true,
+  "scripts": {
+    "build": "esbuild src/page.js --bundle --minify --outfile=static/app.js",
+    "test": "node --test test/graph.test.cjs test/adr.test.cjs test/alerts.test.cjs"
+  },
+  "dependencies": { "@forge/bridge": "7.5.0" },
+  "devDependencies": { "esbuild": "0.28.2" }
+}

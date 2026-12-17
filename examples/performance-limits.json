@@ -1,0 +1,6 @@
+{
+  "large":    {"wallMs": 25000, "cpuMs": 25000, "peakRssMiB": 256},
+  "serial":   {"wallMs": 45000, "cpuMs": 60000, "peakRssMiB": 1024},
+  "parallel": {"wallMs": 45000, "cpuMs": 60000, "peakRssMiB": 1024},
+  "regressionPct": 25
+}

@@ -1,0 +1,11 @@
+{
+  "roots": {"python":"py", "typescript":"ts", "go":"go", "java":"java", "csharp":"cs", "rust":"rust"},
+  "moves": [
+    {"language":"python", "consumer":"invoice", "from":"reporting.models", "to":"contracts.money"},
+    {"language":"typescript", "consumer":"invoice", "from":"@pilot/reporting-money", "to":"@pilot/contracts-money"},
+    {"language":"go", "consumer":"invoice", "from":"pilot.local/reporting/money", "to":"pilot.local/contracts/money"},
+    {"language":"java", "consumer":"invoice", "from":"pilot.reporting.Money", "to":"pilot.contracts.Money"},
+    {"language":"csharp", "consumer":"invoice", "from":"Pilot.Reporting.Money", "to":"Pilot.Contracts.Money"},
+    {"language":"rust", "consumer":"invoice", "from":"reporting::money::Money", "to":"contracts::money::Money"}
+  ]
+}

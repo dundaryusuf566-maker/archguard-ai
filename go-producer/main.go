@@ -1,4 +1,4 @@
-// Scan direct calls to the pilot event publisher in production Go source.
+// Scan literal SDK topics and inline Go subscribers.
 package main
 
 import (
@@ -8,6 +8,7 @@ import (
 	"go/parser"
 	"go/token"
 	"io/fs"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -17,13 +18,106 @@ import (
 const eventsPackage = "example.com/archguard/pilot/events"
 
 type hit struct {
+	Service          string `json:"service"`
+	File             string `json:"file"`
+	Line             int    `json:"line"`
+	Topic            string `json:"topic"`
+	Field            string `json:"field,omitempty"`
+	SubscriptionLine int    `json:"subscriptionLine,omitempty"`
+}
+
+type report struct {
+	References    []reference `json:"references"`
+	Publications  []hit       `json:"publications"`
+	Subscriptions []hit       `json:"subscriptions"`
+	Hits          []hit       `json:"hits"`
+}
+
+type reference struct {
 	Service string `json:"service"`
 	File    string `json:"file"`
 	Line    int    `json:"line"`
+	Kind    string `json:"kind"`
+	Target  string `json:"target"`
 }
 
-func scan(root, event string) ([]hit, error) {
-	hits := []hit{}
+func literal(expr ast.Expr) string {
+	arg, ok := ast.Unparen(expr).(*ast.BasicLit)
+	if !ok || arg.Kind != token.STRING {
+		return ""
+	}
+	value, _ := strconv.Unquote(arg.Value)
+	return value
+}
+
+// Discard credentials, URL parameters and request paths before producing output.
+func endpoint(kind, value string) string {
+	u, err := url.Parse(value)
+	if err != nil || u.Hostname() == "" {
+		return ""
+	}
+	host := strings.ToLower(u.Hostname())
+	if strings.Contains(host, ":") {
+		host = "[" + host + "]"
+	}
+	port := u.Port()
+	if kind == "database" {
+		if (u.Scheme != "postgres" && u.Scheme != "postgresql") || len(u.Path) < 2 || strings.Contains(u.Path[1:], "/") {
+			return ""
+		}
+		if port == "" {
+			port = "5432"
+		}
+		return host + ":" + port + u.Path
+	}
+	if u.Scheme != "http" && u.Scheme != "https" {
+		return ""
+	}
+	if port != "" && !(u.Scheme == "https" && port == "443" || u.Scheme == "http" && port == "80") {
+		host += ":" + port
+	}
+	return host
+}
+
+func reads(handler ast.Expr, site hit, fset *token.FileSet, result *report) {
+	fn, ok := handler.(*ast.FuncLit)
+	if !ok || len(fn.Type.Params.List) != 1 || len(fn.Type.Params.List[0].Names) != 1 {
+		return
+	}
+	param := fn.Type.Params.List[0].Names[0].Obj
+	if param == nil {
+		return
+	}
+	writes := map[ast.Expr]bool{}
+	ast.Inspect(fn.Body, func(node ast.Node) bool {
+		if assign, ok := node.(*ast.AssignStmt); ok && assign.Tok == token.ASSIGN {
+			for _, lhs := range assign.Lhs {
+				writes[ast.Unparen(lhs)] = true
+			}
+		}
+		index, ok := node.(*ast.IndexExpr)
+		if !ok || writes[index] {
+			return true
+		}
+		name, ok := ast.Unparen(index.X).(*ast.Ident)
+		if !ok || name.Obj != param {
+			return true
+		}
+		key, ok := index.Index.(*ast.BasicLit)
+		if !ok || key.Kind != token.STRING {
+			return true
+		}
+		read := site
+		read.SubscriptionLine = site.Line
+		read.Line = fset.PositionFor(key.Pos(), false).Line
+		read.Field, _ = strconv.Unquote(key.Value)
+		result.Hits = append(result.Hits, read)
+		return true
+	})
+}
+
+func scan(root string) (*report, error) {
+	result := &report{Publications: []hit{}, Subscriptions: []hit{}, Hits: []hit{}, References: []reference{}}
 	info, err := os.Stat(root)
 	if err != nil {
 		return nil, err
@@ -49,57 +143,100 @@ func scan(root, event string) ([]hit, error) {
 		if err != nil {
 			return err
 		}
-		aliases := map[string]bool{}
-		for _, imp := range file.Imports {
-			pkg, _ := strconv.Unquote(imp.Path.Value)
-			if pkg == eventsPackage {
-				name := "events"
-				if imp.Name != nil {
-					name = imp.Name.Name
-				}
-				aliases[name] = true
-			}
-		}
 		relative, err := filepath.Rel(root, path)
 		if err != nil {
 			return err
 		}
 		service, _, _ := strings.Cut(filepath.ToSlash(relative), "/")
+		record := func(pos token.Pos, kind, target string) {
+			result.References = append(result.References, reference{service, path, fset.PositionFor(pos, false).Line, kind, target})
+		}
+		aliases := map[string]string{}
+		for _, imp := range file.Imports {
+			pkg := literal(imp.Path)
+			record(imp.Pos(), "import", pkg)
+			if pkg == eventsPackage || pkg == "net/http" || pkg == "database/sql" {
+				name := filepath.Base(pkg)
+				if imp.Name != nil {
+					name = imp.Name.Name
+				}
+				aliases[name] = pkg
+			}
+		}
 		ast.Inspect(file, func(node ast.Node) bool {
 			call, ok := node.(*ast.CallExpr)
-			if !ok || len(call.Args) != 2 {
+			if !ok || len(call.Args) == 0 {
 				return true
 			}
 			sel, ok := call.Fun.(*ast.SelectorExpr)
-			if !ok || sel.Sel.Name != "Publish" {
+			if !ok {
 				return true
 			}
 			pkg, ok := sel.X.(*ast.Ident)
-			if !ok || pkg.Obj != nil || !aliases[pkg.Name] {
+			if !ok || pkg.Obj != nil {
+				return true
+			}
+			switch aliases[pkg.Name] {
+			case "net/http":
+				switch sel.Sel.Name {
+				case "Get", "Head", "Post", "PostForm":
+					record(call.Pos(), "http", endpoint("http", literal(call.Args[0])))
+				}
+			case "database/sql":
+				if sel.Sel.Name == "Open" && len(call.Args) == 2 {
+					driver := literal(call.Args[0])
+					if driver == "postgres" || driver == "pgx" {
+						record(call.Pos(), "database", endpoint("database", literal(call.Args[1])))
+					}
+				}
+			}
+			if aliases[pkg.Name] != eventsPackage || len(call.Args) != 2 || (sel.Sel.Name != "Publish" && sel.Sel.Name != "Subscribe") {
 				return true
 			}
 			arg, ok := call.Args[0].(*ast.BasicLit)
 			if ok && arg.Kind == token.STRING {
 				id, _ := strconv.Unquote(arg.Value)
-				if id == event {
-					hits = append(hits, hit{service, path, fset.PositionFor(call.Pos(), false).Line})
+				if id == "" {
+					return true
+				}
+				site := hit{Service: service, File: path, Line: fset.PositionFor(call.Pos(), false).Line, Topic: id}
+				if sel.Sel.Name == "Publish" {
+					result.Publications = append(result.Publications, site)
+				} else {
+					result.Subscriptions = append(result.Subscriptions, site)
+					reads(call.Args[1], site, fset, result)
 				}
 			}
 			return true
 		})
 		return nil
 	})
-	return hits, err
+	return result, err
 }
 
 func main() {
 	if len(os.Args) != 3 {
-		fmt.Fprintln(os.Stderr, "usage: archguard-go PRODUCERS EVENT_ID")
+		fmt.Fprintln(os.Stderr, "usage: archguard-go ROOT EVENT_ID | --graph ROOT")
 		os.Exit(2)
 	}
-	hits, err := scan(os.Args[1], os.Args[2])
+	graph := os.Args[1] == "--graph"
+	root := os.Args[1]
+	if graph {
+		root = os.Args[2]
+	}
+	result, err := scan(root)
 	if err == nil {
-		err = json.NewEncoder(os.Stdout).Encode(hits)
+		var output any = result
+		if !graph {
+			hits := []hit{}
+			for _, h := range result.Publications {
+				if h.Topic == os.Args[2] {
+					hits = append(hits, h)
+				}
+			}
+			output = hits
+		}
+		err = json.NewEncoder(os.Stdout).Encode(output)
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)

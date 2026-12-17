@@ -1,0 +1,93 @@
+# ArchGuard AI · Jira proje ekipleri
+
+Bu ayrı Forge uygulaması, Bitbucket pilotunun izinlerini değiştirmeden
+Jira proje sayfasında bir ArchGuard raporunu incelemek içindir.
+Uygulama `ArchGuard AI Graph` olarak kayıtlıdır. Manifestteki kimlik Jira
+geliştirme uygulamasına aittir.
+
+## Yerel kontrol
+
+Bu dizinde `npm ci`, `npm test` ve `npm run build` çalıştırın.
+Derlenen `static/app.js` dosyası Git'e dahil edilmez. Forge Bridge,
+Jira içinde çalışır. Bir tarayıcıda doğrudan `static/index.html` açmak
+Graph bağlantısı sağlamaz.
+
+## Test sitesinde doğrulama
+
+1. Kayıtlı uygulamada değişiklikleri `forge lint` ile doğrulayın.
+   Bitbucket uygulamasının kimliğini kullanmayın.
+2. Yalnızca onaylanmış Jira test sitesinde geliştirme ortamını kullanın.
+   Kuruluş yöneticisinin `read:graph:project:jira` ve
+   `read:graph:team:atlassian` kapsamlarını incelemesi gerekir.
+3. Jira projesinde katkıda bulunan takımları bağlayın. Teams profilindeki
+   takım kimliğini kullanın. Katalog sahibini kurum içinde ayrıca doğrulayın.
+4. [Servis kataloğunda](../examples/services.json) ilgili servisin `team` ve
+   `criticality` alanlarının yanına isteğe bağlı `teamAri` ekleyin.
+   Değer, listedeki tam `ari:cloud:identity::team/<uuid>` kimliğidir.
+   Aynı adlı ekipler isim üzerinden birleştirilmez. Örnek katalogda gerçek
+   ekip kimlikleri bulunmaz.
+5. [Analizi](../examples/ownership.md) yeni katalog ile yeniden çalıştırın.
+   JSON raporunu Jira sayfasında seçin veya yapıştırın ve **Katalog ekiplerini
+   doğrula** düğmesine basın. Katalog kimliği görülebilen bir
+   ekip kimliği ile eşleştiğinde **Projeye bağlı** görünür. Bu, servis
+   sahipliğinin bağımsız teyidi değildir. Eşleşme bulunmaması da ekibin
+   var olmadığı anlamına gelmez.
+
+## Veri sınırı
+
+Servisler, dosya yolları ve etki zincirleri rapordan gelir. Rapor tarayıcıda
+kalır. Katalog kontrolünde her benzersiz takım kimliği için bir
+`spacesByAtlassianTeam` sorgusu çalışır. En fazla beş takım ve takım başına
+25 alan denetlenir. Açık projenin tam kimliği aranır. İsteğe bağlı
+`atlassianTeamsBySpace` sorgusu proje kimliği ve sayfalama imlecini gönderir
+(en fazla beş sayfa). Bu sorgu test sitesinde teamsV2 403 hatası verdi.
+Katalog kontrolü ekip dizininin okunmasını gerektirmez. Yarım kalan
+sonuçlar kullanılmaz. Uygulama Graph'a servis veya bağımlılık yazmaz.
+Katalog kontrolü Jira kaydı oluşturmaz ve ekip verisini Bitbucket'a aktarmaz.
+
+## Jira etki uyarıları
+
+Yerel raporlar uyarı önizlemesi içerir. Pilot PR için yalnızca güvenilir
+Bitbucket derlemesinden indirilen JSON dosyasını kullanın. Kaynak commit'i
+PR ile karşılaştırın. Ekip kimliklerini herkese açık kataloğa yazmadan
+eklemek için proje kökünde şu komutu çalıştırın.
+
+```powershell
+python prepare_alerts.py archguard.json lab-local/services.json lab-local/jira-report.json
+```
+
+Her takımın en yüksek servis puanı önceliği belirler. Pilot eşikleri
+80 ve üzeri P1, 50–79 P2, diğerleri P3 olarak seçildi. Mimari ihlallerde
+bağımlılığı kuran servis doğrudan etkilenmiş sayılır. Kimliksiz takımlar
+önizlemede kalır. Puan başlık ve etikette yer alır. Jira öncelik alanını
+ve iş akışı durumunu değiştirmez.
+
+Yazma özelliği Jira okuma ve yazma kapsamları verilmiş kurulumu gerektirir.
+KAN projesinde raporu açın ve Jira değişikliklerini önizleyin. Ekip kimlikleri
+proje bağlantısıyla doğrulanır. Seçilen raporun takım, servis ve kanıt özeti
+onayla Jira'ya gönderilir. Uyarı kullanıcı hesabının izinleriyle oluşturulur.
+Tüm işlemler için ortak onay alınır. Yeni veya değiştirilmiş PR'lar rapor
+yüklenmeden otomatik gönderim başlatmaz.
+
+Eşleştirme pilot deposu, PR numarası ve takım kimliğine dayanır. Eski analiz
+reddedilir, aynı analiz tekrar uygulanmaz. Tamamen geçen analiz önceki
+uyarıların başlık ve etiketini günceller. Kısmi iyileşme eski uyarıları
+kapatmaz. ArchGuard başlık, açıklama ve kendi etiketlerini yönetir. Ekip
+notları için yorumları kullanın. Aynı PR'ı eşzamanlı birden çok sekmeden
+göndermeyin. Jira arama indeksindeki gecikme ve bağımsız oturumlar arasında
+atomik tekillik garantisi yoktur. Kesinti halinde kayıtları kontrol edip
+önizlemeyi yenileyin.
+
+### Geliştirme doğrulaması
+
+15 Aralık 2026 tarihinde 3.0.0 geliştirme sürümünde KAN-1 üzerinde
+Billing örneği doğrulandı. İlk örnek rapor bir kayıt oluşturdu. Aynı rapor
+ikinci kez önizlendiğinde işlem önerilmedi. İkinci analiz başlığa
+“Çözüldü” ve etiketlere `ag-resolved` ekledi. İş akışı durumu değişmedi.
+Deneme etiketi `ag-pilot-demo-86` gerçek PR etiketlerinden ayrıdır.
+Bu test gerçek Bitbucket tetikleyicisini veya eşzamanlı gönderimi kapsamaz.
+
+Atlassian belgeleri [hazır sorgular](https://developer.atlassian.com/platform/teamwork-graph/curated-queries/),
+[izinler](https://developer.atlassian.com/platform/teamwork-graph/scopes/) ve
+[kurulum kısıtları](https://developer.atlassian.com/platform/teamwork-graph/limitations-and-considerations/)
+hakkında ayrıntı verir.

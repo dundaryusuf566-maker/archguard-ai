@@ -1,0 +1,303 @@
+# ArchGuard AI · Uygulama ve teslim planı
+
+16 Aralık 2026 · 11.4 sonrası yerel pilot · [PDF sürümü](../output/pdf/ArchGuard-AI-Yol-Haritasi.pdf)
+
+11.5 sıradaki geliştirme adımıdır. Daha sonraki numaralar önerilen sırayı gösterir. 11 ana aşama ve 55 alt görev tanımlanmıştır. Hesaplar için canlı kontrol yapılmadı. Ödeme yöntemi eklenmeyecek, yeni site açılmayacak ve dış gönderim kapalı kalacak.
+
+11.4 referansında 134 Python ve 22 Node.js testi geçti. Yerel otomasyon sayacı ile Forge rezervasyon sınırı gerçek Atlassian faturasını, Rovo kredisini veya Pipeline dakikalarını ölçmez. Sonraki işlem %75 sınırına ulaşacaksa veya bütçe doğrulanamıyorsa canlı işe başlanmamalı.
+
+## Dosyalar nerede?
+
+Klasör, yerel pilotun çalışma kopyasını içeriyor. Başka bir bilgisayarda aynı sonucu almak için kaynaklar, yeniden kurulabilen araçlar ve erişimler ayrı yönetilmeli.
+
+- [ ] **01 · Projenin kalıcı kaynakları**  
+  archguard.py, workspace_analysis.py ve dil analizörleri kodu tarar. erosion.py kuralları, blast_radius.py etkiyi, ownership.py sahipliği işler. forge/ ve jira-graph/ iki ayrı Forge uygulamasıdır. examples/, tools/, testler, manifestler ve kilit dosyalarını birlikte taşı.
+- [ ] **02 · Git dışında kalan araçlar**  
+  .ci-bin/ içinde Go aracı, derleyiciler, ayrıştırıcılar, yerel Forge CLI ve önbellekler bulundu. node_modules/ ile jira-graph/static/app.js yeniden üretilir. Bunlar normal bir Git kopyasına gelmez. Python, Git, Node.js, JDK ve tarayıcı ayrıca kurulur.
+- [ ] **03 · Raporlar ve çalışma verisi**  
+  lab-local/ içinde Pilot.html, ADR-017.json, readiness.html, scale.html, health.html ve recovery.html bulundu. Bu dizin Git dışında. HTML, yama, tarayıcı profili ve müşteri verilerini topluca paylaşma. Gereken kayıtları ayrı ve erişimi sınırlı bir alanda sakla.
+- [ ] **04 · Eksik olanlar ve eski arşiv**  
+  İncelemede lab-local/private/ ile lab-local/automation.json bulunmadı. Sıfırdan yerel demo bunları gerektirmez. Eski 0.10.0-rc.1 ZIP içinde workspace_analysis.py, secure_store.py, observability.py ve reliability.py yok. Bu arşiv 11.4 yedeği olamaz.
+- [ ] **05 · Git ve bulut durumu**  
+  İlk kontrolde 61 yeni dosya izlenmiyordu. Hazırlanmış dosyalarda da ek değişiklikler vardı. Uzak dalın güncelliği kontrol edilmedi. Yetkiler, site verisi, uygulama kurulumları ve gerçek kota kayıtları kaynak dosyalarından geri yüklenemez.
+
+**Not** · Devir öncesinde git status --short ve git diff --cached --stat çıktılarını incele. İzlenmeyen gerekli dosyaları tek tek seç. Sırları ve yerel çıktıları ekleme. Bu çalışma commit veya push yapmadı.
+
+## Hesaplar ve siteler
+
+Bağlantılar yerel proje kayıtlarından alındı. Bağlantıya tıklamak ilgili siteyi açar. Bu liste oturum, güncel izin, kurulum veya kredi doğrulaması değildir.
+
+- [ ] **01 · [Bitbucket · mevcut Git hedefi](https://bitbucket.org/archguard-ai-pilot/archguard-ai)**  
+  archguard-ai-pilot/archguard-ai deposu origin olarak kayıtlı. Yerel dal pilot/currency-contract. Depo okuma, PR yorumu ve Pipeline çalıştırma yetkilerini ayrı incele. Otomatik gönderim için mevcut izin yok.
+- [ ] **02 · [Jira · mevcut laboratuvar](https://archguard-ai-lab.atlassian.net/browse/KAN-1)**  
+  archguard-ai-lab.atlassian.net üzerinde KAN projesi ve geçmiş Billing denemesi KAN-1. 15 Aralık kaydı tek örneği belgeler. Tekrarlı yazma için izin anlamına gelmez. Yeni site açılmayacak.
+- [ ] **03 · [Confluence · AA / ADR-017](https://archguard-ai-lab.atlassian.net/wiki/spaces/AA/pages/65676)**  
+  Aynı laboratuvarda 65676 numaralı karar sayfası. examples/ADR-017.md yerel örnek, lab-local/ADR-017.json eşitlenmiş kopyadır. Canlı okuma ayrı kimlik bilgisi ve bütçe kontrolü gerektirir.
+- [ ] **04 · [Forge ve Teamwork Graph](https://developer.atlassian.com/console/myapps/)**  
+  Geliştirici hesabında Bitbucket uygulamasını ve ArchGuard AI Graph kaydını ayrı kontrol et. İki manifestte Node.js 22 tanımlı. Graph proje ve takım okuması, Jira yazma yetkisinden ayrı değerlendirilir.
+- [ ] **05 · [Rovo · erişim bekliyor](https://archguard-ai-lab.atlassian.net)**  
+  ArchGuard ADR ajanı Jira uygulamasında tanımlı. Önceki görüşmede erişim kapalıydı. Mevcut sitede kullanılabilirlik ve kredi doğrulanmadı. Yeni site açmadan çevrimdışı ADR ile devam et.
+- [ ] **06 · [GitHub ve ikinci üye · isteğe bağlı](https://github.com/)**  
+  Bu kopyada GitHub uzak deposu yok. Kullanıcı hesabının varlığı bağlantı sağlamaz. GitHub adaptörünü ihtiyaç varsa planla. İkinci üyeye ayrı hesap ve görevine uygun izin ver. Ortak parola kullanma.
+
+**Not** · Bu belgede kişi e-postası, parola veya belirteç yok. Sohbette geçmişte paylaşılmış belirteç hâlâ etkinse hesap sahibi iptal edip yenisini güvenli bir yerde saklamalı. İptal durumu doğrulanmadı.
+
+## Yeni bilgisayarda kurulum
+
+Komutları güvenilen bir proje kopyasının kökünde PowerShell ile çalıştır. Kurulum paket indirebilir. Örnek analizler canlı Atlassian bağlantısı gerektirmez.
+
+- [ ] **01 · Ön koşulları hazırla**  
+  Referans ortam Windows, Python 3.12, Git, Node.js ve npm, Go SDK, JDK 17+ ve Chrome. Tam doğrulamada Rust ve C# derleyicileri de gerekli. Windows x64 alternatifi için examples/readiness.md dosyasını izle.
+- [ ] **02 · Kök ve uygulama bağımlılıkları**  
+  python tools/project.py setup --apps  
+  Go analiz aracını derler, npm paketlerini kilitlerden yeniden kurar ve Jira arayüzünü üretir. Mevcut node_modules klasörlerini yeniler. Forge dağıtımı yapmaz.
+- [ ] **03 · İsteğe bağlı modülleri tamamla**  
+  Her ad için python tools/project.py komutunun sonuna sırasıyla csharp, rust, api, migrate, security ve perf ekle. Örnek komut python tools/project.py security. Windows derleyici alternatifi windows-compilers seçeneğidir.
+- [ ] **04 · İlk denemeyi ve testleri çalıştır**  
+  python tools/project.py demo  
+  python tools/project.py check  
+  Chrome testinden önce ARCHGUARD_BROWSER değişkenine yerel chrome.exe yolunu ver. Demo bulgu ürettiğinde analiz kodu 1 beklenebilir. Atlanan testleri ayrıca incele.
+- [ ] **05 · Ürünü ve kurtarmayı doğrula**  
+  python tools/project.py readiness --workers 2 --services 1000  
+  python tools/health_demo.py  
+  python tools/recovery_demo.py  
+  Yerel sonuçları lab-local/ altında incele. İhtiyaç varsa python tools/project.py scale ile ayrı yük ölçümü yap.
+
+**Not** · Hedef, eski makinenin dosyalarını olduğu gibi taşımadan aynı işlevi tekrarlamak. Önceki 156 test yalnızca 11.4 referansıdır. Yeni testler eklendikçe sayıyı ve sonucu yeniden kaydet.
+
+## 11.5 · Merkezi mimari politikalar
+
+Bir ekip yeni bir kuralın hangi hizmetleri etkileyeceğini etkinleştirmeden önce görebilmeli. İlk örnek, notifications servisinin billing servisine doğrudan erişimi olsun.
+
+**Ön koşul** · İlk iş  
+**İlgili dosyalar** · erosion.py · examples/architecture.json · examples/services.json
+
+- [ ] **11.5.1 · Kural biçimini tanımla**  
+  Mevcut layers, allows, forbidden ve modules alanlarını sürümlü bir şemaya taşı. Her kurala sabit kimlik, gerekçe, önem derecesi, sorumlu ekip ve varsa ADR bağlantısı ekle. Eski örnekler için dönüşüm testi yaz.
+- [ ] **11.5.2 · Kapsam ve önceliği belirle**  
+  Kuruluş, takım ve depo ayarlarını birleştir. Aynı öncelikte çelişen kararları reddet. Alt kapsamın zorunlu kuruluş kuralını sessizce gevşetmesini engelle. Etkin kararın hangi dosyadan geldiğini göster.
+- [ ] **11.5.3 · Değişiklik geçmişini tut**  
+  Taslak, onaylı ve yürürlükteki sürümleri ayır. İçerik özeti, oluşturma zamanı ve onaylayan bilgisini sakla. Her raporu kullanılan politika sürümüne bağla. Eşzamanlı iki güncellemede eski taslağı durdur.
+- [ ] **11.5.4 · Etkiyi önceden hesapla**  
+  Aynı Git revizyonunu eski ve aday politikayla tara. Yeni, kapanan ve değişmeyen ihlalleri servis ve takım bazında listele. Simülasyon sırasında kalıcı etkin sürümü ve dış sistemleri değiştirme.
+- [ ] **11.5.5 · Yayınla ve geri al**  
+  Yetkili onaydan sonra tek işlemle sürüm değiştir. Süreli istisnalarda sahip ve bitiş tarihi zorunlu olsun. Hatalı geçişte önceki sürüme dön ve iki işlemi de denetim kaydına ekle.
+
+**Kabul ölçütü** · Eski dosya aynı sonucu üretir. Yasak bağlantı yalnızca aday sürümde görünür. Yetkisiz yayın engellenir. Geri alma önceki raporun bulgu kümesini geri getirir.
+
+## 11.6 · Analiz doğruluğu ve kapsam
+
+Bir PR sonucunu inceleyen geliştirici, hangi bağlantının kanıtlandığını ve hangi kodun incelenemediğini anlayabilmeli. Örneklerdeki başarıyı gerçek şirket koduyla karıştırma.
+
+**Ön koşul** · 11.5  
+**İlgili dosyalar** · workspace_analysis.py · api_links.py · blast_radius.py
+
+- [ ] **11.6.1 · Referans veri kümesini kur**  
+  Go, TypeScript, Python, Java, C# ve Rust için küçük, sürümlü depolar hazırla. Her dilde doğru bağlantı, sahte eşleşme ve çözülemeyen dinamik çağrı örneklerini beklenen dosya ve satırla etiketle.
+- [ ] **11.6.2 · Bağlantı türlerini ayır**  
+  Olay üreticisi ve tüketicisi, HTTP çağrısı ve modül bağımlılığını ayrı ölç. OpenAPI, GraphQL ve Protobuf örneklerinde alan silme, isteğe bağlı alan ekleme ve ad değişikliğini karşılaştır.
+- [ ] **11.6.3 · Eksik kapsamı görünür kıl**  
+  Çözülemeyen hedefi, desteklenmeyen sözdizimini ve taranamayan dosyayı ayrı durumlar olarak raporla. Kritik bir alan taranmadığında tam uyum sonucu verme. Kapsam oranının paydasını açıkça yaz.
+- [ ] **11.6.4 · Etki zincirini doğrula**  
+  Döngü, aynı adlı servis, birden fazla tüketici ve farklı depolarda aynı olay adı için test yaz. Doğrudan kanıtı dolaylı etkiden ayır. Yanlış takıma giden öneriyi hata olarak say.
+- [ ] **11.6.5 · Kalite eşiğini belirle**  
+  Dil ve bağlantı türü bazında doğru bulgu, yanlış alarm ve kaçırılan ilişki sayısını yayınla. İlk ölçümü referans al. Sonraki sürümde kritik kayıp varsa örneği regresyon testine ekle.
+
+**Kabul ölçütü** · Altı dilin her birinde olumlu, olumsuz ve belirsiz örnekler çalışır. Bilinen kritik örneklerin hiçbiri sessizce geçmez. Sonuçlar temiz kurulumda tekrar üretilebilir.
+
+## 11.7 · Geliştirici inceleme akışı
+
+Bir geliştirici tek bir bulgudan kod kanıtına, karar belgesine, etkilenen ekibe ve güvenli düzeltme önizlemesine ulaşabilmeli.
+
+**Ön koşul** · 11.5 ve 11.6  
+**İlgili dosyalar** · dashboard.py · remediation.py · migration.py · repair.py
+
+- [ ] **11.7.1 · PR özetini sadeleştir**  
+  Yeni ihlalleri geçmiş borçtan ayır. İlk ekranda etkilenen servis sayısı, en yüksek risk ve önerilen inceleme sırasını ver. Eksik veri uyarısını filtreler açıkken de göster.
+- [ ] **11.7.2 · Kanıta erişim sağla**  
+  Her bulguya depo, sabit commit, göreli dosya yolu, satır ve kural sürümü ekle. Erişim olmayan kaynağın içeriğini gizle. Satır artık yoksa eski sürüme ait olduğunu açıkça belirt.
+- [ ] **11.7.3 · Düzeltmeyi sınırla**  
+  Öneriyi geçici kopyada üret. Önce ve sonra testlerini karşılaştır. Kaynak değiştiyse onayı geçersiz kıl. Otomatik commit ve push kapalı kalsın. Desteklenmeyen işlemde elle yapılacak adımı göster.
+- [ ] **11.7.4 · Geri bildirim al**  
+  Yanlış alarm, beklenen istisna ve gerçek hata seçeneklerini ayrı tut. Karar, gerekçe ve gözden geçirme tarihini kaydet. Tek geri bildirim tüm kuruluşun kuralını değiştirmesin.
+- [ ] **11.7.5 · Kullanılabilirliği sına**  
+  Klavye ile gezinme, küçük ekran, renk dışı durum işaretleri ve uzun servis adlarını kontrol et. İkinci üye katıldığında örnek bir ihlali yardımsız bulup açıklamasını iste.
+
+**Kabul ölçütü** · currency kaldırma örneğinden etki zincirine erişilir. Eski onayla yama uygulanamaz. Önizleme ana çalışma ağacını değiştirmez. Tek bir bulgunun gerekçesi takip edilebilir.
+
+## 12.0 · Taşınabilir kurulum ve sürüm paketi
+
+Güncel proje ikinci bilgisayarda yeniden kurulabilmeli. Öncelik, yalnızca ilk geliştiricinin bilgisayarında bulunan dosya veya araçlara bağımlılığı kaldırmak.
+
+**Ön koşul** · 11.7 sonrası, envanter şimdi  
+**İlgili dosyalar** · tools/project.py · tools/readiness.py · package-lock.json
+
+- [ ] **12.0.1 · Kaynakları uzlaştır**  
+  Git tarafından izlenen, hazırlama alanındaki ve izlenmeyen dosyaları tek tek incele. Eksik analiz modüllerini, testleri ve belgeleri dahil et. Yerel verileri, anahtarları ve müşteri raporlarını hariç tut.
+- [ ] **12.0.2 · Bağımlılık listesini sabitle**  
+  Kök, forge ve jira-graph kilit dosyalarını doğrula. Python gereksinimlerini, JDK ve SDK sürümlerini kayıt altına al. Yerel derleyici bulunamadığında kurulumun vereceği yönlendirmeyi kontrol et.
+- [ ] **12.0.3 · Temiz kurulum dene**  
+  Ayrı bir klasörde yalnızca seçilmiş kaynaklarla kurulum yap. Demo, tam test ve hazırlık raporunu üret. Eksik araçtan dolayı atlanan testi başarısız kabul et. Makineye özgü sabit yolları kaldır.
+- [ ] **12.0.4 · Sürüm paketini oluştur**  
+  Sürüm numarasını paketler ve değişiklik kaydıyla eşleştir. İncelenen kaynakların izin listesiyle ZIP ve SHA-256 özeti üret. Arşivi açıp kritik modülleri ve kılavuz bağlantılarını tekrar doğrula.
+- [ ] **12.0.5 · Devri prova et**  
+  Yeni çalışma alanında tüm bulut erişimleri olmadan örnek PR analizini çalıştır. Önceki sürüme dönme adımını dene. Uzak depoya gönderme ve etiketleme için ayrı yayın kararı al.
+
+**Kabul ölçütü** · Yeni klasörde testler atlanmadan geçer. Paket güncel modülleri içerir. Gizli değer ve gerçek müşteri çıktısı bulunmaz. Eski ZIP yerine doğrulanan paket tanımlanır.
+
+## 12.1 · Kimlik, yetki ve veri yaşam döngüsü
+
+Güvenilen tek bilgisayardan birden fazla kullanıcının eriştiği ortama geçiş için kimliği, verinin tutulduğu yeri ve yetki iptalini tasarla.
+
+**Ön koşul** · 12.0  
+**İlgili dosyalar** · secure_store.py · examples/security.md · tools/hygiene.py
+
+- [ ] **12.1.1 · Kimlik sınırını kur**  
+  Kuruluş ve kullanıcının kimliğini güvenilen sunucu oturumundan al. Kullanıcının serbestçe gönderdiği müşteri adını yetki kanıtı sayma. Hatalı site ile doğru kullanıcı birleşimini de reddet.
+- [ ] **12.1.2 · Rolleri eşleştir**  
+  Reviewer, operator, auditor ve admin rollerini görevlerle karşılaştır. İnceleyici rapor özetini görsün, yönetim işlemi yapamasın. İkinci kişinin ayrı hesabını ve erişim kaldırma senaryosunu planla.
+- [ ] **12.1.3 · Anahtar değişimini dene**  
+  Gizli değerleri çalışma dizininden ayır. Anahtar sürümünü kaydet, geçici kasada yeniden şifrelemeyi dene. Yarım kalan değişim ve eski anahtarın iptali için kurtarma adımlarını belgeye ekle.
+- [ ] **12.1.4 · Saklama kapsamını genişlet**  
+  Şifreli kasa, düz HTML, JSON, yama yedekleri, CI çıktıları ve geçici kopyalar için ayrı saklama ve silme sorumlusu tanımla. Otomatik temizliği önce silinecek kayıtların listesiyle prova et.
+- [ ] **12.1.5 · İzolasyonu doğrula**  
+  İki kuruluşta aynı depo ve rapor adlarını kullan. Yanlış kuruluş, iptal edilmiş erişim, anahtar değişimi ve silinmiş rapor senaryolarını çalıştır. Günlüklerde kaynak içeriği veya belirteç bulunmadığını kontrol et.
+
+**Kabul ölçütü** · Bir kullanıcı başka kuruluştaki veriyi okuyamaz. Yetki iptali sonraki istekte işler. Anahtar değişimi ve geri yükleme bağımsız bir örnek kasada kanıtlanır.
+
+## 12.2 · Bitbucket ve Forge PR doğrulaması
+
+PR açılışı, güncelleme ve düzeltme olaylarının doğru commit ile eşleştiğini kanıtla. Yerel olay kaydıyla başla. Bulut denemesi ayrıca izin gerektirir.
+
+**Ön koşul** · 12.0 ve 12.1  
+**İlgili dosyalar** · bitbucket-pipelines.yml · forge/manifest.yml · publish_report.py
+
+- [ ] **12.2.1 · Tetikleyicileri incele**  
+  Pilot derleme filtresini, kuyruk tüketicisini ve Code Insights ayarlarını çıkar. 5–9 numaralı derlemelere ilişkin mevcut sınırlamayı yeni PR’lar için otomatik olarak kaldırma. İzin listesini test verisine taşı.
+- [ ] **12.2.2 · Olayı doğrula**  
+  Depo kimliği, PR numarası, kaynak ve hedef commit ile derleme kimliğini eşleştir. Eski, yinelenen ve sırası değişmiş olayları oynat. Kapanan PR için işlem üretme.
+- [ ] **12.2.3 · Raporu bağla**  
+  Analizi iki sabit Git sürümünde çalıştır. Mimari politika sürümünü PR sonucuna ekle. Eksik veya bozuk raporu geçer sayma. PR içinden değiştirilebilen betiklere yazma yetkisi verme.
+- [ ] **12.2.4 · Yorumu prova et**  
+  İlk olayda tek yorum taslağı üret. Yeni commit geldiğinde aynı yorumu güncelle. Düzeltme doğrulanınca metni kapat. Gerçek bildirim göndermeden istek sayısını ve hedefi kaydet.
+- [ ] **12.2.5 · Sınırlı canlı sınama planla**  
+  Mevcut site, belirlenmiş test PR’ı ve açık onay olmadan ilerleme. Önce yetki, etkin kurulum ve tüketim kanıtını incele. Beklenmeyen yazmada tetikleyiciyi durduracak sorumluyu belirle.
+
+**Kabul ölçütü** · Yerelde yinelenen olay ek yorum üretmez. Eski commit güncel raporu ezmez. Canlı teslimat kanıtlanmazsa durumu yalnızca yerel doğrulama olarak işaretle.
+
+## 12.3 · Teamwork Graph ve Jira etkisi
+
+Koddan çıkarılan servis ilişkilerini, doğrulanmış takım sahipliğini ve Jira bildirimlerini ayrı veri kaynakları olarak yönet. Takım adı tek başına yeterli olmasın.
+
+**Ön koşul** · 12.2  
+**İlgili dosyalar** · jira-graph/README.md · ownership.py · automation.cjs
+
+- [ ] **12.3.1 · Kataloğu doğrula**  
+  Her servise benzersiz kimlik, depo, ekip ve kritiklik bağla. Gerçek takım kimliklerini örnek katalogdan ayrı sakla. Sahipsiz servisleri incelenecekler listesine al.
+- [ ] **12.3.2 · Graph eşleşmesini sına**  
+  Proje ve takım sorgularında sayfalamayı ve izin hatalarını test et. Aynı adlı iki ekibi kimlikle ayır. Eksik Graph yanıtında sahipliği doğrulanmış sayma. İlişkilerin Graph’a yazıldığı varsayımını kullanma.
+- [ ] **12.3.3 · Etkiyi sınıflandır**  
+  Doğrudan tüketici, zincirleme etki ve varsayımsal ilişkiyi ayır. Döngüleri tekilleştir. Takım bazında kural, neden, etkilenen servis ve önerilen sonraki işlemi içeren bir taslak üret.
+- [ ] **12.3.4 · Tekrarlanan kaydı önle**  
+  Depo, PR ve takım bileşimiyle kararlı kayıt kimliği oluştur. Gecikmiş indeks, zaman aşımı ve iki eşzamanlı çalışanı simüle et. Yazma sonucu bilinmiyorsa yeniden oluşturmadan önce mevcut kaydı uzlaştır.
+- [ ] **12.3.5 · KAN senaryosunu sınırla**  
+  Önceki Billing denemesini referans al. Örnek oluşturma, güncelleme ve çözüldü etiketini yerelde tekrarla. Gerçek kart, bildirim ve iş akışı geçişini ayrı onaylara bağla.
+
+**Kabul ölçütü** · Aynı ekip için tek taslak vardır. Sahibi doğrulanmayan servise gönderim yapılmaz. Örnek kaydın çözülmesi Jira iş akışı durumunu kendiliğinden değiştirmez.
+
+## 12.4 · Confluence kararları ve Rovo
+
+ADR belgesinden çıkarılan kuralı onaylanabilir bir taslak olarak hazırla. Canlı Rovo erişimi yokken aynı akışı yerel karar kopyasıyla sürdür.
+
+**Ön koşul** · 11.5 ve 12.1  
+**İlgili dosyalar** · adr.py · sync_adr.py · rovo_adr.py · examples/rovo-guide.md
+
+- [ ] **12.4.1 · Kaynağı sınırla**  
+  İzin verilen alanı, ADR-017 sayfasını ve beklenen şema sürümünü tanımla. Yerel Markdown kopyasını, eşitlenmiş anlık görüntüyü ve canlı okunmuş sayfayı farklı kaynaklar olarak göster.
+- [ ] **12.4.2 · Sürümü doğrula**  
+  Sayfa kimliğini, sürümü ve kural özetini kontrol et. Eski sürümde veya aynı sürümde değişen içerikte işlem dursun. Eşitleme hatasından sonra önceki kopyayı güncel diye sunma.
+- [ ] **12.4.3 · Taslağı değerlendir**  
+  Açık karar metni, belirsiz zorunluluk, çelişkili cümle ve ilgisiz talimat örneklerini dene. Ajan çıktısında kanıt paragrafı, önerilen etki ve belirsizlik bilgisi ara. Kaynak kodunu göndermeden çalış.
+- [ ] **12.4.4 · İnsan onayını bağla**  
+  Taslağı 11.5 simülasyonuna aktar. Çıkarılan kural ile açık ARCHGUARD_RULE satırını karşılaştır. Fark varsa karar sahibinden onay iste. Rovo çıktısını kendiliğinden yürürlüğe alma.
+- [ ] **12.4.5 · Erişim engelini yönet**  
+  Yalnız mevcut sitede Rovo erişimi, kredi durumu ve kapsam doğrulanırsa tek örnek deneme için izin al. Bilgi eksikse canlı aşamayı beklet. İkinci site veya ücretli deneme açma.
+
+**Kabul ölçütü** · Belirsiz belge kural etkinleştirmez. Onaylanan kararın kaynağı ve sürümü izlenebilir. Çevrimdışı yol çalışır. Canlı ajan sonucu ayrıca kaydedilmeden doğrulanmış sayılmaz.
+
+## 13.0 · Operasyon ve dayanıklılık
+
+Bir ekip kesinti, artan kuyruk veya kota belirsizliği yaşadığında neyi durduracağını, neleri koruyacağını ve nasıl geri döneceğini bilmeli.
+
+**Ön koşul** · 12.0–12.4 yerel yolları  
+**İlgili dosyalar** · reliability.py · observability.py · tools/scale.py
+
+- [ ] **13.0.1 · Ölçüm hedeflerini belirle**  
+  Küçük, orta ve büyük depo örneklerinde soğuk ve sıcak süreleri ayrı ölç. P95, bellek, taranamayan dosya ve hata sayısını raporla. Hedefleri ilk ölçüm ve pilot ihtiyacıyla gerekçelendir.
+- [ ] **13.0.2 · Kuyruk ve kurtarma tasarla**  
+  Aynı kuruluşun eşzamanlı taramalarını sırala. Süresi dolan işin hangi commit ve politika sürümünde yeniden başlatılacağını belirle. Dış yazma sonucunu bilmeden tekrar deneme yapma.
+- [ ] **13.0.3 · Kota kaynaklarını ayır**  
+  Yerel istek bütçesi, Forge rezervasyonu, derleme dakikaları ve Rovo kredileri için ayrı güncellik bilgisi tut. Ölçülemeyen tüketimi sıfır gösterme. Sınıra ulaşacak canlı işi başlatma.
+- [ ] **13.0.4 · Yedek ve geri yükleme provası yap**  
+  Örnek kasayı bağımsız klasörde doğrula. Anahtar, denetim geçmişi ve politika sürümü eşleşsin. Geri yüklemede eski kuyruk öğelerinin tekrar dış yazma yapmadığını kontrol et.
+- [ ] **13.0.5 · Olay kılavuzunu hazırla**  
+  Zaman aşımı, bozuk önbellek, kota belirsizliği ve yanlış ekip bildirimi için ilk müdahale, sorumlu, geri dönüş ve kapanış kanıtını yaz. Her senaryoyu kontrollü testle tekrar et.
+
+**Kabul ölçütü** · Yük raporu ve geri yükleme kaydı üretilir. Kesinti sonrası tek geçerli sonuç vardır. Bilinmeyen kotada dış işlem durur. Her alarmın uygulanabilir bir sonraki adımı bulunur.
+
+## 13.1 · Sınırlı ekip pilotu
+
+Tek kişiyle yerel kabul testi yap. İkinci üye hazır olduğunda bağımsız bir inceleme turu ekle. Canlı pilotu giriş koşulları sağlanıncaya kadar başlatma.
+
+**Ön koşul** · 13.0 ve ayrı pilot kararı  
+**İlgili dosyalar** · examples/automation-guide.md · examples/quality-audit.md
+
+- [ ] **13.1.1 · Pilot kapsamını yaz**  
+  Bir test deposu, bir karar, bir takım ve bir sorumlu seç. İzin verilen işlemleri ve bitiş koşulunu yaz. İlk turda sadece yerel örnekleri ve önizlemeleri kullan.
+- [ ] **13.1.2 · Başlangıç ölçümü al**  
+  Aynı değişikliği önce elle incele. Etkilenen servisleri, doğru ekibi bulma süresini ve kaçırılan bağlantıları kaydet. Ardından araçla aynı işi yaparak sonuçları karşılaştır.
+- [ ] **13.1.3 · Senaryoları çalıştır**  
+  currency kaybı, temiz PR, katman ihlali, eksik ekip ve hizmet kesintisini tekrarla. Her biri için beklenen çıktı, gerçek çıktı, süre ve gözlem kaydet. Beklenmeyen dış yazmayı durdurma nedeni say.
+- [ ] **13.1.4 · İkinci üyeyi dahil et**  
+  Ayrı kullanıcıya ilk olarak inceleme yetkisi ver. Kurulumu kılavuzla tekrarlamasını ve bir uyarıyı açıklamasını iste. Katılmadıysa bağımsız inceleme maddesini açık bırak.
+- [ ] **13.1.5 · Pilot kararını kaydet**  
+  Yanlış alarm oranını, doğrulanmış etkiyi ve zaman farkını raporla. Kalan kritik sorunları sahipleriyle listele. Yerel kabul, salt okunur deneme ve yazma yetkisini ayrı ayrı değerlendir.
+
+**Kabul ölçütü** · Kullanıcı her örnekte neden ve etkiyi açıklayabilir. Yanlış takım veya yetkisiz işlem yoktur. İkinci göz ve canlı test yapılmadıysa raporda beklemede görünür.
+
+## 14.0 · Sürüm kararı ve kontrollü yayın
+
+İlk kurumsal sürümün kapsamını kanıtlarla belirle. Yerel araç, bulut entegrasyonları ve isteğe bağlı GitHub desteği için ayrı yayın kararı ver.
+
+**Ön koşul** · 13.1 kabulü  
+**İlgili dosyalar** · CHANGELOG.md · README.md · examples/readiness.md
+
+- [ ] **14.0.1 · Sürüm adayını dondur**  
+  İncelenmiş commit, bağımlılık kilitleri, test özeti, paket özeti ve bilinen sınırlamaları tek sürüm kaydında topla. Eski yerel ZIP ile yeni adayı karıştırma.
+- [ ] **14.0.2 · Yayın öncesini doğrula**  
+  Temiz makinede kurulum, hazırlık, ölçek, yetki iptali, kesinti ve sürüm geri alma testlerini tekrarla. Kritik hata veya eksik onay varsa yalnızca doğrulanmış yerel kapsamı değerlendir.
+- [ ] **14.0.3 · Destek belgelerini tamamla**  
+  Kurulum, veri akışı, erişim iptali, kayıt silme, hata giderme ve iletişim sorumlusunu yaz. Ekran görüntülerinde yalnız sentetik veri kullan. Demo için kısa bir PR hikâyesi hazırla.
+- [ ] **14.0.4 · Kademeli dağıtımı planla**  
+  Mevcut test ortamı dışında kurulum yapmadan önce hedef, izinler, maliyet ve geri alma adımlarını yeniden onaylat. Önce okuma, ardından tek hedefli yazma denemesi planla. Başarısızsa önceki sürüme dön.
+- [ ] **14.0.5 · Kapanış ve sonraki kapsam**  
+  Yetkili kişi sürüm kararını imzalasın. GitHub adaptörü seçilirse ayrı olay doğrulaması, izinler, PR eşlemesi ve yinelenen olay testleri aç. Genel dağıtımı ayrıca değerlendir.
+
+**Kabul ölçütü** · Yayın kararı hangi özelliklerin doğrulandığını tek tek gösterir. Etiket, push, Forge dağıtımı ve dış duyuru yalnızca ilgili onay sonrasında yapılır.
+
+## Karar ve teslim kontrolü
+
+Her satır için tarih, sorumlu, ilgili commit, kanıt bağlantısı ve açık risk kaydet. Bu sayfa önerilen çalışma düzenidir. Canlı bağlantı veya dağıtım yetkisi vermez.
+
+- [ ] **A · Şimdi · kaynakların korunması**  
+  Proje sahibi güncel kaynakları inceleyip güvenli bir kopya hazırlar. Eski ZIP ve uzak dal tek başına yeterli kabul edilmez. Gizli değerlerle yerel raporları ayır. İzlenmeyen dosyaların dahil edildiğini yeni klasörde kontrol et.
+- [ ] **B · İlk geliştirme turu · 11.5.1–11.5.3**  
+  Politika şemasını ve dönüştürücüyü yaz. Mevcut üç örnek üzerinde eski ve yeni biçimin sonuçlarını karşılaştır. Kural çakışması, yetkisiz işlem ve eşzamanlı değişiklik testlerini ekle. Dış hesap gerekmez.
+- [ ] **C · İkinci tur · 11.5.4–11.5.5**  
+  Tek commit üzerinde iki politika sürümünü karşılaştır. Önizlemeyi, kontrollü etkinleştirmeyi ve geri almayı sırayla göster. Tam test paketinde atlanan veya başarısız kontrol varsa nedeni çözmeden sonraki sürüme geçme.
+- [ ] **D · Canlı bağlantı öncesi · karar bekliyor**  
+  Proje sahibi mevcut siteyi, hedef depoyu, izinleri, güncel bütçeyi ve durdurma sorumlusunu kontrol eder. Ölçüm yoksa canlı denemeyi beklet. Yeni site, ödeme yöntemi ve sürekli yazma kapsam dışında kalır.
+- [ ] **E · İkinci kişi ve sürüm kabulü**  
+  İkinci üye hazırsa bağımsız kurulum ve inceleme yaptır. Hazır değilse tek kişiyle yapılan provayı kaydet. Onaylı özellikler, bilinen sınırlar ve geri dönüş planı sürüm kaydında açıkça yer alsın.
+
+**Not** · Yerel kanıtlar • lab-local/check-114.log, recovery.json, examples/security.md, examples/automation-guide.md, jira-graph/README.md ve iki Forge manifesti. Kapsam 16 Aralık 2026 tarihli çalışma kopyasıdır.

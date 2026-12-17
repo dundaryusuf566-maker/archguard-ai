@@ -1,0 +1,10 @@
+{
+  "repositories": [
+    {"id": "checkout", "path": "checkout", "base": "published",
+     "roots": {"go": "go", "contracts": "contracts"}},
+    {"id": "accounting", "path": "accounting",
+     "roots": {"python": "python", "go": "go"}},
+    {"id": "analytics", "path": "analytics",
+     "roots": {"typescript": "ts"}, "services": {"viewer": "reporting"}}
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "layers": {
+    "payments": "core",
+    "contracts": "business",
+    "refunds": "core",
+    "archive": "core",
+    "audit": "business",
+    "billing": "business",
+    "invoice": "business",
+    "ledger": "accounting",
+    "reporting": "delivery",
+    "notifications": "delivery"
+  },
+  "allows": {
+    "core": ["core"],
+    "business": ["core", "business"],
+    "accounting": ["business"],
+    "delivery": ["business", "accounting"]
+  },
+  "forbidden": [["notifications", "billing"]],
+  "modules": {
+    "contracts.money": "contracts",
+    "@pilot/contracts-money": "contracts",
+    "@pilot/reporting-money": "reporting",
+    "pilot.local/contracts/money": "contracts",
+    "pilot.local/reporting/money": "reporting",
+    "pilot.contracts.Money": "contracts",
+    "pilot.reporting.Money": "reporting",
+    "Pilot.Contracts.Money": "contracts",
+    "Pilot.Reporting.Money": "reporting",
+    "contracts::money::Money": "contracts",
+    "reporting::money::Money": "reporting",
+    "reporting.models": "reporting",
+    "invoice.totals": "invoice",
+    "example.com/archguard/pilot/payments": "payments",
+    "example.com/archguard/pilot/ledger": "ledger",
+    "@pilot/billing": "billing",
+    "pilot.payments": "payments",
+    "com.pilot.invoice": "invoice"
+  },
+  "hosts": {
+    "payments.test": "payments",
+    "billing.test": "billing",
+    "ledger.test": "ledger",
+    "reporting.test": "reporting"
+  }
+}

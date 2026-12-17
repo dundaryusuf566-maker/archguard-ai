@@ -3,17 +3,36 @@ image: atlassian/default-image:5
 clone:
   depth: full
 
+definitions:
+  steps:
+    - step: &analyzer
+        name: Go analiz motoru
+        image: golang:1.27.5
+        script:
+          - mkdir -p .ci-bin
+          - CGO_ENABLED=0 GOTOOLCHAIN=local go build -trimpath -o .ci-bin/archguard-go go-producer/main.go
+        artifacts:
+          - .ci-bin/archguard-go
+    - step: &quality
+        name: Kaynak denetimi ve yerel testler
+        script:
+          - python3 tools/hygiene.py
+          - if [ -n "${ARCHGUARD_CSHARP_ROOT:-}" ]; then python3 tools/project.py csharp; fi
+          - if [ -n "${ARCHGUARD_RUST_ROOT:-}" ]; then python3 tools/project.py rust; fi
+          - if [ -n "${ARCHGUARD_API_ROOT:-}" ]; then python3 tools/project.py api; fi
+          - npm ci --ignore-scripts --no-audit --no-fund
+          - chmod +x .ci-bin/archguard-go
+          - python3 tools/project.py check
+
 pipelines:
+  custom:
+    local-quality:
+      - step: *analyzer
+      - step: *quality
   pull-requests:
     '**':
-      - step:
-          name: Go analiz motorunu derle
-          image: golang:1.27.5
-          script:
-            - mkdir -p .ci-bin
-            - CGO_ENABLED=0 go build -o .ci-bin/archguard-go go-producer/main.go
-          artifacts:
-            - .ci-bin/archguard-go
+      - step: *analyzer
+      - step: *quality
       - step:
           name: ArchGuard mimari sözleşme denetimi
           script:
@@ -21,15 +40,38 @@ pipelines:
             - chmod +x .ci-bin/archguard-go
             - |
               status=0
-              python3 archguard.py pr \
+              set --
+              if [ -n "${ARCHGUARD_PYTHON_ROOT:-}" ]; then
+                set -- --python-root "$ARCHGUARD_PYTHON_ROOT"
+              fi
+              if [ -n "${ARCHGUARD_JAVA_ROOT:-}" ]; then
+                set -- "$@" --java-root "$ARCHGUARD_JAVA_ROOT"
+              fi
+              if [ -n "${ARCHGUARD_CSHARP_ROOT:-}" ]; then
+                python3 tools/project.py csharp
+                set -- "$@" --csharp-root "$ARCHGUARD_CSHARP_ROOT"
+              fi
+              if [ -n "${ARCHGUARD_RUST_ROOT:-}" ]; then
+                python3 tools/project.py rust
+                set -- "$@" --rust-root "$ARCHGUARD_RUST_ROOT"
+              fi
+              if [ -n "${ARCHGUARD_API_ROOT:-}" ]; then
+                python3 tools/project.py api
+                set -- "$@" --api-root "$ARCHGUARD_API_ROOT"
+              fi
+              python3 archguard.py pr "$@" \
                 --base "$BITBUCKET_PR_DESTINATION_COMMIT" \
                 --head "$BITBUCKET_COMMIT" \
-                --contracts contracts \
-                --consumers examples/consumers \
-                --producers examples/producers \
+                --contracts "${ARCHGUARD_CONTRACTS:-contracts}" \
+                --consumers "${ARCHGUARD_CONSUMERS:-examples/consumers}" \
+                --producers "${ARCHGUARD_PRODUCERS:-examples/producers}" \
+                --architecture "${ARCHGUARD_POLICY:-examples/architecture.json}" \
+                --catalog "${ARCHGUARD_CATALOG:-examples/services.json}" \
                 --json-out archguard.json || status=$?
               if [ "$status" -gt 1 ]; then exit "$status"; fi
-              python3 publish_report.py archguard.json || exit 2
+              if [ "${ARCHGUARD_PUBLISH_REPORT:-0}" = 1 ]; then
+                python3 publish_report.py archguard.json || exit 2
+              fi
               exit "$status"
           artifacts:
             upload:

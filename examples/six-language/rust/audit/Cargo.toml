@@ -1,0 +1,10 @@
+[package]
+name = "audit"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+archive-client = { workspace = true }
+axum = "0.8"
+reqwest = "0.12"
+rdkafka = "0.37"

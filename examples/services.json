@@ -1,0 +1,12 @@
+{
+  "contracts":     {"team": "Ödemeler", "criticality": "important"},
+  "payments":      {"team": "Ödemeler", "criticality": "critical"},
+  "billing":       {"team": "Faturalama", "criticality": "critical"},
+  "invoice":       {"team": "Faturalama", "criticality": "important"},
+  "reporting":     {"team": "Veri", "criticality": "standard"},
+  "ledger":        {"team": "Muhasebe", "criticality": "critical"},
+  "notifications": {"team": "İletişim", "criticality": "standard"},
+  "audit":         {"team": "Veri", "criticality": "important"},
+  "archive":       {"team": "Veri", "criticality": "standard"},
+  "refunds":       {"team": "Ödemeler", "criticality": "important"}
+}

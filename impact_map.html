@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
+<title>ArchGuard AI · Etki haritası</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#19243a;--muted:#56657e;--line:#dce3ec;--blue:#5144d9;--shadow:0 2px 4px #23396b08}
+body{margin:0;background:#f5f7fb;color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+header{background:white;border-bottom:1px solid var(--line)}
+.wrap{width:min(1420px,94%);margin:auto}
+.row,button,.brand,.tag,.legend span{display:flex;align-items:center;gap:9px}
+.between{justify-content:space-between}
+header .wrap{height:66px}
+.brand{font-size:19px;font-weight:720;letter-spacing:-.65px}
+.brand b{color:var(--blue);font-weight:650}
+.logo{color:white;background:var(--blue);border-radius:10px;padding:6px}
+svg{display:block;flex:none}
+button,input,select{font:inherit;color:inherit;border:1px solid var(--line);background:white;border-radius:8px;padding:8px 12px;min-width:0}
+button,select{cursor:pointer}
+button{justify-content:center;font-weight:550;font-size:13px}
+button:hover{background:#f3f3ff;border-color:#bab7fa}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #766aff;outline-offset:2px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(24px,2.1vw,32px);letter-spacing:-1px}
+h2{font-size:16px;letter-spacing:-.25px}
+h3{font-size:11px;text-transform:uppercase;letter-spacing:1.1px;color:var(--muted);margin-bottom:12px}
+small,.muted{color:var(--muted);font-size:13px}
+main{padding:24px 0}
+.intro{flex-wrap:wrap;gap:14px;margin-bottom:20px}
+#subtitle{flex-wrap:wrap;margin-top:6px;overflow-wrap:anywhere}
+code{font:12px/1.5 Consolas,monospace;overflow-wrap:anywhere}
+#issue{max-width:100%;font-weight:600}
+.metrics{gap:22px}
+.metrics div{border-left:1px solid var(--line);padding-left:22px}
+.metrics strong{display:block;font-size:24px;line-height:1.2;font-weight:650}
+.metrics span{font-size:12px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) clamp(325px,30%,405px);gap:18px}
+.box{background:white;border:1px solid var(--line);border-radius:15px;overflow:hidden;box-shadow:var(--shadow)}
+.bar{padding:14px 18px;flex-wrap:wrap}
+.bar select{font-size:13px;max-width:45%}
+.map{display:flex;flex-direction:column}
+#viewport{position:relative;overflow:auto;flex:1;min-height:530px;background:radial-gradient(#d8dfeb .9px,transparent 1px) 0 0 / 18px 18px,#fafbfe;border-block:1px solid var(--line)}
+#extent{margin:auto;position:relative;overflow:clip}
+#stage{position:absolute;transform-origin:top left}
+#wires{position:absolute;inset:0;pointer-events:none}
+.node{width:182px;height:66px;position:absolute;text-align:left;justify-content:flex-start;gap:11px;padding:10px 12px;box-shadow:0 3px 7px #2737550c;border-radius:12px}
+.node[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 0 3px #e0dffd,0 4px 9px #3d3ca21a}
+.node strong,.node small{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.node strong{font-size:15px;letter-spacing:-.25px}
+.node small{font-weight:400;font-size:12px;margin-top:2px}
+.copy{min-width:0}
+.source{--fg:#067967;--bg:#e0f7ef}
+.direct{--fg:#bc304a;--bg:#ffe9ee}
+.indirect{--fg:#99600a;--bg:#fff2d8}
+.badge,.tag{color:var(--fg);background:var(--bg);font-size:12px;font-weight:600}
+.badge{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;flex:none}
+.tag{padding:4px 9px;border-radius:6px;width:fit-content}
+.legend{font-size:12px;gap:15px;color:var(--muted);flex-wrap:wrap}
+.legend span{gap:6px}
+.legend span:before{content:"";width:8px;height:8px;background:var(--fg);border-radius:50%}
+.tools{gap:4px}
+.tools button{padding:6px}
+#zoom{min-width:45px;text-align:center;font-size:12px}
+aside section{padding:19px 21px;border-top:1px solid var(--line);overflow-wrap:anywhere}
+#name{font-size:24px;margin:8px 0 2px;letter-spacing:-.7px}
+#priority{font-size:23px;font-weight:680;white-space:nowrap}
+.progress{border-radius:4px;background:#ebeff6;height:6px;margin:10px 0}
+#fill{height:100%;background:var(--blue);border-radius:4px}
+#path{flex-wrap:wrap;gap:6px}
+#path button{padding:4px 8px;font-size:12px;background:#f7f8fc}
+#path button:last-child{color:var(--blue);background:#eeedff;border-color:#dedbff}
+#evidence{max-height:260px;overflow:auto}
+.event{font-size:13px;margin:14px 0 5px;font-weight:600}
+.event:first-child{margin-top:0}
+.site{display:block;color:#404e68;background:#f5f7fb;padding:7px 9px;margin:4px 0;border-radius:5px;white-space:normal}
+.site b{font:600 11px "Segoe UI",sans-serif;color:var(--muted);display:block}
+#empty{text-align:center;padding:70px 18px}
+#empty p{margin-top:8px}
+#repair{padding:14px 18px;margin-bottom:16px;overflow-wrap:anywhere}
+#repair summary{cursor:pointer;font-weight:650;color:var(--blue)}
+#repair p{margin:9px 0 0}
+#architecture{padding:16px 20px;margin-bottom:16px;overflow-wrap:anywhere}
+#architecture .row{flex-wrap:wrap}
+#architecture strong{font-size:20px;color:var(--blue)}
+#architecture details{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+#architecture summary{cursor:pointer;font-weight:600}
+#architecture p{margin-top:5px}
+#alerts{margin:0 0 16px;padding:16px 20px}
+#alerts summary{font-weight:650;cursor:pointer}
+#alerts article{border-top:1px solid var(--line);padding:12px 0 4px;margin-top:10px;overflow-wrap:anywhere}
+#alerts p{margin-top:6px}
+#relations{margin:15px 0;padding:15px;border-radius:10px;background:#f5f7fb}
+#relations .columns{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;margin:14px 0}
+#relations .focus{background:#342c83;color:white;padding:14px 18px;border-radius:12px;text-align:center}
+#relations button{width:100%;justify-content:space-between;text-align:left;margin-top:7px;flex-wrap:wrap}
+#relations .alert{color:#a42a1f;border-color:#e4b3aa}
+#relations code{font-size:12px;overflow-wrap:anywhere}
+@media(max-width:640px){#relations .columns{grid-template-columns:1fr}}
+[hidden]{display:none!important}
+footer{padding:14px 2px;font-size:12px;color:var(--muted)}
+@media(max-width:900px){.grid{grid-template-columns:100%}#viewport{height:540px;flex:auto}.metrics div:first-child{border:none;padding:0}.metrics{flex-wrap:wrap}aside section{padding:16px}#evidence{max-height:none}}
+@media(max-width:540px){.wrap{width:94%}.bar{padding:11px 12px}.legend{gap:10px}.metrics{gap:13px}.metrics div{padding-left:13px}.metrics strong{font-size:20px}.brand{font-size:17px}#download{font-size:12px;padding:8px}header .wrap{height:56px}main{padding:16px 0}.tools{margin-left:auto}#viewport{height:455px;min-height:0}.bar h2{font-size:14px}.intro{margin-bottom:14px}}
+</style>
+<header><div class="wrap row between">
+<div class="brand"><svg class="logo" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 2 3 6v6q0 6 9 10 9-4 9-10V6Z"/><path d="m7.5 15 4.5-8 4.5 8M9 13h6"/></svg><span>ArchGuard <b>AI</b></span></div>
+<button id="download"><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>JSON indir</button>
+</div></header>
+<main class="wrap">
+<div class="intro row between">
+<div style="min-width:0"><h1>Etki haritası</h1><div id="subtitle" class="row muted"></div></div>
+<div class="metrics row" id="metrics"></div>
+</div>
+<section class="box" id="architecture" hidden aria-label="Mimari uyum"></section>
+<details class="box" id="alerts" hidden></details>
+<details class="box" id="repair" hidden open>
+<summary>Düzeltme önerisi</summary>
+<p id="repair-text"></p>
+<p class="muted" id="repair-note"></p>
+</details>
+<div id="empty" class="box" hidden><h2></h2><p class="muted"></p></div>
+<div class="grid" id="grid">
+<div class="box map">
+<div class="bar row between"><h2>Servis bağlantıları</h2><select id="service" aria-label="Servise git"></select></div>
+<div id="viewport" tabindex="0" aria-label="Etkileşimli servis haritası"><div id="extent"><div id="stage"></div></div></div>
+<div class="bar row between">
+<div class="legend row"><span class="source">Kaynak</span><span class="direct">Doğrudan</span><span class="indirect">Olası dolaylı</span></div>
+<div class="tools row"><button id="minus" aria-label="Uzaklaştır">−</button><span id="zoom"></span><button id="plus" aria-label="Yakınlaştır">+</button><button id="fit" aria-label="Haritayı sığdır" title="Haritayı sığdır"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button></div>
+</div></div>
+<aside class="box" aria-live="polite">
+<div class="bar row between"><h2>Servis ayrıntıları</h2><span id="kind"></span></div>
+<section><h2 id="name"></h2><p id="team" class="muted"></p></section>
+<section id="score"><div class="row between"><strong>İnceleme önceliği</strong><span id="priority"></span></div><div class="progress"><div id="fill"></div></div><small id="formula"></small></section>
+<section><h3>Etki yolu</h3><div id="path" class="row"></div></section>
+<section><h3>Kaynak kod kanıtı</h3><div id="evidence"></div></section>
+</aside></div>
+<footer id="note">Oklar olay akışını gösterir. Dolaylı yollar olası etkiyi belirtir. Puanlar seçili bulgu için inceleme önceliğidir.</footer>
+</main>
+<script type="application/json" id="data"><!--REPORT--></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const {report,views,catalog}=JSON.parse($("data").textContent);
+const viewport=$("viewport"), stage=$("stage"), selector=$("service");
+function add(parent,tag,text,cls=""){
+  const el=document.createElement(tag);
+  el.className=cls; el.textContent=text; parent.append(el); return el;
+}
+function metric(value,label){
+  const block=add($("metrics"),"div","");
+  add(block,"strong",value); add(block,"span",label);
+}
+const role=n=>n.degree===0?"source":n.degree===1?"direct":"indirect";
+const title=n=>n.degree===0?"Kaynak":n.degree===1?"Doğrudan":"Olası · "+n.degree+". derece";
+const issue=add($("subtitle"),"select","");
+if(report.alerts){
+  const panel=$("alerts"), plan=report.alerts;
+  panel.hidden=false;
+  add(panel,"summary","Jira etki uyarıları · "+plan.teams.length+" takım · Önizleme");
+  add(panel,"p","Bu rapor Jira’ya kayıt göndermez. P1 en yüksek inceleme önceliğidir.","muted");
+  for(const team of plan.teams){
+    const card=add(panel,"article","");
+    add(card,"strong",team.risk+" · "+(team.team||"Takım bilinmiyor")+" · "+team.priority+"/100");
+    for(const row of team.services)add(card,"p",row.service+" · "+row.evidence.join(" / "));
+    if(!team.teamAri)add(card,"p","Takım kimliği eksik. Gönderim kapalı.","muted");
+  }
+  if(plan.unassessed.length)add(panel,"p","Etki belirlenemedi · "+plan.unassessed.join(", "));
+}
+if(report.architecture){
+  const {before,after,introduced,resolved,existing}=report.architecture;
+  const panel=$("architecture");
+  panel.hidden=false;
+  const row=add(panel,"div","","row between");
+  add(row,"h2","Mimari uyum · Servis bağımlılıkları");
+  const score=s=>s.score===null?"Ölçülemedi":s.score+"/100";
+  add(row,"strong",(before?score(before)+" → ":"")+score(after));
+  add(panel,"p",after.dependencies+" bağlantı · "+after.noncompliant+" uyumsuz"+
+    (before?" · "+introduced.length+" yeni ihlal · "+existing+" mevcut · "+resolved.length+" çözüldü":""),"muted");
+  const labels={layer:"Katman ihlali",forbidden:"Yasaklı bağımlılık",cycle:"Döngü",unmapped:"Tanımsız servis"};
+  const kinds={event:"Olay",import:"Import",http:"HTTP"};
+  const locationOf=s=>s.file+":"+s.line;
+  const proof=e=>e.caller?locationOf(e.caller):locationOf(e.subscriber)+" → "+locationOf(e.publisher);
+  const dbs=after.databases||[], edges=after.edges||[];
+  const services=[...new Set([...edges.flatMap(e=>[e.consumer,e.provider]),...dbs.flatMap(d=>d.services)])].sort();
+  if(services.length){
+    const network=add(panel,"div","");
+    network.id="relations";
+    const controls=add(network,"div","","row between");
+    add(controls,"h3","Bağımlılık grafiği");
+    const picker=add(controls,"select","");
+    picker.setAttribute("aria-label","Bağımlılıkları gösterilecek servis");
+    services.forEach(s=>picker.add(new Option(s,s)));
+    const columns=add(network,"div","","columns");
+    const storage=add(network,"div","");
+    function focusService(service){
+      picker.value=service;
+      columns.replaceChildren();storage.replaceChildren();
+      function side(incoming){
+        const group=add(columns,"div","");
+        add(group,"h3",incoming?"Bu servise bağlı":"Bu servisin kullandığı");
+        const list=edges.filter(e=>(incoming?e.provider:e.consumer)===service);
+        if(!list.length)add(group,"span","Bağlantı bulunamadı","muted");
+        for(const edge of list){
+          const peer=incoming?edge.consumer:edge.provider;
+          const btn=add(group,"button",incoming?peer+" →":"→ "+peer,edge.rules.length?"alert":"");
+          add(btn,"span",kinds[edge.kind]+(edge.rules.length?" · "+edge.rules.map(r=>labels[r]).join(", "):""));
+          btn.onclick=()=>focusService(peer);
+          add(group,"code",edge.target+" · "+edge.evidence.map(proof).join(" / "),"site");
+        }
+      }
+      side(true);
+      add(columns,"div",service,"focus");
+      side(false);
+      for(const db of dbs.filter(d=>d.services.includes(service))){
+        add(storage,"h3",db.services.length>1?"Ortak PostgreSQL":"PostgreSQL");
+        add(storage,"b",db.resource);
+        for(const s of db.evidence)add(storage,"code",s.service+" · "+locationOf(s),"site");
+      }
+    }
+    picker.onchange=()=>focusService(picker.value);
+    focusService(services[0]);
+  }
+  function showGroup(name,items,open){
+    if(!items.length)return;
+    const group=add(panel,"details","");
+    group.open=open;
+    add(group,"summary",name+" ("+items.length+")");
+    for(const item of items){
+      add(group,"p",labels[item.rule]+" · "+item.path.join(" → ")+" · "+item.layers.map(x=>x??"?").join(" → "));
+      for(const evidence of item.evidence){
+        add(group,"code",(kinds[item.kind]||"Olay")+" · "+item.topic+" · "+proof(evidence),"site");
+      }
+    }
+  }
+  if(before){
+    const key=v=>JSON.stringify([v.rule,v.consumer,v.provider,v.kind,v.topic]);
+    const fresh=new Set(introduced.map(key));
+    showGroup("Yeni ihlaller",introduced,true);
+    showGroup("Devam eden ihlaller",after.violations.filter(v=>!fresh.has(key(v))),false);
+    showGroup("Çözülen ihlaller",resolved,false);
+  }else showGroup("İhlaller",after.violations,true);
+  if(after.unresolvedTopics.length)add(panel,"p","Yayımcısı bulunamadığı için puana dahil edilmeyenler · "+after.unresolvedTopics.join(", "),"muted");
+  if(after.unresolvedReferences?.length){
+    const group=add(panel,"details","");
+    add(group,"summary","Çözümlenemeyen başvurular ("+after.unresolvedReferences.length+")");
+    for(const ref of after.unresolvedReferences)add(group,"code",ref.kind+" · "+locationOf(ref),"site");
+  }
+}
+issue.id="issue"; issue.setAttribute("aria-label","Bulgu seç");
+report.findings.forEach((f,i)=>issue.add(new Option(f.contract.replace(/^urn:archguard:/,"")+" · "+(f.field??"Sözleşme"),i)));
+issue.hidden=!report.findings.length;
+const change=add($("subtitle"),"span","","direct tag");
+const rule=add($("subtitle"),"span","");
+let nodes,edges,finding,selected,width,height,scale=1,links;
+const byName=(name,source=false)=>nodes.find(n=>n.service===name&&(n.degree===0)===source);
+function draw(index){
+  finding=report.findings[index];
+  const fix=finding?.repair;
+  $("repair").hidden=!fix;
+  if(fix){
+    $("repair-text").textContent=fix.manual ||
+      fix.field+" · "+(fix.restore?"Kaldırıldı":"İsteğe bağlı")+" → Zorunlu ("+fix.type+")";
+    $("repair-note").textContent=fix.manual?"Otomatik değişiklik önerilmedi.":
+      (fix.restore?"Yayımlanmış tanımı geri yükleyin. ":"Mevcut tanımı koruyun. ")+
+      "Alanı required listesine ekleyin. Dosya değişmedi. Önizleme için repair.py kullanın.";
+  }
+  nodes=views[index]||[];
+  edges=finding?.impact?.edges||[];
+  $("metrics").replaceChildren();
+  change.hidden=!finding;
+  change.textContent=finding?.protocol?finding.change:({removed:"Alan kaldırıldı",optional:"Alan isteğe bağlı",deleted:"Sözleşme silindi"})[finding?.change]||"";
+  rule.textContent=finding?.rule||"";
+  const decision=finding?.decision;
+  if(decision){
+    const source=decision.source==="confluence"?"Confluence":
+      decision.source==="synced"?"Confluence yerel kopyası":"Yerel karar";
+    rule.textContent+=" · "+source+(decision.version?" v"+decision.version:"");
+  }
+  $("empty").hidden=!!nodes.length;
+  $("grid").hidden=$("note").hidden=!nodes.length;
+  if(!nodes.length){
+    $("empty").firstElementChild.textContent=finding?"Servis etkisi belirlenemedi":"Sözleşme ihlali bulunamadı";
+    $("empty").lastElementChild.textContent=finding?"Bu bulgu için bağlantı kanıtı yok. "+finding.path:"Sözleşme denetiminde haritalanacak bir bulgu yok.";
+    return;
+  }
+  const affected=nodes.filter(n=>n.degree);
+  metric(affected.length,"Etkilenen servis");
+  metric(affected.filter(n=>n.degree===1).length,"Doğrudan");
+  metric(affected.filter(n=>n.degree>1).length,"Olası dolaylı");
+  metric(catalog?new Set(affected.map(n=>n.team).filter(Boolean)).size:"—","Bilinen ekip");
+  const levels=new Map();
+  for(const n of nodes){
+    if(!levels.has(n.degree)) levels.set(n.degree,[]);
+    levels.get(n.degree).push(n);
+  }
+  width=Math.max(...Array.from(levels.values(),a=>a.length))*210+16;
+  height=levels.size*104+8;
+  stage.style.width=width+"px"; stage.style.height=height+"px";
+  stage.replaceChildren(); selector.replaceChildren();
+  const ns="http://www.w3.org/2000/svg";
+  const wires=document.createElementNS(ns,"svg");
+  wires.id="wires"; wires.setAttribute("width",width); wires.setAttribute("height",height);
+  stage.append(wires);
+  const sorted=[...levels.keys()].sort((a,b)=>a-b);
+  sorted.forEach((degree,row)=>{
+    const group=levels.get(degree);
+    group.forEach((n,i)=>{
+      n.x=width/2+(i-(group.length-1)/2)*210; n.y=row*104+56;
+      const btn=n.btn=add(stage,"button","","node "+role(n));
+      btn.style.left=n.x-91+"px"; btn.style.top=n.y-33+"px";
+      btn.title=n.service+" · "+title(n);
+      btn.setAttribute("aria-label",btn.title);
+      add(btn,"span",degree?degree+"°":"↗","badge");
+      const copy=add(btn,"span","","copy");
+      add(copy,"strong",n.service);add(copy,"small",n.team||"Ekip bilinmiyor");
+      btn.onclick=()=>select(n);
+      selector.add(new Option(n.service+" · "+(degree?degree+"°":"Kaynak"),nodes.indexOf(n)));
+    });
+  });
+  links=[];
+  for(const {publisher,subscriber} of edges){
+    const target=byName(subscriber.service);
+    const source=byName(publisher.service,target?.degree===1);
+    if(!target||!source) continue;
+    const x=source.x,y=source.y+33,X=target.x,Y=target.y-33,m=(y+Y)/2;
+    const path=document.createElementNS(ns,"path");
+    path.setAttribute("d","M"+x+" "+y+" C"+x+" "+m+" "+X+" "+m+" "+X+" "+(Y-4));
+    path.setAttribute("fill","none");path.setAttribute("stroke-width",2);
+    if(target.degree>1) path.setAttribute("stroke-dasharray","5 3");
+    const arrow=document.createElementNS(ns,"path");
+    arrow.setAttribute("d","M"+X+" "+Y+" l-5 -7 h10 z");
+    wires.append(path,arrow); links.push({path,arrow,source,target});
+  }
+  fit(); select(affected.find(n=>n.degree===1)||nodes[0]);
+}
+function site(label,hit){
+  const el=add($("evidence"),"code",hit.file.replaceAll("\\","/")+":"+hit.line,"site");
+  const b=document.createElement("b");b.textContent=label;el.prepend(b);
+}
+function select(n){
+  selected=n;
+  selector.value=nodes.indexOf(n);
+  const chain=n.degree>1?finding.impact.potential[n.service].map(s=>byName(s)):[n];
+  const sources=links.filter(l=>l.target===chain[0]).map(l=>l.source);
+  const active=new Set([...sources,...chain]);
+  for(const item of nodes) item.btn.setAttribute("aria-pressed",String(item===n));
+  for(const l of links){
+    const color=(n.degree===0?l.source===n:active.has(l.source)&&active.has(l.target))?"#574be0":"#9aaac2";
+    l.path.setAttribute("stroke",color);l.arrow.setAttribute("fill",color);
+  }
+  $("name").textContent=n.service;
+  $("kind").className="tag "+role(n); $("kind").textContent=title(n);
+  const level=({critical:"Kritik",important:"Önemli",standard:"Standart"})[n.criticality]||"Kritiklik bilinmiyor";
+  $("team").textContent=(n.team||"Ekip bilinmiyor")+" · "+level;
+  $("score").hidden=!catalog||!n.degree;
+  if(n.degree){
+    $("priority").textContent=n.score+"/100"; $("fill").style.width=n.score+"%";
+    $("formula").textContent=n.points.distance+" yakınlık + "+n.points.criticality+(n.team?" kritiklik":" varsayılan kritiklik");
+  }
+  const trail=$("path"); trail.replaceChildren();
+  function crumb(item){add(trail,"button",item.service).onclick=()=>{select(item);center()}}
+  [...new Set(sources)].forEach((item,i)=>{if(i)add(trail,"span","+");crumb(item)});
+  chain.forEach((item,i)=>{if(i||sources.length)add(trail,"span","→","muted");crumb(item)});
+  const evidence=$("evidence");evidence.replaceChildren();
+  if(n.degree===1) for(const hit of finding.consumers.filter(h=>h.service===n.service)) site(finding.protocol?"API çağrısı":finding.field+" alanı okunuyor",hit);
+  const related=edges.filter(e=>n.degree?e.subscriber.service===n.service:e.publisher.service===n.service);
+  for(const {publisher,subscriber} of related){
+    add(evidence,"p",publisher.topic.replace(/^urn:archguard:/,""),"event");
+    site(publisher.service+(finding.protocol?" · Sağlayıcı":" · Yayım"),publisher);
+    site(subscriber.service+(finding.protocol?" · İstemci":" · Abonelik"),subscriber);
+  }
+  if(!n.degree&&!related.length) for(const hit of finding.producers.filter(h=>h.service===n.service)) site("Yayım",hit);
+  evidence.scrollTop=0;
+}
+function center(){
+  viewport.scrollLeft=selected.x*scale-viewport.clientWidth/2;
+  viewport.scrollTop=selected.y*scale-viewport.clientHeight/2;
+}
+function resize(value){
+  scale=Math.min(2,Math.max(.25,value));
+  $("extent").style.width=width*scale+"px"; $("extent").style.height=height*scale+"px";
+  stage.style.transform="scale("+scale+")";
+  $("zoom").textContent="%"+Math.round(100*scale);
+  $("minus").disabled=scale<=.25; $("plus").disabled=scale>=2;
+}
+function fit(){resize(Math.min(1,viewport.clientWidth/width,viewport.clientHeight/height))}
+$("minus").onclick=()=>{resize(scale-.15);center()};
+$("plus").onclick=()=>{resize(scale+.15);center()};
+$("fit").onclick=()=>{fit();center()};
+selector.onchange=()=>{select(nodes[selector.value]);center()};
+issue.onchange=()=>draw(Number(issue.value));
+$("download").onclick=()=>{
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:"application/json"}));
+  a.download="archguard.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+draw(0);
+window.addEventListener("resize",()=>{if(nodes.length){fit();center()}});
+</script>
+</html>

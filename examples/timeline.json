@@ -1,0 +1,4 @@
+[
+  {"label": "Raporlama çağrısı", "refs": {"accounting": "loop"}},
+  {"label": "Faturalama entegrasyonu", "refs": {"accounting": "billing"}}
+]

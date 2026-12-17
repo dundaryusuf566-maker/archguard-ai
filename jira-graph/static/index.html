@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ArchGuard AI · Proje ekipleri</title>
+<link rel="stylesheet" href="./page.css">
+<main>
+  <header>ArchGuard AI</header>
+  <h1>Proje ekipleri ve servis etkisi</h1>
+  <p>Bu Jira projesine bağlı ekipleri Teamwork Graph üzerinden kontrol edin.
+    Servis sahipliği rapordaki katalogdan gelir. Ekip bağlantısı tek başına sahipliği kanıtlamaz.</p>
+  <details>
+    <summary>Projeden ekipleri listele (isteğe bağlı)</summary>
+    <p>Ekip dizini erişime kapalıysa aşağıdaki katalog doğrulamasını kullanın.</p>
+    <button id="load">Proje ekiplerini getir</button>
+  </details>
+  <details id="manual">
+    <summary>Ekip kimliğiyle proje bağlantısını kontrol et</summary>
+    <p>Her satıra bir takım ARI değeri girin. En fazla beş kimlik Atlassian Graph'a gönderilir.</p>
+    <textarea aria-label="Takım kimlikleri" rows="5" style="width:95%"></textarea>
+    <button id="lookup">Kimlikleri doğrula</button>
+  </details>
+  <p role="status" id="status">Henüz sorgu yapılmadı.</p>
+  <details hidden id="directory">
+    <summary>Görülebilen ekipler ve katalog kimlikleri</summary>
+    <ul id="teams"></ul>
+  </details>
+  <section>
+    <h2>ArchGuard ADR</h2>
+    <p>Ödeme sözleşmesi için bir kural taslağı hazırlayın. Sohbeti açmak raporu veya karar metnini göndermez.</p>
+    <button id="adr-open">Rovo erişimini kontrol et ve ajanı aç</button>
+    <p role="status" id="adr-status"></p>
+  </section>
+  <section>
+    <h2>Etki raporu</h2>
+    <p>ArchGuard haritasından indirdiğiniz JSON dosyasını seçin. Dosya tarayıcınızda işlenir.</p>
+    <input type="file" accept=".json" id="file" aria-label="ArchGuard JSON raporu">
+    <details id="paste">
+      <summary>JSON raporunu yapıştır</summary>
+      <textarea id="json" aria-label="Rapor metni" rows="5" spellcheck="false" style="width:95%"></textarea>
+      <button id="import">Raporu aç</button>
+    </details>
+    <div id="check" hidden>
+      <p>Bağlantı kontrolü yalnızca rapordaki takım kimliklerini Atlassian Graph'a gönderir. En fazla 5 ekip kontrol edilir.</p>
+      <button id="verify">Katalog ekiplerini doğrula</button>
+    </div>
+    <p id="message" role="status"></p>
+    <section id="alerts" hidden>
+      <h2>Jira etki uyarıları</h2>
+      <p id="alert-info"></p>
+      <div id="alert-rows"></div>
+      <button id="preview-alerts" hidden>Jira değişikliklerini önizle</button>
+      <p role="status" id="alert-status"></p>
+      <div id="changes"></div>
+      <button id="apply-alerts" hidden>Onayla ve Jira’ya uygula</button>
+    </section>
+    <div id="rows"></div>
+  </section>
+</main>
+<script src="./app.js"></script>
+</html>

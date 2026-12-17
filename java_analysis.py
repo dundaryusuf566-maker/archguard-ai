@@ -1,0 +1,100 @@
+"""Bridge to the JDK compiler tree API. Only the bundled scanner is compiled."""
+import atexit
+import base64
+import functools
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+
+def compiler():
+    path = shutil.which("javac")
+    if path:
+        return Path(path).resolve()
+    if os.getenv("JAVA_HOME"):
+        path = Path(os.environ["JAVA_HOME"]) / "bin" / ("javac.exe" if os.name == "nt" else "javac")
+        if path.is_file():
+            return path.resolve()
+    return None
+
+
+def invoke(command, cwd):
+    env = {k: v for k, v in os.environ.items()
+           if k.upper() in {"SYSTEMROOT", "PATH", "USERPROFILE", "HOME", "TEMP", "TMP", "LANG", "LC_ALL"}}
+    try:
+        run = subprocess.run(command, cwd=cwd, capture_output=True, env=env, timeout=120)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise ValueError("Java AST aracı çalıştırılamadı. JDK 17+ gerekli.") from error
+    if run.returncode:
+        reason = run.stderr.decode("utf8", errors="replace").strip()[:500]
+        raise ValueError(f"Java AST analizi başarısız (JDK 17+): {reason}")
+    return run.stdout.decode("ascii")
+
+
+@functools.lru_cache(maxsize=1)
+def scanner():
+    javac = compiler()
+    if not javac:
+        raise ValueError("Java analizi için JDK 17+ gerekli. PATH veya JAVA_HOME ayarlayın.")
+    java = javac.with_name("java" + javac.suffix)
+    directory = tempfile.TemporaryDirectory(prefix="archguard-jdk-")
+    atexit.register(directory.cleanup)
+    source = Path(__file__).resolve().parent / "java-analyzer" / "ServiceScanner.java"
+    invoke([javac, "-proc:none", "-encoding", "UTF-8", "-d", directory.name, source], directory.name)
+    return java, directory.name
+
+
+def scan_java(root, event_id="", fields=()):
+    root = Path(root)
+    if root.is_symlink() or not root.is_dir():
+        raise ValueError("Java kaynak kökü normal bir dizin olmalı")
+    graph = {k: [] for k in ("publications", "subscriptions", "references", "hits", "endpoints")}
+    sources = []
+
+    def fail(error):
+        raise error
+
+    for directory, dirs, files in os.walk(root, onerror=fail):
+        dirs[:] = sorted(d for d in dirs if d not in {".git", ".gradle", "target", "build", "node_modules"}
+                         and not (Path(directory) / d).is_symlink())
+        for name in sorted(files):
+            file = Path(directory) / name
+            if file.suffix != ".java" or file.is_symlink() or not file.is_file():
+                continue
+            relative = file.relative_to(root)
+            if len(relative.parts) < 2:
+                raise ValueError(f"{file}: Java dosyası servis alt dizininde olmalı")
+            sources.append(base64.b64encode(str(relative).encode("utf8")))
+    if not sources:
+        return graph
+    java, classes = scanner()
+    with tempfile.TemporaryDirectory() as folder:
+        files = Path(folder) / "sources"
+        files.write_bytes(b"\n".join(sources))
+        records = invoke([java, "-Dfile.encoding=UTF-8", "-cp", classes, "ServiceScanner",
+                          root.resolve(), files], folder)
+    absolute = root.resolve()
+    for record in records.splitlines():
+        kind, line, *encoded = record.split("\t")
+        path, *values = [base64.b64decode(value, validate=True).decode("utf8") for value in encoded]
+        relative = Path(path).relative_to(absolute)
+        site = dict(service=relative.parts[0], file=str(root / relative), line=int(line))
+        if kind == "feign":
+            graph["references"].append(dict(site, kind="http", target=values[0], language="java",
+                                             discovery=True))
+        elif kind in ("http", "import"):
+            graph["references"].append(dict(site, kind=kind, target=values[0], language="java"))
+        elif kind == "route":
+            graph["endpoints"].append(dict(site, method=values[0], path=values[1]))
+        elif kind in ("subscribe", "publish"):
+            key = "subscriptions" if kind == "subscribe" else "publications"
+            graph[key].append(dict(site, topic=values[0]))
+        elif kind == "read":
+            topic, field, subscription = values
+            if topic == event_id and field in fields:
+                graph["hits"].append(dict(site, topic=topic, field=field, subscriptionLine=int(subscription)))
+        else:
+            raise ValueError("Beklenmeyen Java AST kayıt türü")
+    return graph

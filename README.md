@@ -1,0 +1,218 @@
+# ArchGuard AI
+
+**Go, TypeScript, Python, Java, C# ve Rust servislerinde mimari değişiklikleri ve sözleşme risklerini PR öncesinde inceleyin.**
+
+ArchGuard AI, altı dilin kaynaklarını AST üzerinden tarar. Olay, HTTP ve modül bağımlılıklarını servis kataloğuyla eşleştirir. Katman ihlallerini, yasak bağlantıları ve döngüleri raporlar. Zorunlu sözleşme alanlarındaki değişiklikler ayrı değerlendirilir. Yerel pilot için Atlassian hesabı, Forge CLI veya ödeme bilgisi gerekmez.
+
+**Sürüm** · `0.10.0-rc.1` · Yerel sürüm adayı · [Değişiklikler](CHANGELOG.md)
+
+## Projenin durumu ve yol haritası
+
+**16 Aralık 2026 · Aşama 11.4** — Yerel pilotta korumalı tarama, sağlık paneli ve kesinti sonrası kurtarma çalışıyor. Son tam yerel kontrolde 134 Python ve 22 Node.js testi geçti. Bunlar belirli bir çalışma kopyasının sonuçlarıdır. Canlı olay teslimi, şirket genelinde çok kullanıcılı erişim ve üretim dağıtımı ayrıca doğrulanmalı.
+
+**[16 sayfalık uygulama ve teslim planı (PDF)](output/pdf/ArchGuard-AI-Yol-Haritasi.pdf)** · [Düzenlenebilir görev listesi](docs/Yol-Haritasi.md) · [Yerel kasa ve işletim kılavuzu](examples/security.md)
+
+| Planlanan aşama | Çıktı |
+| --- | --- |
+| **11.5** | Sürümlü şirket politikası, kapsam kuralları, önizleme ve geri alma |
+| 11.6–11.7 | Altı dilde doğruluk ölçümü ve geliştirici inceleme akışı |
+| 12.0–12.1 | Taşınabilir kaynak paketi, kimlik ve veri yaşam döngüsü |
+| 12.2–12.4 | Bitbucket PR, Graph ve Jira ekip eşlemesi, Confluence ve Rovo kararları |
+| 13.0–13.1 | Kesinti ve yedek provası, sınırlı ekip pilotu |
+| 14.0 | Kabul kanıtları, sürüm kararı ve kontrollü yayın |
+
+İlk iş, [mevcut politika örneğini](examples/architecture.json) geriye uyumlu bir şemaya taşımak. İlk kabul testinde aynı commit üzerinde `notifications → billing` kuralının etkisi karşılaştırılacak. 11.5 sonrasındaki sıra öneridir. Görev listesindeki aşamalar yayın veya dış sistemlerde işlem onayı vermez.
+
+## Hesaplar ve bağlantılar
+
+Yerel örnekleri çalıştırmak için bulut hesabı gerekmez. Aşağıdaki adresler proje kayıtlarından alınmıştır. Güncel oturum, erişim ve kullanım durumu canlı olarak sorgulanmadı.
+
+| Hizmet | Kayıt ve kapsam |
+| --- | --- |
+| [Bitbucket pilot deposu](https://bitbucket.org/archguard-ai-pilot/archguard-ai) | Bu çalışma kopyasının `origin` hedefi. PR okuma, yorum yazma ve Pipeline çalıştırma ayrı işlemlerdir. |
+| [Jira KAN projesi · KAN-1](https://archguard-ai-lab.atlassian.net/browse/KAN-1) | Mevcut laboratuvar. Önceki tek Billing denemesi [Jira uygulama kaydında](jira-graph/README.md) belgeli. Sürekli yazma kapalı tutulur. |
+| [Confluence AA · ADR-017](https://archguard-ai-lab.atlassian.net/wiki/spaces/AA/pages/65676) | [Yerel karar](examples/ADR-017.md) çevrimdışı kullanılabilir. [Eşitleme](examples/adr-guide.md) ayrıca canlı okuma yapar. |
+| [Forge geliştirici konsolu](https://developer.atlassian.com/console/myapps/) | [Bitbucket](forge/manifest.yml) ve [Jira Graph](jira-graph/manifest.yml) iki ayrı uygulama. Manifest, etkin kurulum ve izinlerin kanıtı değildir. |
+| Teamwork Graph ve Rovo | Jira uygulamasında proje ve takım okuması ile ADR ajanı tanımlı. [Rovo erişimi ve kredisi](examples/rovo-guide.md) doğrulanana kadar çevrimdışı örnek kullanılır. |
+| GitHub ve ikinci kullanıcı | GitHub bu kopyada uzak depo olarak bağlı değil. İkinci üye geldiğinde kendi hesabıyla, görevine uygun izinle katılmalı. |
+
+**Pilot sınırları** — Mevcut laboratuvarla sınırlı kalınır. Yeni site, ödeme yöntemi, canlı gönderim ve sürekli otomasyon yok. [Yerel istek sayacı](examples/automation-guide.md) ve [Forge rezervasyonu](forge/src/budget.js) kendi kapsamlarında %75’e ulaşacak işlemi durdurur. Bu sayaçlar gerçek fatura, Rovo kredisi veya Pipeline dakikalarını topluca ölçmez. Güncel bütçe bilinmiyorsa canlı işlemi başlatmayın.
+
+## Klasör ve yedekleme
+
+| Konum | Yeni bilgisayara geçerken |
+| --- | --- |
+| Proje kökü, `contracts/`, `examples/`, `tools/`, `go-producer/`, `java-analyzer/`, `forge/`, `jira-graph/`, `docs/`, `output/pdf/` | Kaynakları, testleri, kilit dosyalarını, manifestleri ve güncel belgeleri birlikte koruyun. Git’e henüz eklenmeyen dosyaları ayrıca kontrol edin. |
+| `.ci-bin/`, `node_modules/`, `jira-graph/static/app.js` | Git dışında tutulan yerel araçlar ve derleme çıktıları. [Tam kurulum](examples/readiness.md) ile yeniden üretin. Bellek ve ölçek ölçümü için ayrıca `python tools/project.py perf` çalıştırın. |
+| `lab-local/` | Çalışma raporları, önbellekler ve varsa kasa veya müşteri verileri. Gerekenleri seçerek ayrı koruyun. Bu klasörü topluca Git’e eklemeyin. |
+| Bilgisayar ve dış hizmetler | Git, Python, Node.js, derleyiciler ve tarayıcı ayrıca kontrol edilir. Hesaplar, erişim izinleri, anahtarlar ve bulut verileri Git kopyasıyla taşınmaz. |
+
+**Devir kontrolü** — Önce `git status --short`, `git diff --stat` ve `git diff --cached --stat` ile kaynak durumunu inceleyin. İlk 11.4 envanterinde 61 izlenmeyen dosya vardı. Eski `lab-local/ArchGuard-AI-0.10.0-rc.1.zip` çoklu depo, kasa, izleme ve kurtarma modüllerini içermiyor. Güncel yedeği ayrı bir dizinde kurup tam testle doğrulamadan bu arşive veya yalnızca uzak depoya güvenmeyin. Parola, API belirteci ve kasa anahtarlarını belgelerde veya depoda saklamayın.
+
+## İlk çalıştırma
+
+Git, Python, Node.js ile npm ve Go SDK kurulu olmalı. Yerel doğrulama Windows üzerinde Python 3.12, Node.js 26, npm 11 ve Go 1.27.5 ile yapıldı. Forge manifestlerinin çalışma ortamı Node.js 22'dir. Pilot betiği Go'yu önce `.ci-bin/go/bin` altında, sonra sistem yolunda arar. Temel demo Python standart kütüphanesiyle çalışır. Ek dil analizleri, kasa ve kaynak ölçümü ayrı kurulum ister.
+
+```powershell
+python tools/project.py setup
+python tools/project.py demo
+python tools/project.py check
+```
+
+Linux ve macOS üzerinde gerekirse `python` yerine `python3` kullanın. Komutları depo kökünde çalıştırın.
+
+1. **setup** Go analiz aracını derler. `npm ci` kök bağımlılıklarını kilit dosyasından yeniden kurar. Bu işlem ilgili `node_modules` dizinini yeniler. Önbellek hazırsa `--offline` eklenebilir. İki Forge uygulamasının bağımlılıkları ve Jira arayüzünün derlenmesi için `--apps` ekleyin. Bu seçenek dağıtım yapmaz.
+2. **demo** üç örneği analiz eder ve `lab-local/Pilot.html` üretir. Dosyayı tarayıcıda açın. Ödeme örneğinde bağımlılık uyumu 100 olsa da zorunlu para birimi alanı eksiktir. Karma dil örneğinde uyum 40'tır. Üç dilli örnekte Go → Python → Go → TypeScript olay zinciri ve bir HTTP döngüsü görünür. Üç örnekte de analiz çıkış kodu 1 beklenir.
+3. **check** sürüm tutarlılığını, Python ve Node testlerini, grafik hesaplarını denetler. Go kaynağı veya kilitler değiştiğinde önce kurulumu yenileyin. Chrome testi için kontrol öncesinde `$env:ARCHGUARD_BROWSER = 'C:\Program Files\Google\Chrome\Application\chrome.exe'` ayarlayın. Değişken yoksa bu test atlanır.
+
+## Ölçek ve performans denetimi
+
+Altı dilin ayrıştırıcılarını ve JDK'yı kurduktan sonra `python tools/project.py perf` ile ölçüm aracını proje içine yükleyin. `python tools/project.py scale` komutu 5.000 servislik Python ağacını ve 600 servislik altı dilli Git deposunu ayrı ölçer. Raporlar `lab-local/scale.html` ve `lab-local/scale.json` dosyalarına yazılır.
+
+[Seri ve paralel ölçüm, eşikler ve referans raporu](examples/scale.md)
+
+## Yerel üretim hazırlığı
+
+Tam kurulumdan sonra `python tools/project.py readiness --workers 2 --services 1000` komutu Go ve Java analiz araçlarını ve Jira arayüzünü derler. Altı dilde örnek kodun yama öncesi ve sonrası çıktısını karşılaştırır. Sentetik Git deposu, hata kurtarma ve regresyon kontrollerini çalıştırır.
+
+Sonuçlar `lab-local/readiness.html` ve `lab-local/readiness.json` dosyalarına yazılır. [Ön koşullar ve ölçüm kapsamı](examples/readiness.md)
+
+## Kesinti sonrası kurtarma
+
+`python tools/recovery_demo.py` komutu geçici örnek depolarla kesinti, önbellek bozulması ve zaman aşımı senaryolarını çalıştırır. Temel kurulum ve `python tools/project.py security` gereklidir. Sonuçları `lab-local/recovery.html` ve `lab-local/recovery.json` içinde inceleyin. [Kurtarma kuralları ve sınırlar](examples/security.md#recovery)
+
+## Sistem sağlığı
+
+Temel kurulumdan sonra `python tools/project.py security`, `python tools/project.py perf` ve `python tools/health_demo.py` çalıştırın. `lab-local/health.html` içinde altı yerel taramanın sürelerini, işlem hatasını ve örnek bütçeyi inceleyin. [Kuruluş paneli ve uyarı kuralları](examples/security.md#health)
+
+## Kuruluş bazında korumalı tarama
+
+`python tools/project.py security` ile kasa bağımlılıklarını kurun. `python -m unittest test_secure_store -v` geçici Git depolarında yetki, izolasyon ve saklama kontrollerini çalıştırır. [Yerel kasanın kullanım kılavuzu](examples/security.md) erişim rollerini, tarama komutlarını ve sınırları açıklar. Bu özellik yalnızca `secure` komutunda etkindir.
+
+## Altı dilde toplu düzeltme
+
+Temel kurulum ve JDK 17+ ile aşağıdaki komutları çalıştırın.
+
+```powershell
+python tools/project.py migrate
+python tools/project.py demo --migrate
+```
+
+`lab-local/Pilot.html` içinde `migration.json` raporundan **Geçiş paketini incele** düğmesini seçin. Örnek, altı dildeki içe aktarma yollarını [geçiş planına](examples/migration/plan.json) göre tek Git yamasında toplar. Panelin gösterdiği puan, yama geçici bir kopyaya uygulandıktan sonra yeniden yapılan mimari analizden gelir. Özgün dosyalar korunur.
+
+[Desteklenen kalıplar, risk, uygulama ve geri alma](examples/architecture-guide.md#batch-migration)
+
+## Mimari düzeltme önizlemesi
+
+`python tools/project.py demo --remediate` komutuyla örnek Python servisleri için bir Git yaması üretin. `lab-local/Pilot.html` içinde `remediation.json` raporunu açıp **Yamaları incele** düğmesini seçin. Örnekte faturalama ve raporlama arasındaki döngü, ortak para türünü tanımlandığı modülden alarak çözülür.
+
+Önizleme kaynak dosyalarını değiştirmez. [Yama üretimi, sınırlamalar ve geliştirici onayı](examples/architecture-guide.md#remediation)
+
+## Mimari dijital ikiz
+
+Temel kurulumun ardından `python tools/project.py demo --twin` komutunu çalıştırın. `lab-local/Pilot.html` içinde `twin.json` raporunu açıp **Dijital ikiz** düğmesini seçin. Dört sürüm arasında geçiş yapabilir, iki sürümün bağlantılarını karşılaştırabilir ve bir servis ya da bağlantı kaldırıldığında hangi takımların etkilenebileceğini görebilirsiniz.
+
+Örnekte raporlama çağrısı üç servisli bir döngü oluşturur. Hedef sürümde döngü çözülür ancak faturalamadan muhasebeye giden katman ihlali devam eder. [Kendi Git sürümlerinizi karşılaştırma](examples/architecture-guide.md#digital-twin)
+
+## Birden fazla Git deposunda etki analizi
+
+Temel kurulumun ardından `python tools/project.py demo --workspace` komutu üç geçici Git deposu oluşturur. `lab-local/Pilot.html` içinde `workspace.json` raporunu seçin. Ödeme sözleşmesinden kaldırılan `currency` alanının faturalama, muhasebe ve raporlama servislerine etkisini **Etki yolları** sayfasında inceleyin. **Bağımlılıklar** sayfasında depo ve takım filtrelerini birlikte kullanabilirsiniz.
+
+Kendi yerel depolarınız için [örnek yapılandırmayı](examples/workspace.json) uyarlayın. [Git sürümleri, servis adları ve önbellek](examples/architecture-guide.md#workspace) bölümünde kurulum ayrıntıları bulunur.
+
+## API uyumluluğu ve servisler arası etki
+
+Temel kurulumdan sonra aşağıdaki komutlarla gRPC, GraphQL ve OpenAPI örneğini çalıştırın.
+
+```powershell
+python tools/project.py api
+python tools/project.py demo --api
+```
+
+`lab-local/Pilot.html` içinde `api.json` raporunu açın. **Bağımlılıklar** sayfasında `grpc`, `graphql` ve `rest` çağrıları ile REST rota tanımlarını ayrı inceleyebilirsiniz. **Etki yolları** sayfasında üç uyumsuz değişikliğin hangi servislere ulaştığını görebilirsiniz. Mimari uyum puanı 100 olsa da sözleşme denetimi başarısız olur.
+
+[API dosya düzeni, PR ayarları ve kapsam](examples/architecture-guide.md#api)
+
+## Rust ve Kafka ile altı dilli örnek
+
+Temel kurulum ve JDK 17+ ile aşağıdaki komutları çalıştırın. İki ayrıştırıcı da proje içindeki `.ci-bin` dizinine kurulur. Tek başına Rust taraması için JDK veya Rust derleyicisi gerekmez.
+
+```powershell
+python tools/project.py csharp
+python tools/project.py rust
+python tools/project.py demo --java --csharp --rust
+```
+
+`lab-local/Pilot.html` içinde `six-language.json` raporunu seçin. **Etki yolları** bölümünde ödeme değişikliğinin Rust üzerinden raporlamaya nasıl ulaşabileceğini izleyin. **Bağımlılıklar** bölümünde `cargo` filtresi yerel paketleri, `REST` filtresi HTTP uçlarını gösterir. [Rust tarama kapsamı](examples/architecture-guide.md#rust)
+
+## C# ve ASP.NET Core ile beş dilli örnek
+
+Temel kurulumdan sonra C# ayrıştırıcısını proje içine yükleyin. Beş dilli örnek Java içerdiği için JDK 17+ gerektirir. Yalnızca C# taraması için JDK veya .NET SDK gerekmez.
+
+```powershell
+python tools/project.py csharp
+python tools/project.py demo --java --csharp
+```
+
+`lab-local/Pilot.html` dosyasında `five-language.json` raporunu açın. **Bağımlılıklar** bölümünde `project` proje referanslarını, `import` ad alanlarını, `REST` uçları gösterir. **Etki yolları** bölümünde olayların MassTransit ve RabbitMQ üzerinden hangi servislere ulaşabileceğini inceleyin. [C# tarama kapsamı](examples/architecture-guide.md#c-sharp)
+
+## Java ve Spring ile dört dilli örnek
+
+Java desteği JDK 17 veya üstünü gerektirir. Yerel doğrulama JDK 21 ile yapıldı. Tarayıcı yalnızca kendi Java yardımcısını derler. Spring, Kafka sunucusu, Maven veya Gradle gerekmez.
+
+```powershell
+python tools/project.py demo --java
+```
+
+`lab-local/Pilot.html` dosyasındaki `four-language.json` örneğini açın. **Etki yolları** olay zincirini, **Bağımlılıklar → REST** Spring rotalarını gösterir. [Java desteğinin kapsamı](examples/architecture-guide.md#java-ve-spring)
+
+## Python AST ve üç dilli örnek
+
+```powershell
+python archguard.py examples/published.json examples/proposed.json --go-root examples/producers --python-root examples/trilingual/python --consumers examples/trilingual/ts --architecture examples/architecture.json --catalog examples/services.json --json-out lab-local/trilingual.json
+```
+
+`--python-root` tek başına veya diğer dil kökleriyle birlikte kullanılabilir. Python projelerini içe aktarmak ya da bağımlılıklarını kurmak gerekmez. [Desteklenen çağrılar ve sınırlar](examples/architecture-guide.md#python-ast)
+
+## Kendi analiziniz
+
+Aşağıdaki yolları proje yapınıza göre değiştirin. `--architecture` ile verilen dosya servis katmanlarını, izinleri, yasakları ve alan adı eşlemelerini içerir. `--catalog` servislerin takımlarını ve kritiklik düzeylerini belirler.
+
+```powershell
+python archguard.py examples/published.json examples/proposed.json --consumers examples/consumers --producers examples/producers --architecture examples/architecture.json --catalog examples/services.json --json-out lab-local/review.json
+python dashboard.py lab-local/review.json --architecture examples/architecture.json --catalog examples/services.json --out lab-local/Review.html
+```
+
+Analiz çıkış kodu 0 başarılı kontrolü, 1 bulgu saptandığını gösterir. İşlem hatasında rapor kullanmadan önce nedeni giderin. PR karşılaştırması için `python archguard.py pr --help` komutunu kullanın. Grafikte ok tüketiciden sağlayıcıya gider. Etki hesabı ters yönde ilerler. Dinamik hedefler ve çalışma zamanı davranışı statik analizle tam olarak belirlenemez.
+
+## Depo düzeni
+
+| Bileşen | Görev |
+| --- | --- |
+| `archguard.py`, `go-producer/`, `consumer-analysis.cjs`, `python_analysis.py`, `java_analysis.py`, `java-analyzer/`, `csharp_analysis.py` | Analiz girişi ve AST tarayıcıları |
+| `erosion.py`, `blast_radius.py`, `ownership.py` | Mimari politika, yayılım ve takım önceliği |
+| `dashboard.py`, `dashboard.html`, kökteki JS modülleri | Çevrimdışı panel, simülasyon ve yönetici raporu |
+| `forge/`, `jira-graph/` | Ayrı Bitbucket ve Jira Forge uygulamaları |
+| `tools/` | Yerel kurulum, doğrulama ve kaynak denetimi |
+
+## CI ve veri sınırları
+
+Bitbucket tanımında `local-quality` analiz aracını derler ve kalite kontrollerini çalıştırır. Bitbucket üzerinde tetiklenmesi bulut kaynağı kullanır. PR akışı ayrıca mimari analiz yapar ve JSON çıktısını pipeline artefaktı olarak saklar. Code Insights gönderimi varsayılan olarak kapalıdır. Açılması ayrı bir operasyon kararıdır. Bu ayar kurulu Forge uygulamalarının mevcut izinlerini veya tetikleyicilerini değiştirmez.
+
+| Değişken | Varsayılan |
+| --- | --- |
+| `ARCHGUARD_CONTRACTS` | `contracts` |
+| `ARCHGUARD_CONSUMERS` | `examples/consumers` |
+| `ARCHGUARD_PRODUCERS` | `examples/producers` |
+| `ARCHGUARD_PYTHON_ROOT` | Boş, Python taraması isteğe bağlı |
+| `ARCHGUARD_JAVA_ROOT` | Boş, Java taraması için CI ortamında JDK gerekir |
+| `ARCHGUARD_CSHARP_ROOT` | Boş, C# etkinleştirildiğinde CI ayrıştırıcıyı pip ile kurar |
+| `ARCHGUARD_POLICY` | `examples/architecture.json` |
+| `ARCHGUARD_CATALOG` | `examples/services.json` |
+| `ARCHGUARD_PUBLISH_REPORT` | `0` |
+
+`python tools/hygiene.py` Git'in izlediği yolların çalışma kopyasındaki içeriklerini tarar. Yerel dosyalar ve yaygın anahtar biçimleri için dosya adını ve bulgu türünü yazar. Geçmişi veya tüm olası sır biçimlerini denetlemez. Yerel raporlar, tarayıcı profilleri ve gerçek servis katalogları için `lab-local/` kullanın. HTML tam raporu içerir. Kaynak depoyla aynı erişim sınırlarında saklayın.
+
+## Kılavuzlar
+
+[Panel](examples/dashboard-guide.md) · [Mimari politika](examples/architecture-guide.md) · [Takım sahipliği](examples/ownership.md) · [Yerel otomasyon](examples/automation-guide.md) · [ADR](examples/adr-guide.md) · [Rovo](examples/rovo-guide.md) · [Kalite denetimi](examples/quality-audit.md)

@@ -1,0 +1,251 @@
+"""Local setup and release checks. No service account or Forge CLI needed."""
+import argparse
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+WINDOWS = os.name == "nt"
+BINARY = Path(".ci-bin") / ("archguard-go.exe" if WINDOWS else "archguard-go")
+PYTHON = sys.executable
+NPM = shutil.which("npm.cmd" if WINDOWS else "npm") or "npm"
+
+
+def run(*args, cwd=ROOT, expected=0):
+    env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1",
+               ARCHGUARD_TEST_PYTHON=PYTHON, GOTOOLCHAIN="local", CGO_ENABLED="0")
+    print("+", *args, flush=True)
+    result = subprocess.run(args, cwd=cwd, env=env)
+    if result.returncode != expected:
+        raise SystemExit(f"Expected exit {expected}, got {result.returncode}: {args[0]}")
+
+
+def setup(offline, apps):
+    local = ROOT / ".ci-bin/go/bin" / ("go.exe" if WINDOWS else "go")
+    go = str(local) if local.is_file() else shutil.which("go")
+    if not go:
+        raise SystemExit("Go SDK missing. Put Go on PATH or install it under .ci-bin/go.")
+    run(go, "version")
+    (ROOT / BINARY).parent.mkdir(exist_ok=True)
+    run(go, "build", "-trimpath", "-o", BINARY, "go-producer/main.go")
+    flags = ["--ignore-scripts", "--no-audit", "--no-fund"]
+    if offline:
+        flags.append("--offline")
+    run(NPM, "ci", *flags)
+    if apps:
+        for name in ("forge", "jira-graph"):
+            run(NPM, "ci", *flags, cwd=ROOT / name)
+        run(NPM, "run", "build", cwd=ROOT / "jira-graph")
+
+
+def check():
+    if not (ROOT / BINARY).is_file():
+        raise SystemExit("Build the Go analyzer first with tools/project.py setup.")
+    package = json.loads((ROOT / "package.json").read_bytes())
+    lock = json.loads((ROOT / "package-lock.json").read_bytes())
+    for key in ("name", "version"):
+        if not package.get(key) or package[key] != lock[key] or package[key] != lock["packages"][""][key]:
+            raise SystemExit(f"package-lock.json differs from package.json: {key}")
+    print("ArchGuard AI", package["version"], flush=True)
+    run(PYTHON, "-m", "unittest", "discover", "-q")
+    run(NPM, "test")
+    run(NPM, "run", "benchmark")
+
+
+def install_csharp():
+    run(PYTHON, "-m", "pip", "install", "--disable-pip-version-check", "--only-binary=:all:",
+        "--no-deps", "--upgrade", "--target", ".ci-bin/csharp", "-r", "requirements-csharp.txt")
+
+
+def install_api():
+    run(PYTHON, "-m", "pip", "install", "--disable-pip-version-check", "--only-binary=:all:",
+        "--no-deps", "--upgrade", "--target", ".ci-bin/api", "-r", "requirements-api.txt")
+
+
+def install_rust():
+    run(PYTHON, "-m", "pip", "install", "--disable-pip-version-check", "--only-binary=:all:",
+        "--no-deps", "--upgrade", "--target", ".ci-bin/rust", "-r", "requirements-rust.txt")
+
+
+def install_migrate():
+    run(PYTHON, "-m", "pip", "install", "--disable-pip-version-check", "--only-binary=:all:",
+        "--no-deps", "--upgrade", "--target", ".ci-bin/migrate", "-r", "requirements-migrate.txt")
+
+
+def demo(java=False, csharp=False, rust=False, api=False, workspace=False, twin=False, remediate=False, migrate=False):
+    folder = ROOT / "lab-local"
+    folder.mkdir(exist_ok=True)
+    reports = []
+    scenarios = [
+            ("payment", "proposed", "consumers", "producers", []),
+            ("mixed", "published", "multilang/ts", "multilang/go", []),
+            ("trilingual", "proposed", "trilingual/ts", "producers",
+             ["--python-root", "examples/trilingual/python"])]
+    if java:
+        scenarios.insert(0, ("four-language", "proposed", "four-language/ts", "producers",
+                             ["--python-root", "examples/trilingual/python",
+                              "--java-root", "examples/four-language/java"]))
+    if csharp:
+        scenarios.insert(0, ("five-language", "proposed", "five-language/ts", "producers",
+                             ["--python-root", "examples/trilingual/python",
+                              "--java-root", "examples/four-language/java",
+                              "--csharp-root", "examples/five-language/csharp"]))
+
+    if rust:
+        scenarios.insert(0, ("six-language", "proposed", "six-language/ts", "producers",
+                             ["--python-root", "examples/trilingual/python",
+                              "--java-root", "examples/four-language/java",
+                              "--csharp-root", "examples/five-language/csharp",
+                              "--rust-root", "examples/six-language/rust"]))
+    for name, proposed, consumer, producer, extra in scenarios:
+        output = folder / (name + ".json")
+        with tempfile.TemporaryDirectory(dir=folder) as staging:
+            report = Path(staging) / output.name
+            run(PYTHON, "archguard.py", "examples/published.json", f"examples/{proposed}.json",
+                "--consumers", "examples/" + consumer, "--producers", "examples/" + producer,
+                "--architecture", "examples/architecture.json", "--catalog", "examples/services.json",
+                "--json-out", report, *extra, expected=1)
+            if json.loads(report.read_bytes())["result"] != "FAILED":
+                raise SystemExit("Demo did not reproduce the expected finding.")
+            report.replace(output)
+        reports.append(output)
+    if api:
+        output = folder / "api.json"
+        with tempfile.TemporaryDirectory(dir=folder) as staging:
+            report = Path(staging) / output.name
+            run(PYTHON, "archguard.py", "--api-base", "examples/api/published", "--api-root",
+                "examples/api/proposed", "--architecture", "examples/architecture.json",
+                "--catalog", "examples/services.json", "--json-out", report, expected=1)
+            if {f["protocol"] for f in json.loads(report.read_bytes())["findings"]} != {"rest", "grpc", "graphql"}:
+                raise SystemExit("Missing API findings")
+            report.replace(output)
+        reports.insert(0, output)
+    if workspace:
+        from workspace_demo import prepare
+        output = folder / "workspace.json"
+        with tempfile.TemporaryDirectory(dir=folder) as staging:
+            manifest = prepare(Path(staging))
+            report = Path(staging) / "report.json"
+            run(PYTHON, "archguard.py", "workspace", manifest, "--architecture", "examples/architecture.json",
+                "--catalog", "examples/services.json", "--json-out", report, expected=1)
+            if json.loads(report.read_bytes())["findings"][0]["impact"]["degree"].get("reporting") != 3:
+                raise SystemExit("Missing cross-repository impact")
+            report.replace(output)
+        reports.insert(0, output)
+    if twin:
+        from workspace_demo import prepare_twin
+        output = folder / "twin.json"
+        with tempfile.TemporaryDirectory(dir=folder) as staging:
+            manifest = prepare_twin(Path(staging))
+            report = Path(staging) / "report.json"
+            run(PYTHON, "archguard.py", "workspace", manifest, "--architecture", "examples/architecture.json",
+                "--timeline", "examples/timeline.json", "--catalog", "examples/services.json",
+                "--json-out", report, expected=1)
+            versions = json.loads(report.read_bytes())["twin"]["versions"]
+            if len(versions) != 4 or versions[1]["health"]["cyclicServices"] != 3:
+                raise SystemExit("Unexpected architecture timeline")
+            report.replace(output)
+        reports.insert(0, output)
+    if remediate:
+        dest = folder / "remediation"
+        run(PYTHON, "archguard.py", "remediate", "--python-root", "examples/remediation",
+            "--architecture", "examples/architecture.json", "--out", dest, expected=1)
+        report = dest / "remediation.json"
+        candidate, = json.loads(report.read_bytes())["remediation"]["candidates"]
+        if candidate["delta"]["after"]["violations"]:
+            raise SystemExit("Demo patch did not resolve the dependency cycle")
+        reports.insert(0, report)
+    if migrate:
+        dest = folder / "migration"
+        run(PYTHON, "archguard.py", "migrate", "--root", "examples/migration/src",
+            "--plan", "examples/migration/plan.json", "--architecture", "examples/architecture.json",
+            "--out", dest, expected=1)
+        report = dest / "migration.json"
+        candidate, = json.loads(report.read_bytes())["remediation"]["candidates"]
+        if len(candidate["files"]) != 6 or candidate["delta"]["after"]["violations"]:
+            raise SystemExit("Six-language migration did not pass verification")
+        reports.insert(0, report)
+    run(PYTHON, "dashboard.py", *reports, "--architecture", "examples/architecture.json",
+        "--catalog", "examples/services.json", "--demo", "--out", folder / "Pilot.html")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="action", required=True)
+    install = commands.add_parser("setup")
+    commands.add_parser("security", help="Install local encrypted storage dependencies")
+    install.add_argument("--offline", action="store_true", help="Use only cached npm packages")
+    install.add_argument("--apps", action="store_true", help="Also prepare Forge and build Jira UI")
+    commands.add_parser("check")
+    commands.add_parser("perf", help="Install the local process sampler")
+    scale = commands.add_parser("scale", help="Run isolated large and mixed Git workloads")
+    scale.add_argument("--services", type=int, default=5000)
+    scale.add_argument("--mixed", type=int, default=600)
+    scale.add_argument("--workers", type=int, choices=(2, 3, 4), default=3)
+    scale.add_argument("--repeats", type=int, choices=range(1, 11), default=3)
+    scale.add_argument("--limits", type=Path, default=ROOT / "examples/performance-limits.json")
+    scale.add_argument("--baseline", type=Path)
+    ready = commands.add_parser("readiness", help="Run local release checks and write lab-local/readiness.json")
+    ready.add_argument("--workers", type=int, choices=range(1, 5), default=2)
+    ready.add_argument("--services", type=int, default=1000)
+    commands.add_parser("windows-compilers", help="Install portable Rust and C# compilers under .ci-bin")
+    commands.add_parser("csharp", help="Install the C# parser under .ci-bin")
+    commands.add_parser("api", help="Install offline API parsers")
+    commands.add_parser("rust", help="Install the Rust parser under .ci-bin")
+    commands.add_parser("migrate", help="Install import migration parsers under .ci-bin")
+    examples = commands.add_parser("demo")
+    examples.add_argument("--java", action="store_true", help="Include JDK AST demo")
+    examples.add_argument("--csharp", action="store_true", help="Include five-language demo (requires JDK)")
+    examples.add_argument("--api", action="store_true", help="Include API compatibility demo")
+    examples.add_argument("--workspace", action="store_true", help="Include three local Git repositories")
+    examples.add_argument("--twin", action="store_true", help="Compare four multi-repository releases")
+    examples.add_argument("--remediate", action="store_true", help="Preview a verified Python import patch")
+    examples.add_argument("--migrate", action="store_true", help="Preview a six-language migration")
+    examples.add_argument("--rust", action="store_true", help="Include six-language demo (requires JDK)")
+    if sys.version_info < (3, 10):
+        parser.error("Python 3.10+ required")
+    options = parser.parse_args()
+    if options.action == "setup":
+        setup(options.offline, options.apps)
+    elif options.action == "security":
+        run(PYTHON, "-m", "pip", "install", "--disable-pip-version-check", "--only-binary=:all:",
+            "--no-deps", "--upgrade", "--target", ".ci-bin/security", "-r", "requirements-security.txt")
+    elif options.action == "check":
+        check()
+    elif options.action == "perf":
+        run(PYTHON, "-m", "pip", "install", "--disable-pip-version-check", "--only-binary=:all:",
+            "--no-deps", "--upgrade", "--target", ".ci-bin/perf", "psutil==7.2.2")
+    elif options.action == "scale":
+        if not 2 <= options.services <= 5000 or not 6 <= options.mixed <= 5000:
+            parser.error("--services 2–5000, --mixed 6–5000")
+        sys.path.insert(0, str(ROOT))
+        from tools.scale import main as scale_main
+        raise SystemExit(scale_main(options))
+    elif options.action == "windows-compilers":
+        from windows_compilers import install
+        install()
+    elif options.action == "readiness":
+        if not 2 <= options.services <= 5000:
+            parser.error("--services must be between 2 and 5000")
+        sys.path.insert(0, str(ROOT))
+        from tools.readiness import main as readiness
+        raise SystemExit(readiness(options.workers, options.services))
+    elif options.action == "csharp":
+        install_csharp()
+    elif options.action == "api":
+        install_api()
+    elif options.action == "rust":
+        install_rust()
+    elif options.action == "migrate":
+        install_migrate()
+    else:
+        demo(options.java, options.csharp, options.rust, options.api, options.workspace, options.twin,
+             options.remediate, options.migrate)
+
+
+if __name__ == "__main__":
+    main()

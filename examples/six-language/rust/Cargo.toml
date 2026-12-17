@@ -1,0 +1,6 @@
+[workspace]
+members = ["audit", "archive"]
+resolver = "2"
+
+[workspace.dependencies]
+archive-client = { path = "archive" }

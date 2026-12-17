@@ -1,0 +1,80 @@
+# Değişiklik günlüğü
+
+## Yayımlanmamış · Aşama 11.1
+
+- Döngü araması güçlü bağlı bileşenlerle sınırlandı. Etki sıralaması ortak alt yolları tekrar hesaplamadan servis ve takım kümelerini birleştirir.
+- PR ve çoklu depo analizlerinde kaynak nesneleri artık Git'ten en fazla 64'lü gruplarla okunur.
+- `python tools/project.py scale` ile gerçek Git dizinlerinde sentetik yük ölçümü, seri ve paralel sonuç eşitliği, CPU ve bellek örneklemesi, yapılandırılabilir performans eşikleri ve çevrimdışı raporlar eklendi.
+
+## Yayımlanmamış · Aşama 11.0
+
+- `python tools/project.py readiness` ile çevrimdışı derleme, altı dilde yama regresyonu, sentetik yük deneyi, ortam izolasyonu ve hata kurtarma kontrolleri eklendi.
+- Çoklu depo taramasında `--workers` artık 1 ile 4 arasında ayarlanabilir. Varsayılan değer 1'dir.
+- Windows x64 için proje dizinine kurulan Rust ve C# derleyicileri ile HTML ve JSON hazırlık raporları eklendi.
+
+## Yayımlanmamış · Aşama 10.9
+
+- `archguard.py migrate` açık bir modül eşlemesini TypeScript, Go, Python, Java, C# ve Rust dosyalarında AST ile doğrular.
+- Çok dosyalı Git yaması geçici kopyada topluca sınanır. Panel etkilenen satırları, puan farkını ve risk gerekçelerini gösterir.
+- Onaylı uygulama için yerel yedek, başarısız dosya yazımında geri yükleme ve `--rollback` eklendi.
+
+## Yayımlanmamış · Aşama 10.8
+
+- `archguard.py remediate` Python servisleri arasındaki dolaylı içe aktarmalar için tek dosyalık Git yamaları üretir.
+- Git uygulama kontrolü, AST karşılaştırması ve önceki grafiğe göre mimari regresyon denetimi eklendi.
+- Düzeltmeler sayfasında kod farkı incelenebilir ve yama indirilebilir. Kaynağı değiştirmek için ayrıca yerel `--approve` komutu gerekir.
+
+## Yayımlanmamış · Aşama 10.7
+
+- Çoklu depo raporlarına başlangıç ve hedef mimarisini içeren dijital ikiz eklendi. `--timeline` ile ara sürümler tanımlanabilir.
+- Panelde sürüm karşılaştırması, uyum eğilimi, döngüler, sahiplik ve etki alanına göre servis sıralaması gösterilir.
+- Her sürümde servis ya da seçili bağlantı kaldırma senaryosu yerel olarak hesaplanır. `python tools/project.py demo --twin` dört sürümlük örneği üretir.
+
+## Yayımlanmamış · Aşama 10.6
+
+- `archguard.py workspace` komutu birden fazla yerel Git deposundaki kaynakları, olay sözleşmelerini ve API tanımlarını karşılaştırır.
+- Kaynak taramaları Git dizin kimliğine göre yeniden kullanılır. Güncel sahiplik ve mimari kurallar her çalışmada uygulanır.
+- Panele depo özeti ve depo filtresi, yerel demoya üç depolu `--workspace` senaryosu eklendi.
+
+## Yayımlanmamış · Aşama 10.5
+
+- `--api-root` ile Protobuf, GraphQL ve OpenAPI işlemleri ve istemci çağrıları mimari grafiğe eklendi.
+- Yerel `--api-base` karşılaştırması ve PR denetimi, yeni katman ihlali olmasa da uyumsuz API değişikliklerini raporlar.
+- `python tools/project.py demo --api` ile üç protokolü kapsayan örnek ve çevrimdışı panel eklenir.
+
+## Yayımlanmamış · Aşama 10.4
+
+- Rust için yerel ve PR taramalarına `--rust-root` eklendi. Tree-sitter kaynak kodunu, TOML ayrıştırıcısı yerel Cargo bağımlılıklarını okur.
+- Axum ve Actix Web rotaları, reqwest çağrıları ve rdkafka olayları kaynak satırlarıyla izlenebilir.
+- Altı dilli örnek, Rust dil etiketi ve `cargo` filtresi eklendi.
+
+## Yayımlanmamış · Aşama 10.3
+
+- C# Tree-sitter taraması, ASP.NET Core rotaları, HttpClient, MassTransit ve RabbitMQ bağlantıları eklendi.
+- `--csharp-root` yerel ve PR modlarında kullanılabilir. Ad alanları ve proje referansları ayrı izlenir.
+- `python tools/project.py demo --java --csharp` ile beş dilli örnek üretilir.
+
+## Yayımlanmamış · Aşama 10.2
+
+- JDK AST ile Java servisleri, Spring HTTP çağrıları, REST rotaları ve Kafka bağlantıları analiz edilir.
+- Yerel ve PR analizinde `--java-root`, örnek üretiminde `demo --java` kullanılabilir.
+- Panelde Java etiketi ve REST rota filtresi yer alır.
+
+## Yayımlanmamış · Aşama 10.1
+
+- Python AST taraması `--python-root` ile yerel ve PR analizine eklendi.
+- Go, Python ve TypeScript arasında çalışan örnek olay zinciri, HTTP döngüsü ve modül eşlemeleri eklendi.
+- Panel, analiz kanıtlarındaki dosya uzantılarından belirlenen dilleri servis kartlarında gösterir.
+
+## 0.10.0-rc.1 · Yerel sürüm adayı
+
+- Go ve TypeScript analizleri, mimari erozyon denetimi, sözleşme bulguları ve takım etkisi yerel pakette toplanır.
+- Çevrimdışı panel bağımlılık haritası, geçmiş, simülasyon, düzeltme önerileri ve yönetici özeti içerir.
+- Kurulum, örnek üretimi ve testler için `tools/project.py` eklendi. Kök sürüm bilgisi `package.json` ve `package-lock.json` içinde eşleşmelidir.
+- PR yapılandırmasında kaynak yolları değişkenlerle belirlenebilir. Code Insights gönderimi varsayılan olarak kapalıdır. Bu sürüm adayı dağıtılmadı ve etiketlenmedi.
+
+### Açık konular
+
+- npm iki uygulamada dolaylı `glob@13.0.7` ve `whatwg-encoding@3.1.1` paketleri için kullanımdan kaldırma uyarısı verdi. Mevcut Forge bağımlılık aralığında `glob` güncellemesi kilidi değiştirmedi. Üretim öncesinde üst paketlerle birlikte yeniden değerlendirin.
+- Yerel testlerde dış servisler simüle edilir. Bitbucket üzerinde pipeline yürütmesi, canlı Jira, Rovo ve kuruluş kotası doğrulanmadı.
+- CI varsayılanları örnek servislere aittir. Bitbucket pilot kimlikleri ve gerçek proje yolları kuruluşa göre gözden geçirilmelidir.
