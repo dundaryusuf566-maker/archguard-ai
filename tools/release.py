@@ -41,6 +41,8 @@ LINK = re.compile(r"\]\(([^)\s]+)\)")
 LARGE = 5 * 1024 * 1024
 # Lines that document a placeholder path on purpose are listed here, not silenced in code.
 PATH_EXAMPLES = {"README.md", "examples/readiness.md", "docs/Yol-Haritasi.md"}
+# The detector's own pattern and its tests contain path shapes by design.
+PATH_RULES = {"tools/release.py", "test_release.py"}
 
 
 def git(*args):
@@ -137,7 +139,8 @@ def machine_paths(tracked):
     found = []
     for name in sorted(tracked):
         path = ROOT / name
-        if path.suffix not in TEXT or not path.is_file() or name.startswith("examples/accuracy/"):
+        if (path.suffix not in TEXT or not path.is_file() or name.startswith("examples/accuracy/")
+                or name in PATH_RULES):
             continue
         for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), start=1):
             for match in MACHINE_PATH.findall(line):
