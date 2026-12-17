@@ -114,7 +114,7 @@ def scan_services(consumers, producers, event_id="", fields=(), *, python_root=N
                                     text=True, encoding="utf-8", check=True, timeout=command_timeout.get(),
                                     env=events_config.environment("go"))
             scan = json.loads(result.stdout)
-            if "references" not in scan or "unresolved" not in scan:
+            if any(key not in scan for key in ("references", "unresolved", "unparsed")):
                 raise ValueError("Go analiz aracını güncel kaynakla yeniden derleyin")
             scans.append(scan)
         except (OSError, ValueError, subprocess.CalledProcessError) as error:
