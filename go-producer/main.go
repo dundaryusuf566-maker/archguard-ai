@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"go/ast"
 	"go/parser"
+	"go/scanner"
 	"go/token"
 	"io/fs"
 	"net/url"
@@ -67,6 +68,15 @@ type report struct {
 	Subscriptions []hit       `json:"subscriptions"`
 	Hits          []hit       `json:"hits"`
 	Unresolved    []dynamic   `json:"unresolved"`
+	Unparsed      []broken    `json:"unparsed"`
+}
+
+// A source file that could not be parsed. It is skipped and reported, never ignored.
+type broken struct {
+	Service string `json:"service"`
+	File    string `json:"file"`
+	Line    int    `json:"line"`
+	Reason  string `json:"reason"`
 }
 
 // An SDK call whose topic is only known at run time. Reported, never dropped.
@@ -184,7 +194,7 @@ func reads(handler ast.Expr, site hit, fset *token.FileSet, result *report) {
 }
 
 func scan(root string) (*report, error) {
-	result := &report{Publications: []hit{}, Subscriptions: []hit{}, Hits: []hit{}, References: []reference{}, Unresolved: []dynamic{}}
+	result := &report{Publications: []hit{}, Subscriptions: []hit{}, Hits: []hit{}, References: []reference{}, Unresolved: []dynamic{}, Unparsed: []broken{}}
 	sdks, err := loadSDKs()
 	if err != nil {
 		return nil, err
@@ -216,15 +226,20 @@ func scan(root string) (*report, error) {
 			return nil
 		}
 		fset := token.NewFileSet()
-		file, err := parser.ParseFile(fset, path, nil, 0)
-		if err != nil {
-			return err
-		}
 		relative, err := filepath.Rel(root, path)
 		if err != nil {
 			return err
 		}
 		service, _, _ := strings.Cut(filepath.ToSlash(relative), "/")
+		file, err := parser.ParseFile(fset, path, nil, 0)
+		if err != nil {
+			line := 0
+			if list, ok := err.(scanner.ErrorList); ok && len(list) > 0 {
+				line = list[0].Pos.Line
+			}
+			result.Unparsed = append(result.Unparsed, broken{service, path, line, "go-syntax"})
+			return nil
+		}
 		record := func(pos token.Pos, kind, target string) {
 			result.References = append(result.References, reference{service, path, fset.PositionFor(pos, false).Line, kind, target})
 		}

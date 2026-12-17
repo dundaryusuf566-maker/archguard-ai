@@ -42,7 +42,7 @@ def setup(offline, apps):
         run(NPM, "run", "build", cwd=ROOT / "jira-graph")
 
 
-def check():
+def check(strict=False, allow_skip=()):
     if not (ROOT / BINARY).is_file():
         raise SystemExit("Build the Go analyzer first with tools/project.py setup.")
     package = json.loads((ROOT / "package.json").read_bytes())
@@ -51,7 +51,10 @@ def check():
         if not package.get(key) or package[key] != lock[key] or package[key] != lock["packages"][""][key]:
             raise SystemExit(f"package-lock.json differs from package.json: {key}")
     print("ArchGuard AI", package["version"], flush=True)
-    run(PYTHON, "-m", "unittest", "discover", "-q")
+    if strict:
+        run(PYTHON, "tools/strict_tests.py", *[arg for text in allow_skip for arg in ("--allow-skip", text)])
+    else:
+        run(PYTHON, "-m", "unittest", "discover", "-q")
     run(NPM, "test")
     run(NPM, "run", "benchmark")
 
@@ -196,7 +199,10 @@ def main():
     commands.add_parser("security", help="Install local encrypted storage dependencies")
     install.add_argument("--offline", action="store_true", help="Use only cached npm packages")
     install.add_argument("--apps", action="store_true", help="Also prepare Forge and build Jira UI")
-    commands.add_parser("check")
+    checking = commands.add_parser("check")
+    checking.add_argument("--strict", action="store_true", help="Fail on any skipped Python test")
+    checking.add_argument("--allow-skip", action="append", default=[], metavar="TEXT",
+                          help="With --strict, accept skips whose reason contains TEXT")
     commands.add_parser("perf", help="Install the local process sampler")
     scale = commands.add_parser("scale", help="Run isolated large and mixed Git workloads")
     scale.add_argument("--services", type=int, default=5000)
@@ -235,7 +241,7 @@ def main():
         run(PYTHON, "-m", "pip", "install", "--disable-pip-version-check", "--only-binary=:all:",
             "--no-deps", "--upgrade", "--target", ".ci-bin/security", "-r", "requirements-security.txt")
     elif options.action == "check":
-        check()
+        check(options.strict, options.allow_skip)
     elif options.action == "perf":
         run(PYTHON, "-m", "pip", "install", "--disable-pip-version-check", "--only-binary=:all:",
             "--no-deps", "--upgrade", "--target", ".ci-bin/perf", "psutil==7.2.2")

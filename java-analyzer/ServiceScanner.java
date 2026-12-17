@@ -360,13 +360,25 @@ public final class ServiceScanner extends TreeScanner<Void, Void> {
             JavacTask task = (JavacTask)compiler.getTask(null,files,diagnostics,List.of("-proc:none"),
                 null,files.getJavaFileObjectsFromPaths(paths));
             SourcePositions positions = Trees.instance(task).getSourcePositions();
-            for (CompilationUnitTree unit : task.parse()) new ServiceScanner(unit,positions).scan(unit,null);
-        }
-        for (var diagnostic : diagnostics.getDiagnostics()) {
-            if (diagnostic.getKind() == Diagnostic.Kind.ERROR) {
-                System.err.println(diagnostic.getSource().getName()+":"+diagnostic.getLineNumber()
-                    +": "+diagnostic.getCode());
-                System.exit(2);
+            Iterable<? extends CompilationUnitTree> units = task.parse();
+            // Files with syntax errors are reported once and not scanned: a recovered tree could
+            // produce links that do not exist.
+            Map<URI, String> broken = new LinkedHashMap<>();
+            for (var diagnostic : diagnostics.getDiagnostics()) {
+                if (diagnostic.getKind() == Diagnostic.Kind.ERROR && diagnostic.getSource() != null) {
+                    broken.putIfAbsent(diagnostic.getSource().toUri(),
+                        diagnostic.getLineNumber() + "\t" + diagnostic.getCode());
+                }
+            }
+            for (CompilationUnitTree unit : units) {
+                URI uri = unit.getSourceFile().toUri();
+                if (broken.containsKey(uri)) {
+                    String[] parts = broken.get(uri).split("\t", 2);
+                    System.out.println("unparsed\t" + Math.max(0, Long.parseLong(parts[0])) + "\t"
+                        + encoded(Path.of(uri).toString()) + "\t" + encoded(parts[1]));
+                    continue;
+                }
+                new ServiceScanner(unit,positions).scan(unit,null);
             }
         }
     }

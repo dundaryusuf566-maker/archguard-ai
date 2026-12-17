@@ -322,7 +322,7 @@ def scan_python(root, event_id="", fields=(), sdks=None):
     lookup = Sdks(sdks if sdks is not None else __import__("events_config").for_language("python"))
     if not root.is_dir() or root.is_symlink():
         raise ValueError("Python kaynak kökü normal bir dizin olmalı")
-    graph = {key: [] for key in ("publications", "subscriptions", "references", "hits", "unresolved")}
+    graph = {key: [] for key in ("publications", "subscriptions", "references", "hits", "unresolved", "unparsed")}
 
     def fail(error):
         raise error
@@ -342,6 +342,8 @@ def scan_python(root, event_id="", fields=(), sdks=None):
                 tree = ast.parse(file.read_text(encoding="utf-8-sig"), filename=str(file))
                 Scanner(graph, file, relative.parts[0], event_id, fields, module_constants(tree), lookup).visit(tree)
             except (SyntaxError, UnicodeError, RecursionError) as exc:
-                line = getattr(exc, "lineno", None) or "?"
-                raise ValueError(f"{file}:{line}: Python AST analizi tamamlanamadı") from exc
+                # The file is skipped and reported; coverage and the exit status account for it.
+                graph["unparsed"].append(dict(service=relative.parts[0], file=str(file),
+                                              line=getattr(exc, "lineno", None) or 0,
+                                              reason=type(exc).__name__))
     return graph

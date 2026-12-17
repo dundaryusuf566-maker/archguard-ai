@@ -120,8 +120,8 @@ class Consumer(IChannel ch) {
 
     def test_invalid_inputs(self):
         self.put("billing/Bad.cs", "class X { !")
-        with self.assertRaisesRegex(ValueError, "Bad.cs:1"):
-            scan_csharp(self.root)
+        unparsed, = scan_csharp(self.root)["unparsed"]  # skipped and reported, the rest is scanned
+        self.assertEqual((Path(unparsed["file"]).name, unparsed["line"], unparsed["service"]), ("Bad.cs", 1, "billing"))
         self.put("billing/Bad.cs", "class X {}")
         self.put("billing/Bad.csproj", "<Project>")
         with self.assertRaisesRegex(ValueError, "Bad.csproj"):

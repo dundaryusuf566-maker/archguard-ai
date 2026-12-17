@@ -103,8 +103,9 @@ from .pilot.payments import local
         ignored.mkdir()
         (ignored / "broken.py").write_text("!invalid")
         self.scan("pass")
-        with self.assertRaisesRegex(ValueError, "handler.py:1"):
-            self.scan("invalid ! syntax")
+        unparsed, = self.scan("invalid ! syntax")["unparsed"]  # skipped and reported
+        self.assertEqual((Path(unparsed["file"]).name, unparsed["line"], unparsed["reason"]),
+                         ("handler.py", 1, "SyntaxError"))
         with self.assertRaises(ValueError):
             scan_python(self.root / "missing")
 

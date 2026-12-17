@@ -451,7 +451,8 @@ def scan_csharp(root, event_id="", fields=()):
     root = Path(root)
     if not root.is_dir() or root.is_symlink():
         raise ValueError("C# kaynak kökü normal bir dizin olmalı")
-    graph = {k: [] for k in ("publications", "subscriptions", "references", "hits", "endpoints", "unresolved")}
+    graph = {k: [] for k in ("publications", "subscriptions", "references", "hits", "endpoints", "unresolved",
+                             "unparsed")}
     mapping = root / "archguard-topics.json"
     topics = {}
     if mapping.is_file() and not mapping.is_symlink():
@@ -490,7 +491,9 @@ def scan_csharp(root, event_id="", fields=()):
                 error = tree.root_node
                 while any(c.has_error for c in error.children):
                     error = next(c for c in error.children if c.has_error)
-                raise ValueError(f"{file}:{error.start_point.row+1}: Geçersiz C# sözdizimi")
+                graph["unparsed"].append(dict(service=file.relative_to(root).parts[0], file=str(file),
+                                              line=error.start_point.row + 1, reason="csharp-syntax"))
+                continue
             declared.update(declared_types(tree.root_node))
             units.append((file, tree))
         except RecursionError as exc:

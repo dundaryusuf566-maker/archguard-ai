@@ -33,33 +33,43 @@ def tree_digest(folder):
 
 class CurrencyChainTest(unittest.TestCase):
     def test_currency_removal_reaches_the_impact_chain_with_owners_and_evidence(self):
+        # A private repository: the test must not depend on the project folder being a Git clone.
         with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp, "repo")
+            for name in ("published.json", "proposed.json", "architecture.json", "services.json"):
+                (repo / "examples").mkdir(parents=True, exist_ok=True)
+                shutil.copy(ROOT / "examples" / name, repo / "examples" / name)
+            for folder in ("consumers", "producers"):
+                shutil.copytree(ROOT / "examples" / folder, repo / "examples" / folder)
+            git(repo, "init", "-b", "main")
+            git(repo, "add", "-A")
+            git(repo, "commit", "-m", "fixture")
             output = Path(tmp, "report.json")
-            result = subprocess.run([sys.executable, "archguard.py", "examples/published.json",
+            result = subprocess.run([sys.executable, str(ROOT / "archguard.py"), "examples/published.json",
                                      "examples/proposed.json", "--consumers", "examples/consumers",
                                      "--producers", "examples/producers", "--architecture", "examples/architecture.json",
                                      "--catalog", "examples/services.json", "--json-out", str(output)],
-                                    cwd=ROOT, capture_output=True, text=True, check=False)
+                                    cwd=repo, capture_output=True, text=True, check=False)
             if not output.exists() and "Go analizi" in result.stderr:
                 self.skipTest("Go araç zinciri gerekli: " + result.stderr.strip()[:120])
             report = json.loads(output.read_text(encoding="utf-8"))
-        packet = review.build(report, repo=ROOT, catalog=CATALOG)
-        finding = next(f for f in packet["findings"] if f["type"] == "contract")
-        self.assertEqual(finding["status"], "new")
-        chain = {c["service"]: (c["degree"], c["path"], c["team"]) for c in finding["impact"]}
-        self.assertEqual(chain["billing"], (1, ["payments", "billing"], "Faturalama"))
-        self.assertEqual(chain["notifications"],
-                         (4, ["payments", "billing", "invoice", "ledger", "notifications"], "İletişim"))
-        consumer = next(e for e in finding["evidence"] if e["role"] == "tüketici")
-        self.assertEqual((consumer["file"], consumer["state"]), ("examples/consumers/billing/invoice-handler.ts", "ok"))
-        self.assertIn("currency", consumer["excerpt"])
-        self.assertEqual(len(consumer["commit"]), 40)
-        self.assertEqual(finding["ruleVersion"]["digest"], report["decision"]["sha256"])
-        summary = packet["summary"]
-        self.assertEqual(summary["affectedServices"], sorted(chain))
-        self.assertEqual(summary["highestRisk"], "P1")
-        self.assertEqual(summary["order"][0], finding["id"])
-        self.assertIn(finding["id"], review.markdown(packet))
+            packet = review.build(report, repo=repo, catalog=CATALOG)
+            finding = next(f for f in packet["findings"] if f["type"] == "contract")
+            self.assertEqual(finding["status"], "new")
+            chain = {c["service"]: (c["degree"], c["path"], c["team"]) for c in finding["impact"]}
+            self.assertEqual(chain["billing"], (1, ["payments", "billing"], "Faturalama"))
+            self.assertEqual(chain["notifications"],
+                             (4, ["payments", "billing", "invoice", "ledger", "notifications"], "İletişim"))
+            consumer = next(e for e in finding["evidence"] if e["role"] == "tüketici")
+            self.assertEqual((consumer["file"], consumer["state"]), ("examples/consumers/billing/invoice-handler.ts", "ok"))
+            self.assertIn("currency", consumer["excerpt"])
+            self.assertEqual(len(consumer["commit"]), 40)
+            self.assertEqual(finding["ruleVersion"]["digest"], report["decision"]["sha256"])
+            summary = packet["summary"]
+            self.assertEqual(summary["affectedServices"], sorted(chain))
+            self.assertEqual(summary["highestRisk"], "P1")
+            self.assertEqual(summary["order"][0], finding["id"])
+            self.assertIn(finding["id"], review.markdown(packet))
 
 
 class PullRequestReviewTest(unittest.TestCase):

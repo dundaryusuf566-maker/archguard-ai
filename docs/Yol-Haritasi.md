@@ -2,7 +2,7 @@
 
 17 Aralık 2026 · 11.7 sonrası yerel pilot · [PDF sürümü](../output/pdf/ArchGuard-AI-Yol-Haritasi.pdf)
 
-11.5, 11.6 ve 11.7 (ikinci kişi testi hariç) ile 12.0.1–12.0.2 tamamlandı; sıradaki adım 12.0.3. Bilinen sınırlar: [Bilinen-Sinirlar.md](Bilinen-Sinirlar.md). Daha sonraki numaralar önerilen sırayı gösterir. 12 ana aşama ve 60 alt görev tanımlanmıştır. Hesaplar için canlı kontrol yapılmadı. Ödeme yöntemi eklenmeyecek, yeni site açılmayacak ve dış gönderim kapalı kalacak.
+11.5, 11.6 ve 11.7 (ikinci kişi testi hariç) ile 12.0.1–12.0.3 tamamlandı; sıradaki adım 12.0.4. Bilinen sınırlar: [Bilinen-Sinirlar.md](Bilinen-Sinirlar.md). Daha sonraki numaralar önerilen sırayı gösterir. 12 ana aşama ve 60 alt görev tanımlanmıştır. Hesaplar için canlı kontrol yapılmadı. Ödeme yöntemi eklenmeyecek, yeni site açılmayacak ve dış gönderim kapalı kalacak.
 
 11.4 referansında 134 Python ve 22 Node.js testi geçti. Yerel otomasyon sayacı ile Forge rezervasyon sınırı gerçek Atlassian faturasını, Rovo kredisini veya Pipeline dakikalarını ölçmez. Sonraki işlem %75 sınırına ulaşacaksa veya bütçe doğrulanamıyorsa canlı işe başlanmamalı.
 
@@ -136,7 +136,7 @@ Güncel proje ikinci bilgisayarda yeniden kurulabilmeli. Öncelik, yalnızca ilk
   Git tarafından izlenen, hazırlama alanındaki ve izlenmeyen dosyaları tek tek incele. Eksik analiz modüllerini, testleri ve belgeleri dahil et. Yerel verileri, anahtarları ve müşteri raporlarını hariç tut.
 - [x] **12.0.2 · Bağımlılık listesini sabitle** · 17 Aralık · `python tools/project.py doctor`; Windows'ta 207 + 22 test, atlanan yok  
   Kök, forge ve jira-graph kilit dosyalarını doğrula. Python gereksinimlerini, JDK ve SDK sürümlerini kayıt altına al. Yerel derleyici bulunamadığında kurulumun vereceği yönlendirmeyi kontrol et.
-- [ ] **12.0.3 · Temiz kurulum dene**  
+- [x] **12.0.3 · Temiz kurulum dene** · 18 Aralık · `python tools/release.py clean-check`, `check --strict`, K3 kapandı  
   Ayrı bir klasörde yalnızca seçilmiş kaynaklarla kurulum yap. Demo, tam test ve hazırlık raporunu üret. Eksik araçtan dolayı atlanan testi başarısız kabul et. Makineye özgü sabit yolları kaldır. Ayrıştırılamayan dosyayı analizi durdurmadan ayrı kapsam durumu olarak raporla.
 - [ ] **12.0.4 · Sürüm paketini oluştur**  
   Sürüm numarasını paketler ve değişiklik kaydıyla eşleştir. İncelenen kaynakların izin listesiyle ZIP ve SHA-256 özeti üret. Arşivi açıp kritik modülleri ve kılavuz bağlantılarını tekrar doğrula.

@@ -136,6 +136,8 @@ def _inspect(scans, policy):
             for edge in edges:
                 sites[consumer, provider, "event", edge["publisher"]["topic"]].append(edge)
     databases, unresolved = resolve(scans, policy, sites)
+    unparsed = [{k: site[k] for k in ("service", "file", "line", "repository", "reason") if k in site}
+                for scan in scans for site in scan.get("unparsed", [])]
     for scan in scans:
         for site in scan.get("unresolved", []):
             location = {k: site[k] for k in ("service", "file", "line", "repository") if k in site}
@@ -177,16 +179,18 @@ def _inspect(scans, policy):
     unpublished = sorted({s["topic"] for s in listeners} - topics)
     score = round(100 * (len(sites) - bad) / len(sites), 2) if sites else None
     return {"dependencies": len(sites), "noncompliant": bad, "score": score,
-            "compliance": compliance(score, bad, unresolved, unpublished),
-            "coverage": coverage(sites, unresolved, unpublished),
+            "compliance": compliance(score, bad, unresolved + unparsed, unpublished),
+            "coverage": coverage(sites, unresolved, unpublished, unparsed),
+            "unparsed": unparsed,
             "unresolvedTopics": unpublished,
             "edges": edges, "databases": databases, "unresolvedReferences": unresolved,
             "endpoints": [site for scan in scans for site in scan.get("endpoints", [])],
             "violations": violations}
 
 
-def coverage(sites, unresolved, unpublished):
-    """Share of link candidates that resolved to a known provider. The denominator is explicit."""
+def coverage(sites, unresolved, unpublished, unparsed=()):
+    """Share of link candidates that resolved to a known provider. The denominator is explicit.
+    Files that could not be parsed contribute no candidates, so they are counted separately."""
     resolved = sum(len(evidence) for evidence in sites.values())
     total = resolved + len(unresolved)
     return {"resolved": resolved, "unresolved": len(unresolved), "candidates": total,
@@ -194,7 +198,8 @@ def coverage(sites, unresolved, unpublished):
             "denominator": "kanıtı bulunan bağlantı adayları (çözümlenen + çözümlenemeyen)",
             "unresolvedByKind": dict(sorted(Counter(item["kind"] for item in unresolved).items())),
             "servicesWithGaps": sorted({item["service"] for item in unresolved if item.get("service")}),
-            "unpublishedTopics": len(unpublished)}
+            "unpublishedTopics": len(unpublished), "unparsedFiles": len(unparsed),
+            "servicesWithUnparsedFiles": sorted({item["service"] for item in unparsed if item.get("service")})}
 
 
 def compliance(score, bad, unresolved, unpublished):
@@ -244,6 +249,8 @@ def lines(result):
             reasons = [f"{cov['unresolved']} çözümlenemeyen bağlantı"] if cov["unresolved"] else []
             if cov["unpublishedTopics"]:
                 reasons.append(f"{cov['unpublishedTopics']} yayıncısı bulunamayan konu")
+            if cov.get("unparsedFiles"):
+                reasons.append(f"{cov['unparsedFiles']} ayrıştırılamayan dosya")
             state = "tam uyum doğrulanamadı (" + ", ".join(reasons) + ")"
         return f" · kapsam {ratio} ({cov['resolved']}/{cov['candidates']}) · {state}"
     if "before" in result:

@@ -80,8 +80,8 @@ outside = { path = "../../other" }
         self.assertEqual([(r["provider"], r["line"]) for r in scan["references"]],
                          [("archive", 2), ("", 4)])
         self.put("audit/lib.rs", "fn bad(")
-        with self.assertRaises(ValueError):
-            scan_rust(self.root)
+        unparsed, = scan_rust(self.root)["unparsed"]  # skipped and reported
+        self.assertEqual((unparsed["service"], unparsed["line"]), ("audit", 1))
 
     @unittest.skipUnless(compiler(), "JDK required for six languages")
     def test_six_languages(self):

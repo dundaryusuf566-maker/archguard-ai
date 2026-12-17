@@ -82,5 +82,24 @@ class InventoryTest(unittest.TestCase):
         self.assertIn("SORUN untracked · stray.py", out.getvalue())
 
 
+class CleanCheckHelpersTest(InventoryTest):
+    def test_unpack_takes_only_committed_files(self):
+        self.write("uncommitted.py", "x = 1\n")
+        self.write("lab-local/secret.html", "yerel")
+        with tempfile.TemporaryDirectory() as tmp:
+            release.unpack(Path(tmp))
+            names = sorted(p.relative_to(tmp).as_posix() for p in Path(tmp).rglob("*") if p.is_file())
+        self.assertEqual(names, [".gitignore", "README.md", "app.py", "data.json", "guide.md"])
+
+    def test_reports_must_not_carry_the_build_folder(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / "lab-local").mkdir()
+            (folder / "lab-local" / "ok.json").write_text('{"file": "billing/app.py"}', encoding="utf-8")
+            (folder / "lab-local" / "bad.html").write_text(f"<p>{folder.resolve().as_posix()}/billing</p>",
+                                                           encoding="utf-8")
+            self.assertEqual(release.leaks(folder), ["lab-local/bad.html"])
+
+
 if __name__ == "__main__":
     unittest.main()

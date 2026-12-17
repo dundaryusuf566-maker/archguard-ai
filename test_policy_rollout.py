@@ -2,6 +2,8 @@
 import copy
 import hashlib
 import io
+import shutil
+import subprocess
 import json
 import tempfile
 import unittest
@@ -107,19 +109,23 @@ class PreviewTest(unittest.TestCase):
                                                  owner="Faturalama")]
             path = Path(tmp, "candidate.json")
             path.write_text(json.dumps(candidate, ensure_ascii=False), encoding="utf-8")
+            if shutil.which("git") is None:
+                self.skipTest("Git gerekli")
+            # A private repository: the test must not depend on the project folder being a Git clone.
+            repo = Path(tmp, "repo")
+            shutil.copytree(ROOT / "examples/trilingual", repo / "examples/trilingual")
+            for args in (["init", "-b", "main"], ["add", "-A"], ["commit", "-m", "fixture"]):
+                subprocess.run(["git", "-c", "user.name=T", "-c", "user.email=t@example.invalid",
+                                "-c", "commit.gpgsign=false", *args], cwd=repo, capture_output=True, check=True)
             out = Path(tmp, "preview.json")
-            stdout = io.StringIO()
-            with redirect_stdout(stdout), redirect_stderr(io.StringIO()):
-                try:
-                    code = policy.main(["preview", "--candidate", str(path), "--current",
-                                        str(ROOT / "examples/architecture.json"), "--repo", str(ROOT),
-                                        "--revision", "HEAD", "--python-root", "examples/trilingual/python",
-                                        "--consumers", "examples/trilingual/ts", "--catalog",
-                                        str(ROOT / "examples/services.json"), "--json-out", str(out)])
-                except SystemExit as error:  # git unavailable
-                    self.skipTest(str(error))
-            if code != 0:
-                self.skipTest("Git sürümü okunamadı")
+            stdout, stderr = io.StringIO(), io.StringIO()
+            with redirect_stdout(stdout), redirect_stderr(stderr):
+                code = policy.main(["preview", "--candidate", str(path), "--current",
+                                    str(ROOT / "examples/architecture.json"), "--repo", str(repo),
+                                    "--revision", "HEAD", "--python-root", "examples/trilingual/python",
+                                    "--consumers", "examples/trilingual/ts", "--catalog",
+                                    str(ROOT / "examples/services.json"), "--json-out", str(out)])
+            self.assertEqual(code, 0, stderr.getvalue())
             result = json.loads(out.read_text(encoding="utf-8"))
             self.assertEqual(len(result["revision"]), 40)
             self.assertEqual([v["ruleId"] for v in result["introduced"]], ["AG-FORBID-invoice-reporting"])

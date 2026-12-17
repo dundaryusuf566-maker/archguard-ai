@@ -13,6 +13,7 @@ const subscriptions = [];
 const publications = [];
 const references = [];
 const unresolved = [];
+const unparsed = [];
 // Event SDKs from events_config.py; the pilot SDK when run on its own.
 const sdks = process.env.ARCHGUARD_EVENT_SDKS ? JSON.parse(process.env.ARCHGUARD_EVENT_SDKS) : [
   { id: "archguard-typescript", module: "@archguard/events", publish: ["publish"], subscribe: ["subscribe"],
@@ -141,7 +142,14 @@ for (const file of files) {
   if (source.isDeclarationFile) continue;
   const diagnostics = program.getSyntacticDiagnostics(source);
   if (diagnostics.length) {
-    throw new Error(file + ": " + ts.flattenDiagnosticMessageText(diagnostics[0].messageText, "\n"));
+    // Skip and report: a partial syntax tree could produce links that do not exist.
+    const first = diagnostics[0];
+    unparsed.push({
+      service: path.relative(root, file).split(path.sep)[0], file: path.normalize(file),
+      line: first.start === undefined ? 0 : source.getLineAndCharacterOfPosition(first.start).line + 1,
+      reason: ts.flattenDiagnosticMessageText(first.messageText, "\n"),
+    });
+    continue;
   }
   walk(source, call => {
     if (!ts.isCallExpression(call) && !ts.isNewExpression(call) &&
@@ -190,4 +198,4 @@ for (const file of files) {
     });
   });
 }
-process.stdout.write(JSON.stringify(graphMode ? { hits, subscriptions, publications, references, unresolved } : hits));
+process.stdout.write(JSON.stringify(graphMode ? { hits, subscriptions, publications, references, unresolved, unparsed } : hits));

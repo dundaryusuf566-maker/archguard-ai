@@ -54,7 +54,7 @@ Yerel örnekleri çalıştırmak için bulut hesabı gerekmez. Aşağıdaki adre
 
 ## İlk çalıştırma
 
-Git, Python 3.10+, Node.js 20+ ile npm ve Go 1.22+ kurulu olmalı. Java örnekleri için JDK 17+ gerekir. `python tools/project.py doctor` makinedeki sürümleri, eksik ayrıştırıcıları ve sürüm sabitlemeyi denetler, eksik olan için kurulum komutu önerir. Tam doğrulama 17 Aralık 2026'da Windows'ta (Python 3.13, JDK 21) ve Linux'ta (Python 3.13, Go 1.24, Node 22) yapıldı. Forge manifestlerinin çalışma ortamı Node.js 22'dir. Pilot betiği Go'yu önce `.ci-bin/go/bin` altında, sonra sistem yolunda arar. Temel demo Python standart kütüphanesiyle çalışır. Ek dil analizleri, kasa ve kaynak ölçümü ayrı kurulum ister.
+Git, Python 3.10+, Node.js 20+ ile npm ve Go 1.22+ kurulu olmalı. Java örnekleri için JDK 17+ gerekir. `python tools/project.py doctor` makinedeki sürümleri, eksik ayrıştırıcıları ve sürüm sabitlemeyi denetler, eksik olan için kurulum komutu önerir. Tam doğrulama 17–18 Aralık 2026'da Windows'ta (Python 3.13.14, Node 24.20, Go 1.27.5, JDK 21.0.13) ve Linux'ta (Python 3.13.18, Node 22.23, Go 1.24.7, JDK 21.0.13) yapıldı. Forge manifestlerinin çalışma ortamı Node.js 22'dir. Pilot betiği Go'yu önce `.ci-bin/go/bin` altında, sonra sistem yolunda arar. Temel demo Python standart kütüphanesiyle çalışır. Ek dil analizleri, kasa ve kaynak ölçümü ayrı kurulum ister.
 
 ```powershell
 python tools/project.py setup

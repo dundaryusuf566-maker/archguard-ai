@@ -105,8 +105,10 @@ class App {
         generated.parent.mkdir()
         generated.write_text("broken !")
         self.scan("class App {}")
-        with self.assertRaisesRegex(ValueError, "App.java:1"):
-            self.scan("class App { ! }")
+        broken = self.scan("class App { ! }")
+        unparsed, = broken["unparsed"]  # skipped and reported, never scanned from a recovered tree
+        self.assertEqual((Path(unparsed["file"]).name, unparsed["line"]), ("App.java", 1))
+        self.assertEqual(broken["publications"] + broken["references"], [])
         with self.assertRaises(ValueError):
             scan_java(self.root / "missing")
 

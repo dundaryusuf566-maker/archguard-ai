@@ -19,17 +19,17 @@ PIN = re.compile(r"^[A-Za-z0-9_.-]+==[0-9][^\s;]*(\s*;\s*.+)?$")
 
 # minimum, tested versions and install hint; "required" tools block the check
 TOOLS = {
-    "python": dict(minimum=(3, 10), required=True, tested="3.10.12 (Linux), 3.12 (Windows, 11.4), 3.13.18 (Linux), 3.13 (Windows)",
+    "python": dict(minimum=(3, 10), required=True, tested="3.10.12 (Linux), 3.13.18 (Linux), 3.13.14 (Windows)",
                    hint="https://www.python.org/downloads/ veya 'winget install Python.Python.3.13'"),
-    "git": dict(minimum=(2, 30), required=True, tested="2.43",
+    "git": dict(minimum=(2, 30), required=True, tested="2.43 (Linux), 2.56.1 (Windows)",
                 hint="'winget install Git.Git' veya paket yöneticiniz"),
-    "node": dict(minimum=(20, 0), required=True, tested="22.23 (Linux), 26 (Windows); Forge çalışma ortamı nodejs22.x",
+    "node": dict(minimum=(20, 0), required=True, tested="22.23 (Linux), 24.20 (Windows); Forge çalışma ortamı nodejs22.x",
                  hint="'winget install OpenJS.NodeJS.LTS'; Forge uygulamaları için 22 sürümü"),
-    "npm": dict(minimum=(10, 0), required=True, tested="10.9, 11",
+    "npm": dict(minimum=(10, 0), required=True, tested="10.9 (Linux), 11.19 (Windows)",
                 hint="Node.js ile birlikte gelir"),
-    "go": dict(minimum=(1, 22), required=True, tested="1.24.7 (Linux), 1.27.5 (Windows, 11.4)",
+    "go": dict(minimum=(1, 22), required=True, tested="1.24.7 (Linux), 1.27.5 (Windows)",
                hint="'winget install GoLang.Go' veya Go SDK'yı .ci-bin/go altına açın; ardından tools/project.py setup"),
-    "jdk": dict(minimum=(17, 0), required=False, tested="21.0.13",
+    "jdk": dict(minimum=(17, 0), required=False, tested="21.0.13 (Linux ve Windows)",
                 hint="'winget install EclipseAdoptium.Temurin.21.JDK'; kurduktan sonra yeni konsol gerekmez"),
 }
 PARSERS = {

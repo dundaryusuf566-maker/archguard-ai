@@ -1,5 +1,14 @@
 # Değişiklik günlüğü
 
+## Yayımlanmamış · Aşama 12.0.3
+
+- **Bilinen sınır K3 kapandı.** Altı tarayıcı da ayrıştırılamayan bir kaynak dosyasını artık analizi durdurmadan atlar ve dosya, satır ve neden bilgisiyle `unparsed` olarak raporlar. Java'da hatalı derleme birimi kurtarılmış ağaçtan taranmaz, böylece sahte bağlantı oluşmaz. Mimari sonuçta `coverage.unparsedFiles` görünür ve uyum "tam" değil "kısmi" sayılır. Varsayılan çıkış kodu yine başarısızdır, ancak artık eksiksiz bir raporla birlikte. `--allow-unparsed` bu durumu uyarıya indirir.
+- **Hata düzeltmesi.** PR modunda "çözülemedi" kayıtları depoya göreli yola çevrilmiyordu; raporda geçici klasör yolu kalıyordu (11.6'dan beri). Düzeltildi. Çoklu depo taramasında ayrıştırılamayan dosyalar da depo bilgisini taşır.
+- `python tools/project.py check --strict` atlanan her Python testini başarısız sayar. `--allow-skip METİN` belirli bir atlama nedenini bilinçli olarak kabul eder.
+- `python tools/release.py clean-check` yalnızca commit'li kaynakları yeni bir klasöre açar. Orada kurulumu, altı ayrıştırıcının kurulumunu, `doctor --strict`'i, katı testi, Node testlerini, tüm demoları ve doğruluk ölçümünü çalıştırır. Üretilen raporlarda klasörün mutlak yolu geçiyorsa başarısız olur. Sonuç `lab-local/clean-check.json` dosyasına yazılır. `--reuse-parsers` ayrıştırıcıları indirmek yerine kopyalar; bu durumda indirme adımı sınanmamış sayılır ve raporda belirtilir.
+- Araç zinciri kaydına Windows'ta ölçülen sürümler işlendi: Python 3.13.14, Git 2.56.1, Node 24.20.0, npm 11.19.0, Go 1.27.5, JDK 21.0.13. README'deki eski "Node 26" kaydı düzeltildi.
+- 9 yeni test eklendi; 4 eski test yeni davranışa göre güncellendi.
+
 ## Yayımlanmamış · Aşama 12.0.2 · Araç zinciri ve Windows doğrulaması
 
 - `python tools/project.py doctor` gerekli araçların (Python ≥3.10, Git ≥2.30, Node ≥20, npm ≥10, Go ≥1.22) ve isteğe bağlı JDK ≥17'nin sürümünü, yolunu ve doğrulanmış sürümleri gösterir. Ayrıca altı ayrıştırıcı paketini ve Chrome testinin durumunu listeler. Eksik veya eski araç için kurulum komutu önerir. Gerekli araç eksikse başarısız olur. `--strict` isteğe bağlı eksikleri de başarısız sayar; `--json-out` sonucu kaydeder.

@@ -21,7 +21,7 @@ from ownership import load_catalog, review_plan, alert_plan
 ROOT = Path(__file__).resolve().parent
 LANG = {"go": "producers", "typescript": "consumers", "python": "python_root",
         "java": "java_root", "csharp": "csharp_root", "rust": "rust_root"}
-SITES = ("publications", "subscriptions", "hits", "references", "endpoints", "unresolved")
+SITES = ("publications", "subscriptions", "hits", "references", "endpoints", "unresolved", "unparsed")
 
 
 def digest(value):

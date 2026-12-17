@@ -15,13 +15,26 @@ that exists only locally, when a document links to a missing or untracked file,
 or when tracked text contains a machine-specific absolute path.
 
     python tools/release.py inventory [--json-out lab-local/release-inventory.json]
+
+``clean-check`` (12.0.3) unpacks the committed sources (nothing else) into a new
+folder and runs setup, every parser install, ``doctor --strict``, the strict test
+suite (a skipped test fails), Node tests, all demos and the accuracy gate there.
+Reports written in that folder must not contain its absolute path.
+
+    python tools/release.py clean-check [--keep] [--offline] [--reuse-parsers]
 """
 import argparse
 import ast
+import io
 import json
+import os
 import re
+import shutil
 import subprocess
 import sys
+import tarfile
+import tempfile
+import time
 from collections import Counter
 from pathlib import Path
 
@@ -187,16 +200,126 @@ def inventory():
             "files": rows}
 
 
+PARSERS = ("csharp", "rust", "api", "migrate", "security", "perf")
+DEMO = ("demo", "--java", "--csharp", "--rust", "--api", "--workspace", "--twin", "--remediate", "--migrate")
+REPORTS = (".json", ".html", ".md", ".patch", ".txt")
+
+
+def unpack(destination):
+    """Extract the committed tree only: no working-copy files, no ignored folders."""
+    archive = git("archive", "--format=tar", "HEAD")
+    with tarfile.open(fileobj=io.BytesIO(archive)) as bundle:
+        for member in bundle.getmembers():
+            target = (destination / member.name).resolve()
+            if not str(target).startswith(str(destination.resolve())) or member.issym() or member.islnk():
+                raise ValueError(f"Arşivde güvensiz yol: {member.name}")
+        bundle.extractall(destination)
+
+
+def leaks(folder):
+    """Reports must not carry the absolute path of the folder they were produced in."""
+    needles = {str(folder.resolve()), folder.resolve().as_posix()}
+    found = []
+    for path in sorted((folder / "lab-local").rglob("*")):
+        if path.is_file() and path.suffix in REPORTS:
+            text = path.read_text(encoding="utf-8", errors="replace")
+            if any(needle in text for needle in needles):
+                found.append(path.relative_to(folder).as_posix())
+    return found
+
+
+def clean_check(keep=False, offline=False, reuse_parsers=False, allow_skip=(), folder=None):
+    started = time.time()
+    head = git("rev-parse", "HEAD").decode().strip()
+    destination = Path(folder) if folder else Path(tempfile.mkdtemp(prefix="archguard-clean-"))
+    destination.mkdir(parents=True, exist_ok=True)
+    steps, ok = [], True
+    python = sys.executable
+
+    def step(name, command, env=None):
+        nonlocal ok
+        began = time.time()
+        print(f"\n=== {name}", flush=True)
+        result = subprocess.run(command, cwd=destination, env=dict(os.environ, **(env or {})),
+                                capture_output=True, text=True, encoding="utf-8", errors="replace")
+        tail = (result.stdout + result.stderr).strip().splitlines()[-8:]
+        for line in tail:
+            print("   " + line)
+        passed = result.returncode == 0
+        ok = ok and passed
+        steps.append(dict(step=name, passed=passed, exit=result.returncode,
+                          seconds=round(time.time() - began, 1), tail=tail))
+        return passed
+
+    try:
+        unpack(destination)
+        steps.append(dict(step="kaynakları aç", passed=True, exit=0, seconds=0.0,
+                          tail=[f"commit {head[:12]} · {sum(1 for _ in destination.rglob('*'))} öğe"]))
+        if step("kurulum", [python, "tools/project.py", "setup"] + (["--offline"] if offline else [])):
+            for name in PARSERS:
+                local = ROOT / ".ci-bin" / name
+                if reuse_parsers and local.is_dir():
+                    shutil.copytree(local, destination / ".ci-bin" / name, dirs_exist_ok=True)
+                    steps.append(dict(step=f"ayrıştırıcı {name} (çalışma kopyasından)", passed=True, exit=0,
+                                      seconds=0.0, tail=[]))
+                else:
+                    step(f"ayrıştırıcı {name}", [python, "tools/project.py", name])
+            step("doctor --strict", [python, "tools/project.py", "doctor", "--strict",
+                                     "--json-out", "lab-local/doctor.json"])
+            step("katı test", [python, "tools/project.py", "check", "--strict",
+                               *[arg for text in allow_skip for arg in ("--allow-skip", text)]])
+            step("tüm demolar", [python, "tools/project.py", *DEMO])
+            step("doğruluk", [python, "tools/project.py", "accuracy"])
+            leaked = leaks(destination)
+            steps.append(dict(step="rapor yol sızıntısı", passed=not leaked, exit=int(bool(leaked)), seconds=0.0,
+                              tail=leaked[:20]))
+            ok = ok and not leaked
+    finally:
+        if not keep:
+            shutil.rmtree(destination, ignore_errors=True)
+    return {"version": 1, "head": head, "ok": ok, "folder": str(destination) if keep else None,
+            "seconds": round(time.time() - started, 1), "offline": offline, "reuseParsers": reuse_parsers,
+            "allowedSkips": list(allow_skip), "steps": steps}
+
+
 LABELS = {"source": "sürüme girecek kaynak", "rebuildable": "yeniden üretilebilir", "local": "yerel veri",
           "review": "incelenecek"}
 
 
 def main(argv=None):
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
     inv = commands.add_parser("inventory", help="Kaynakları sınıflandır ve sürüme hazır olup olmadığını denetle")
     inv.add_argument("--json-out", type=Path)
+    clean = commands.add_parser("clean-check", help="Commit'li kaynaklarla ayrı klasörde tam kurulum ve doğrulama")
+    clean.add_argument("--keep", action="store_true", help="Geçici klasörü silme")
+    clean.add_argument("--offline", action="store_true", help="npm önbelleğini kullan (setup --offline)")
+    clean.add_argument("--reuse-parsers", action="store_true",
+                       help="Ayrıştırıcıları indirmek yerine bu kopyanın .ci-bin klasöründen al (tam temiz değildir)")
+    clean.add_argument("--allow-skip", action="append", default=[], metavar="TEXT")
+    clean.add_argument("--dir", type=Path, help="Geçici klasör yerine bu boş klasörü kullan")
+    clean.add_argument("--json-out", type=Path, default=ROOT / "lab-local" / "clean-check.json")
     args = parser.parse_args(argv)
+    if args.command == "clean-check":
+        before = inventory()
+        if before["problems"]:
+            print("Envanter temiz değil; önce python tools/release.py inventory sorunlarını giderin.")
+            return 1
+        if args.dir and args.dir.exists() and any(args.dir.iterdir()):
+            print("--dir boş bir klasör olmalı")
+            return 2
+        result = clean_check(args.keep, args.offline, args.reuse_parsers, args.allow_skip, args.dir)
+        print("\nTemiz kurulum · commit " + result["head"][:12] + f" · {result['seconds']} sn")
+        for item in result["steps"]:
+            print(f"  {'✓' if item['passed'] else '✗'} {item['step']} ({item['seconds']} sn)")
+        if result["reuseParsers"]:
+            print("  Not: ayrıştırıcılar çalışma kopyasından alındı; indirme adımı sınanmadı.")
+        print("Sonuç · " + ("temiz kurulum başarılı" if result["ok"] else "temiz kurulum başarısız"))
+        args.json_out.parent.mkdir(parents=True, exist_ok=True)
+        args.json_out.write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        return 0 if result["ok"] else 1
     result = inventory()
     print(f"Kaynak envanteri · commit {result['head'][:12]}")
     for category, count in result["counts"].items():

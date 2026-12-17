@@ -100,6 +100,9 @@ def compare(base, proposed, consumers, producers, path, findings, decision=None,
     return 1 if lost else 0
 
 
+UNPARSED = []  # every file a scanner skipped in this run; the same dicts are made relative for PR scans
+
+
 def scan_services(consumers, producers, event_id="", fields=(), *, python_root=None, java_root=None, csharp_root=None, rust_root=None):
     scans = []
     if producers:
@@ -135,6 +138,8 @@ def scan_services(consumers, producers, event_id="", fields=(), *, python_root=N
         scans.append(scan_csharp(csharp_root, event_id, fields))
     if rust_root is not None:
         scans.append(scan_rust(rust_root, event_id, fields))
+    for scan in scans:
+        UNPARSED.extend(scan.get("unparsed", []))
     return scans
 
 
@@ -227,7 +232,7 @@ def revision_scan(repo, revision, consumers, producers, event_id="", fields=(), 
         scans = scan_services(roots[0], roots[1], event_id, fields, python_root=roots[2],
                               java_root=roots[3], csharp_root=roots[4], rust_root=roots[5])
         for scan in scans:
-            for key in ("publications", "subscriptions", "hits", "references", "endpoints"):
+            for key in ("publications", "subscriptions", "hits", "references", "endpoints", "unresolved", "unparsed"):
                 for site in scan.get(key, []):
                     site["file"] = Path(site["file"]).relative_to(root).as_posix()
         return scans
@@ -376,6 +381,8 @@ def main():
     parser.add_argument("--python-root", type=Path, help="Python servislerinin kök dizini")
     parser.add_argument("--producers", "--go-root", type=Path, help="Go üretici ve tüketici servislerinin kök dizini")
     parser.add_argument("--catalog", type=Path, help="Servis sahipliği ve kritiklik kataloğu")
+    parser.add_argument("--allow-unparsed", action="store_true",
+                        help="Ayrıştırılamayan kaynak dosyalarını yalnızca uyarı say (varsayılan: başarısız)")
     parser.add_argument("--require-coverage", action="store_true",
                         help="Kritik serviste çözümlenemeyen bağlantı varsa başarısız say")
     parser.add_argument("--architecture", type=Path, help="Olay bağımlılıkları için katman politikası")
@@ -395,6 +402,7 @@ def main():
             parser.error("--api-base için --api-root gerekli")
         if bool(args.base) != bool(args.proposed) or (not args.base and not args.api_root):
             parser.error("İki olay şeması veya --api-root gerekli")
+    UNPARSED.clear()
     try:
         if args.events_config:
             events_config.configure(events_config.load(args.events_config))
@@ -425,6 +433,16 @@ def main():
                              decision, **extra_roots(args))
         if args.architecture:
             status = max(status, check_architecture(args, report))
+        unparsed = sorted({(item["file"], item.get("line") or 0): item for item in UNPARSED}.values(),
+                          key=lambda item: (item["file"], item.get("line") or 0))
+        if unparsed:
+            report["unparsed"] = unparsed
+            for item in unparsed:
+                print(f"Ayrıştırılamayan dosya · {item['file']}:{item.get('line') or '?'} · {item.get('reason', '')}")
+            if not args.allow_unparsed:
+                print(f"{len(unparsed)} dosya ayrıştırılamadığı için analiz eksik; sonuç başarısız sayıldı "
+                      "(yalnızca uyarı için --allow-unparsed)")
+                status = max(status, 1)
         if catalog is not None:
             report["review"] = review_plan(report["findings"], catalog)
             report["alerts"] = alert_plan(report, catalog)

@@ -264,7 +264,7 @@ def scan_rust(root, event_id="", fields=()):
     if not root.is_dir() or root.is_symlink():
         raise ValueError("Rust kaynak dizini geçersiz")
     rust, toml = parser()
-    graph = {key: [] for key in ("publications", "subscriptions", "hits", "references", "endpoints", "unresolved")}
+    graph = {key: [] for key in ("publications", "subscriptions", "hits", "references", "endpoints", "unresolved", "unparsed")}
     manifests = {}
     for folder, dirs, files in os.walk(root):
         dirs[:] = sorted(d for d in dirs if d != "target" and not d.startswith(".")
@@ -280,7 +280,12 @@ def scan_rust(root, event_id="", fields=()):
             elif path.suffix == ".rs":
                 tree = rust.parse(path.read_bytes())
                 if tree.root_node.has_error:
-                    raise ValueError(f"{path}: Rust sözdizimi hatası")
+                    error = tree.root_node
+                    while any(child.has_error for child in error.children):
+                        error = next(child for child in error.children if child.has_error)
+                    graph["unparsed"].append(dict(service=service, file=str(path), line=error.start_point.row + 1,
+                                                  reason="rust-syntax"))
+                    continue
                 Source(graph, service, path, event_id, fields).walk(tree.root_node)
     cargo(graph, manifests)
     return graph
