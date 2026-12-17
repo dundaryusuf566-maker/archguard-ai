@@ -175,7 +175,20 @@ def demo(java=False, csharp=False, rust=False, api=False, workspace=False, twin=
         "--catalog", "examples/services.json", "--demo", "--out", folder / "Pilot.html")
 
 
+GUIDE = """Bir komut seçin. Sık kullanılan sıra:
+
+  python tools/project.py setup      Go aracını derler, npm paketlerini kilit dosyalarından kurar
+  python tools/project.py check      Tam test paketi (atlanan testleri ayrıca inceleyin)
+  python tools/project.py demo       Örnek raporlar: lab-local/Pilot.html ve lab-local/Review.html
+  python tools/project.py accuracy   Altı dilde doğruluk ölçümü
+
+Ek ayrıştırıcılar: csharp, rust, api, migrate, security, perf. Ayrıntı: python tools/project.py -h"""
+
+
 def main():
+    if len(sys.argv) == 1:
+        print(GUIDE)
+        raise SystemExit(2)
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
     install = commands.add_parser("setup")
