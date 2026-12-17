@@ -333,7 +333,10 @@ for(const [edges,expected] of cases){
  click("#save");check(exported==="archguard-review.json","export");
  select(3);click('[data-page="5"]');
  const preview=current.data.remediation.candidates[0];
- check($(".patch-code").textContent===preview.patch&&$("#patches").textContent.includes("100"),"patch preview");
+ // A CRLF checkout (Git autocrlf on Windows) yields a CRLF patch: the preview shows its lines once,
+ // the downloaded file below keeps the exact bytes.
+ check($(".patch-code").textContent===preview.patch.replace(/\\r/g,"")&&$("#patches").textContent.includes("100"),
+       "patch preview");
  click("[data-patch]");check(exported===preview.filename,"patch download");
  check($("#patches").textContent.includes(preview.approval)&&$("#save").disabled,"approval separate from review");
  const batch=structuredClone(current.data);

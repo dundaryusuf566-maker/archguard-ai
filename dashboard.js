@@ -256,7 +256,7 @@ function patchPreview(){
    ${detail}
    ${cycles.length?`<p>Çözülen döngü · ${escape(cycles[0])}</p>`:""}
    <div class="row actions">${tag(c.delta.resolved.length+" giderilen ihlal","green")}${tag("0 yeni ihlal")}${tag("Git ve AST kontrolü")}</div>
-   <pre class="patch-code">${c.patch.split("\n").map(line=>`<span class="${line.startsWith("+")?"patch-plus":line.startsWith("-")?"patch-minus":""}">${escape(line)}</span>`).join("\n")}</pre>
+   <pre class="patch-code">${c.patch.split(/\r?\n/).map(line=>`<span class="${line.startsWith("+")?"patch-plus":line.startsWith("-")?"patch-minus":""}">${escape(line)}</span>`).join("\n")}</pre>
    <div class="row actions"><button data-patch="${i}">Git yamasını indir</button></div>
    <details class="space"><summary>Geliştirici onayı</summary>
    <p>Kaynağı ve farkı inceleyin. Uygulamak için aynı yerel önizleme komutuna aşağıdaki seçeneği ekleyin. Kaynak veya politika değişirse yeni önizleme gerekir.</p>

@@ -7,7 +7,8 @@
 - `python tools/project.py check --strict` atlanan her Python testini başarısız sayar. `--allow-skip METİN` belirli bir atlama nedenini bilinçli olarak kabul eder.
 - `python tools/release.py clean-check` yalnızca commit'li kaynakları yeni bir klasöre açar. Orada kurulumu, altı ayrıştırıcının kurulumunu, `doctor --strict`'i, katı testi, Node testlerini, tüm demoları ve doğruluk ölçümünü çalıştırır. Üretilen raporlarda klasörün mutlak yolu geçiyorsa başarısız olur. Sonuç `lab-local/clean-check.json` dosyasına yazılır. `--reuse-parsers` ayrıştırıcıları indirmek yerine kopyalar; bu durumda indirme adımı sınanmamış sayılır ve raporda belirtilir.
 - Araç zinciri kaydına Windows'ta ölçülen sürümler işlendi: Python 3.13.14, Git 2.56.1, Node 24.20.0, npm 11.19.0, Go 1.27.5, JDK 21.0.13. README'deki eski "Node 26" kaydı düzeltildi.
-- 9 yeni test eklendi; 4 eski test yeni davranışa göre güncellendi.
+- **Hata düzeltmesi (Windows, CRLF).** Windows'ta Git varsayılan olarak `core.autocrlf=true` ile çalışır; kaynaklar CRLF satır sonlarıyla açılır. Bu durumda iyileştirme yamaları da CRLF taşır ve panodaki yama önizlemesi her satırın ardından boş bir satır gösteriyordu. Önizleme artık satırları `\r?\n` ile böler. İndirilen yama dosyası kaynakla aynı satır sonlarını korur ve CRLF kaynakta da onaylanıp uygulanabilir (yeni test). `clean-check` bu ayarı raporda not olarak gösterir. Hata ilk kez Windows'taki temiz kurulum denetiminde yakalandı; çalışma kopyasında görünmüyordu çünkü oradaki dosyalar LF idi.
+- 10 yeni test eklendi; 4 eski test yeni davranışa göre güncellendi.
 
 ## Yayımlanmamış · Aşama 12.0.2 · Araç zinciri ve Windows doğrulaması
 

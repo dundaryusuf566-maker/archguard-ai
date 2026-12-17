@@ -241,6 +241,12 @@ def clean_check(keep=False, offline=False, reuse_parsers=False, allow_skip=(), f
     # A Go SDK unpacked under .ci-bin/go is a machine tool like the JDK or Node, not project output.
     environment = dict(os.environ)
     tools = []
+    try:
+        eol = git("config", "--get", "core.autocrlf").decode().strip()
+    except subprocess.CalledProcessError:
+        eol = ""
+    if eol in ("true", "input"):
+        tools.append(f"Git core.autocrlf={eol}: kaynaklar bu ayarın ürettiği satır sonlarıyla açıldı")
     local_go = ROOT / ".ci-bin" / "go" / "bin"
     if (local_go / ("go.exe" if os.name == "nt" else "go")).is_file() and not shutil.which("go"):
         environment["PATH"] = str(local_go) + os.pathsep + environment.get("PATH", "")

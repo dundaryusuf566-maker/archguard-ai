@@ -39,6 +39,16 @@ class RemediationTests(unittest.TestCase):
         candidate, = self.report()["candidates"]
         return candidate
 
+    def test_crlf_sources_from_a_windows_checkout(self):
+        for path in self.root.rglob("*.py"):
+            path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+        candidate = self.candidate()
+        self.assertIn("\r\n", candidate["patch"])
+        self.assertEqual(self.run_cli(candidate["approval"]), 0)
+        updated = self.target.read_bytes()
+        self.assertNotIn(b"reporting.models", updated)
+        self.assertTrue(all(line.endswith(b"\r") for line in updated.split(b"\n")[:-1]), "line endings kept")
+
     def check_fixture(self):
         # Only execute the project's known demo fixture, never user sources in the analyzer.
         code = """from contracts.money import Money
