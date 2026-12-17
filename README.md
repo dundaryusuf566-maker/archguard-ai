@@ -10,7 +10,7 @@ ArchGuard AI, altı dilin kaynaklarını AST üzerinden tarar. Olay, HTTP ve mod
 
 **16 Aralık 2026 · Aşama 11.4** — Yerel pilotta korumalı tarama, sağlık paneli ve kesinti sonrası kurtarma çalışıyor. Son tam yerel kontrolde 134 Python ve 22 Node.js testi geçti. Bunlar belirli bir çalışma kopyasının sonuçlarıdır. Canlı olay teslimi, şirket genelinde çok kullanıcılı erişim ve üretim dağıtımı ayrıca doğrulanmalı.
 
-**[16 sayfalık uygulama ve teslim planı (PDF)](output/pdf/ArchGuard-AI-Yol-Haritasi.pdf)** · [Düzenlenebilir görev listesi](docs/Yol-Haritasi.md) · [Yerel kasa ve işletim kılavuzu](examples/security.md)
+**[17 sayfalık uygulama ve teslim planı (PDF)](output/pdf/ArchGuard-AI-Yol-Haritasi.pdf)** · [Düzenlenebilir görev listesi](docs/Yol-Haritasi.md) · [Yerel kasa ve işletim kılavuzu](examples/security.md)
 
 | Planlanan aşama | Çıktı |
 | --- | --- |
@@ -20,6 +20,7 @@ ArchGuard AI, altı dilin kaynaklarını AST üzerinden tarar. Olay, HTTP ve mod
 | 12.2–12.4 | Bitbucket PR, Graph ve Jira ekip eşlemesi, Confluence ve Rovo kararları |
 | 13.0–13.1 | Kesinti ve yedek provası, sınırlı ekip pilotu |
 | 14.0 | Kabul kanıtları, sürüm kararı ve kontrollü yayın |
+| 15.0 | GitHub/GitLab, Linux paketi ve Docker, SARIF, İngilizce, lisans ve dış doğrulama |
 
 Sürümlü politika şeması, kapsam birleştirme ve onaylı sürüm geçmişi [mimari kılavuzunda](examples/architecture-guide.md#sürümlü-politikalar) anlatılıyor. Sıradaki iş 11.5.4: aynı commit üzerinde eski ve aday politikanın `notifications → billing` etkisini karşılaştırmak. 11.5 sonrasındaki sıra öneridir. Görev listesindeki aşamalar yayın veya dış sistemlerde işlem onayı vermez.
 
@@ -34,7 +35,7 @@ Yerel örnekleri çalıştırmak için bulut hesabı gerekmez. Aşağıdaki adre
 | [Confluence AA · ADR-017](https://archguard-ai-lab.atlassian.net/wiki/spaces/AA/pages/65676) | [Yerel karar](examples/ADR-017.md) çevrimdışı kullanılabilir. [Eşitleme](examples/adr-guide.md) ayrıca canlı okuma yapar. |
 | [Forge geliştirici konsolu](https://developer.atlassian.com/console/myapps/) | [Bitbucket](forge/manifest.yml) ve [Jira Graph](jira-graph/manifest.yml) iki ayrı uygulama. Manifest, etkin kurulum ve izinlerin kanıtı değildir. |
 | Teamwork Graph ve Rovo | Jira uygulamasında proje ve takım okuması ile ADR ajanı tanımlı. [Rovo erişimi ve kredisi](examples/rovo-guide.md) doğrulanana kadar çevrimdışı örnek kullanılır. |
-| GitHub ve ikinci kullanıcı | GitHub bu kopyada uzak depo olarak bağlı değil. İkinci üye geldiğinde kendi hesabıyla, görevine uygun izinle katılmalı. |
+| GitHub · `dundaryusuf566-maker` | Hesap belirlendi; bu kopyada uzak depo olarak bağlı değil, push ayrı onay ister. İkinci üye geldiğinde kendi hesabıyla, görevine uygun izinle katılmalı. |
 
 **Pilot sınırları** — Mevcut laboratuvarla sınırlı kalınır. Yeni site, ödeme yöntemi, canlı gönderim ve sürekli otomasyon yok. [Yerel istek sayacı](examples/automation-guide.md) ve [Forge rezervasyonu](forge/src/budget.js) kendi kapsamlarında %75’e ulaşacak işlemi durdurur. Bu sayaçlar gerçek fatura, Rovo kredisi veya Pipeline dakikalarını topluca ölçmez. Güncel bütçe bilinmiyorsa canlı işlemi başlatmayın.
 

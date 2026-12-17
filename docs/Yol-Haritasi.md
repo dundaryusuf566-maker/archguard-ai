@@ -1,8 +1,8 @@
 # ArchGuard AI · Uygulama ve teslim planı
 
-16 Aralık 2026 · 11.4 sonrası yerel pilot · [PDF sürümü](../output/pdf/ArchGuard-AI-Yol-Haritasi.pdf)
+17 Aralık 2026 · 11.5.3 sonrası yerel pilot · [PDF sürümü](../output/pdf/ArchGuard-AI-Yol-Haritasi.pdf)
 
-11.5 sıradaki geliştirme adımıdır. Daha sonraki numaralar önerilen sırayı gösterir. 11 ana aşama ve 55 alt görev tanımlanmıştır. Hesaplar için canlı kontrol yapılmadı. Ödeme yöntemi eklenmeyecek, yeni site açılmayacak ve dış gönderim kapalı kalacak.
+11.5.1–11.5.3 tamamlandı; sıradaki adım 11.5.4. Daha sonraki numaralar önerilen sırayı gösterir. 12 ana aşama ve 60 alt görev tanımlanmıştır. Hesaplar için canlı kontrol yapılmadı. Ödeme yöntemi eklenmeyecek, yeni site açılmayacak ve dış gönderim kapalı kalacak.
 
 11.4 referansında 134 Python ve 22 Node.js testi geçti. Yerel otomasyon sayacı ile Forge rezervasyon sınırı gerçek Atlassian faturasını, Rovo kredisini veya Pipeline dakikalarını ölçmez. Sonraki işlem %75 sınırına ulaşacaksa veya bütçe doğrulanamıyorsa canlı işe başlanmamalı.
 
@@ -19,7 +19,7 @@ Klasör, yerel pilotun çalışma kopyasını içeriyor. Başka bir bilgisayarda
 - [ ] **04 · Eksik olanlar ve eski arşiv**  
   İncelemede lab-local/private/ ile lab-local/automation.json bulunmadı. Sıfırdan yerel demo bunları gerektirmez. Eski 0.10.0-rc.1 ZIP içinde workspace_analysis.py, secure_store.py, observability.py ve reliability.py yok. Bu arşiv 11.4 yedeği olamaz.
 - [ ] **05 · Git ve bulut durumu**  
-  İlk kontrolde 61 yeni dosya izlenmiyordu. Hazırlanmış dosyalarda da ek değişiklikler vardı. Uzak dalın güncelliği kontrol edilmedi. Yetkiler, site verisi, uygulama kurulumları ve gerçek kota kayıtları kaynak dosyalarından geri yüklenemez.
+  17 Aralık’ta izlenmeyen 166 dosya yerel `release/11.4-sources` dalına commit edildi. Push yapılmadı. Uzak dalın güncelliği kontrol edilmedi. Yetkiler, site verisi, uygulama kurulumları ve gerçek kota kayıtları kaynak dosyalarından geri yüklenemez.
 
 **Not** · Devir öncesinde git status --short ve git diff --cached --stat çıktılarını incele. İzlenmeyen gerekli dosyaları tek tek seç. Sırları ve yerel çıktıları ekleme. Bu çalışma commit veya push yapmadı.
 
@@ -37,8 +37,8 @@ Bağlantılar yerel proje kayıtlarından alındı. Bağlantıya tıklamak ilgil
   Geliştirici hesabında Bitbucket uygulamasını ve ArchGuard AI Graph kaydını ayrı kontrol et. İki manifestte Node.js 22 tanımlı. Graph proje ve takım okuması, Jira yazma yetkisinden ayrı değerlendirilir.
 - [ ] **05 · [Rovo · erişim bekliyor](https://archguard-ai-lab.atlassian.net)**  
   ArchGuard ADR ajanı Jira uygulamasında tanımlı. Önceki görüşmede erişim kapalıydı. Mevcut sitede kullanılabilirlik ve kredi doğrulanmadı. Yeni site açmadan çevrimdışı ADR ile devam et.
-- [ ] **06 · [GitHub ve ikinci üye · isteğe bağlı](https://github.com/)**  
-  Bu kopyada GitHub uzak deposu yok. Kullanıcı hesabının varlığı bağlantı sağlamaz. GitHub adaptörünü ihtiyaç varsa planla. İkinci üyeye ayrı hesap ve görevine uygun izin ver. Ortak parola kullanma.
+- [ ] **06 · [GitHub · dundaryusuf566-maker](https://github.com/dundaryusuf566-maker)**  
+  Hesap adı belirlendi. Bu kopyada GitHub uzak deposu henüz yok; depo oluşturma ve push ayrı onay ister. GitHub adaptörü 15.0.1’de planlandı. İkinci üyeye ayrı hesap ve görevine uygun izin ver. Ortak parola kullanma.
 
 **Not** · Bu belgede kişi e-postası, parola veya belirteç yok. Sohbette geçmişte paylaşılmış belirteç hâlâ etkinse hesap sahibi iptal edip yenisini güvenli bir yerde saklamalı. İptal durumu doğrulanmadı.
 
@@ -285,12 +285,32 @@ Tek kişiyle yerel kabul testi yap. İkinci üye hazır olduğunda bağımsız b
 
 **Kabul ölçütü** · Yayın kararı hangi özelliklerin doğrulandığını tek tek gösterir. Etiket, push, Forge dağıtımı ve dış duyuru yalnızca ilgili onay sonrasında yapılır.
 
+## 15.0 · Pazara açılım ve ürün paketi
+
+ArchGuard’ı Atlassian kullanmayan şirketlerin de kurup değerlendirebileceği bir ürüne dönüştür. Her adım önce yerel ve sentetik veriyle doğrulanır.
+
+**Ön koşul** · 14.0 kabulü ve ayrı kapsam kararı  
+**İlgili dosyalar** · archguard.py · publish_report.py · dashboard.js · tools/project.py · README.md
+
+- [ ] **15.0.1 · GitHub ve GitLab adaptörü**  
+  dundaryusuf566-maker hesabında özel bir test deposu planla. PR olayını imza, depo kimliği ve commit ile doğrula. Tek yorum güncelleme ve yinelenen olay testlerini Bitbucket akışından taşı. GitLab birleştirme isteklerini aynı arayüze bağla. Depo oluşturma ve push ayrı onay ister.
+- [ ] **15.0.2 · Standart paket ve konteyner**  
+  Kök modülleri archguard paketine taşı. pyproject.toml ve tek archguard komutu ekle. Go ve diğer ayrıştırıcıları içeren, sürümü sabit bir Linux Docker imajı üret. CI’ı Windows ve Linux’ta çalıştır; atlanan testi başarısız say.
+- [ ] **15.0.3 · SARIF ve kod tarama**  
+  Bulguları SARIF 2.1.0 biçiminde yaz. Kural kimliği, önem derecesi, dosya ve satırı v1 politikadan al. GitHub code scanning ve GitLab raporlarında örnek bir ihlalin göründüğünü yerel şema doğrulamasıyla kanıtla.
+- [ ] **15.0.4 · İngilizce arayüz ve belgeler**  
+  Panel, komut satırı ve hata iletilerini çeviri anahtarlarına taşı. Türkçe varsayılan, İngilizce eşdeğer olsun. README, kurulum ve politika kılavuzunu çevir. Eksik çeviri anahtarını test hatası say.
+- [ ] **15.0.5 · Lisans ve dış doğrulama**  
+  Lisans modelini seç ve LICENSE ekle. Üçüncü parti bağımlılıklar için SBOM ve lisans listesi üret. Veri işleme açıklamasını yaz. En az bir dış şirketle izinli veya sentetik bir depoda salt okunur değerlendirme yap ve sonucu kaydet.
+
+**Kabul ölçütü** · Temiz Linux makinesinde tek komutla kurulum ve demo çalışır. Örnek ihlal kod tarama raporunda görünür. Arayüz iki dilde eksiksizdir. Paket lisans ve SBOM içerir. Dış değerlendirme yapılmadıysa sürüm kaydında beklemede görünür.
+
 ## Karar ve teslim kontrolü
 
 Her satır için tarih, sorumlu, ilgili commit, kanıt bağlantısı ve açık risk kaydet. Bu sayfa önerilen çalışma düzenidir. Canlı bağlantı veya dağıtım yetkisi vermez.
 
-- [ ] **A · Şimdi · kaynakların korunması** · 17 Aralık: tüm kaynaklar yerel `release/11.4-sources` dalında commit edildi (push yok). Yeni klasörde temiz kurulum kontrolü açık.  
-  Proje sahibi güncel kaynakları inceleyip güvenli bir kopya hazırlar. Eski ZIP ve uzak dal tek başına yeterli kabul edilmez. Gizli değerlerle yerel raporları ayır. İzlenmeyen dosyaların dahil edildiğini yeni klasörde kontrol et.
+- [ ] **A · Şimdi · kaynakların korunması**  
+  17 Aralık: tüm kaynaklar yerel `release/11.4-sources` dalında commit edildi, push yapılmadı. Açık kalan: yeni klasörde temiz kurulum ve tam test. Gizli değerlerle yerel raporları ayrı tut. Eski ZIP ve uzak dal tek başına yeterli kabul edilmez.
 - [x] **B · İlk geliştirme turu · 11.5.1–11.5.3**  
   Politika şemasını ve dönüştürücüyü yaz. Mevcut üç örnek üzerinde eski ve yeni biçimin sonuçlarını karşılaştır. Kural çakışması, yetkisiz işlem ve eşzamanlı değişiklik testlerini ekle. Dış hesap gerekmez.
 - [ ] **C · İkinci tur · 11.5.4–11.5.5**  
@@ -299,5 +319,7 @@ Her satır için tarih, sorumlu, ilgili commit, kanıt bağlantısı ve açık r
   Proje sahibi mevcut siteyi, hedef depoyu, izinleri, güncel bütçeyi ve durdurma sorumlusunu kontrol eder. Ölçüm yoksa canlı denemeyi beklet. Yeni site, ödeme yöntemi ve sürekli yazma kapsam dışında kalır.
 - [ ] **E · İkinci kişi ve sürüm kabulü**  
   İkinci üye hazırsa bağımsız kurulum ve inceleme yaptır. Hazır değilse tek kişiyle yapılan provayı kaydet. Onaylı özellikler, bilinen sınırlar ve geri dönüş planı sürüm kaydında açıkça yer alsın.
+- [ ] **F · Pazara açılım · 15.0 kararı**  
+  14.0 sonrasında GitHub adaptörü, Linux paketi, SARIF, İngilizce, lisans ve dış doğrulama için ayrı kapsam ve bütçe kararı ver. GitHub deposu ve push yalnızca açık onayla yapılır.
 
-**Not** · Yerel kanıtlar • lab-local/check-114.log, recovery.json, examples/security.md, examples/automation-guide.md, jira-graph/README.md ve iki Forge manifesti. Kapsam 16 Aralık 2026 tarihli çalışma kopyasıdır.
+**Not** · Yerel kanıtlar • lab-local/check-114.log, recovery.json, examples/security.md, examples/automation-guide.md, jira-graph/README.md ve iki Forge manifesti. Kapsam 17 Aralık 2026 tarihli çalışma kopyası ve `release/11.4-sources` dalıdır. PDF `python tools/render_plan.py` ile `docs/plan-data.json` dosyasından üretilir.
