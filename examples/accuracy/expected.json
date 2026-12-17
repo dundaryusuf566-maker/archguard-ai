@@ -719,6 +719,171 @@
    "label": "ambiguous",
    "critical": true,
    "note": "Yeniden atanan değişken; tek bir değere çözülmemeli, çözülemedi olarak raporlanmalı"
+  },
+  {
+   "id": "py-custom-emit",
+   "language": "python",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "positive",
+   "note": "Yapılandırılmış şirket SDK'sı, adla içe aktarılan fonksiyon",
+   "target": "urn:acc:OrderShipped:v1",
+   "critical": true
+  },
+  {
+   "id": "py-custom-module-attr",
+   "language": "python",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "positive",
+   "note": "Modül takma adı ve topic anahtar sözcüğü",
+   "target": "urn:acc:OrderPacked:v1",
+   "critical": true
+  },
+  {
+   "id": "py-custom-client",
+   "language": "python",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "positive",
+   "note": "Yapılandırılmış istemci sınıfının örneği",
+   "target": "urn:acc:OrderBilled:v1",
+   "critical": true
+  },
+  {
+   "id": "py-custom-client-dynamic",
+   "language": "python",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "ambiguous",
+   "note": "İstemci çağrısında dinamik konu",
+   "critical": true
+  },
+  {
+   "id": "py-custom-decoy",
+   "language": "python",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "negative",
+   "note": "Aynı adlı metot, istemci değil",
+   "target": "urn:acc:NotAClient:v1"
+  },
+  {
+   "id": "py-custom-sub-list",
+   "language": "python",
+   "kind": "event-subscribe",
+   "service": "shipping",
+   "label": "positive",
+   "note": "Konu listesiyle abonelik",
+   "target": "urn:acc:OrderBilled:v1",
+   "critical": true
+  },
+  {
+   "id": "py-custom-sub-list-2",
+   "language": "python",
+   "kind": "event-subscribe",
+   "service": "shipping",
+   "label": "positive",
+   "note": "Konu listesinin ikinci öğesi",
+   "target": "urn:acc:OrderPacked:v1",
+   "critical": true
+  },
+  {
+   "id": "py-custom-on",
+   "language": "python",
+   "kind": "event-subscribe",
+   "service": "shipping",
+   "label": "positive",
+   "note": "Yapılandırılmış dekoratör",
+   "target": "urn:acc:OrderShipped:v1",
+   "critical": true
+  },
+  {
+   "id": "ts-custom-emit",
+   "language": "typescript",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "positive",
+   "note": "Yapılandırılmış şirket SDK'sı",
+   "target": "urn:acc:OrderShipped:v1",
+   "critical": true
+  },
+  {
+   "id": "ts-custom-property",
+   "language": "typescript",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "positive",
+   "note": "Nesne içindeki topic özelliği, ad alanı içe aktarma",
+   "target": "urn:acc:OrderBilled:v1",
+   "critical": true
+  },
+  {
+   "id": "ts-custom-property-dynamic",
+   "language": "typescript",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "ambiguous",
+   "note": "Nesne içinde dinamik konu",
+   "critical": true
+  },
+  {
+   "id": "ts-custom-decoy",
+   "language": "typescript",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "negative",
+   "note": "Yerel nesnenin aynı adlı metodu",
+   "target": "urn:acc:NotAClient:v1"
+  },
+  {
+   "id": "ts-custom-on-default",
+   "language": "typescript",
+   "kind": "event-subscribe",
+   "service": "shipping",
+   "label": "positive",
+   "note": "Varsayılan içe aktarmanın metodu",
+   "target": "urn:acc:OrderShipped:v1",
+   "critical": true
+  },
+  {
+   "id": "ts-custom-subscribe",
+   "language": "typescript",
+   "kind": "event-subscribe",
+   "service": "shipping",
+   "label": "positive",
+   "note": "Nesne içindeki topic ile abonelik",
+   "target": "urn:acc:OrderBilled:v1",
+   "critical": true
+  },
+  {
+   "id": "go-custom-emit",
+   "language": "go",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "positive",
+   "note": "Yapılandırılmış Go paketi, takma adlı",
+   "target": "urn:acc:OrderShipped:v1",
+   "critical": true
+  },
+  {
+   "id": "go-custom-dynamic",
+   "language": "go",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "ambiguous",
+   "note": "Dinamik konu",
+   "critical": true
+  },
+  {
+   "id": "go-custom-on",
+   "language": "go",
+   "kind": "event-subscribe",
+   "service": "shipping",
+   "label": "positive",
+   "note": "Yapılandırılmış Go paketi, varsayılan ad",
+   "target": "urn:acc:OrderShipped:v1",
+   "critical": true
   }
  ],
  "api": {
@@ -825,5 +990,6 @@
     "note": "Alanın adı değişti"
    }
   ]
- }
+ },
+ "eventsConfig": "events.json"
 }

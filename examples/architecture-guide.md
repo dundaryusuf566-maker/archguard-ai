@@ -188,6 +188,42 @@ Bu sürümde onaylayıcı adları komut satırından verilir ve kimlik doğrulan
 güvenilen oturumdan alınması 12.1 aşamasının konusudur.
 
 
+## Olay SDK yapılandırması
+
+Java, C# ve Rust tarayıcıları Spring Kafka, MassTransit, RabbitMQ ve rdkafka gibi bilinen
+çerçeveleri tanır. Go, Python ve TypeScript tarafında olaylar çoğunlukla şirket içi bir
+kütüphaneyle yayımlanır. Bu kütüphaneyi bir kez tanımlayın:
+
+```json
+{
+  "version": 1,
+  "sdks": [
+    {"id": "acme-python", "language": "python", "module": "acme.bus", "publish": ["emit"], "subscribe": ["on"], "topicKeyword": "topic"},
+    {"id": "confluent", "language": "python", "client": "confluent_kafka.Producer", "publish": ["produce"], "topicKeyword": "topic"},
+    {"id": "acme-kafka", "language": "typescript", "module": "@acme/kafka", "publish": ["send"], "topicProperty": "topic"},
+    {"id": "acme-go", "language": "go", "module": "example.com/acme/bus", "publish": ["Emit"], "subscribe": ["On"]}
+  ]
+}
+```
+
+| Alan | Anlamı |
+| --- | --- |
+| `module` | Fonksiyonların veya metotları çağrılan nesnenin içe aktarıldığı yol. Python modülü, npm paketi veya Go paket yolu. |
+| `client` | Yalnız Python. Örneği bir değişkene atanan sınıf veya fabrika (`modül.Sınıf`). |
+| `publish`, `subscribe` | Yayımlayan ve dinleyen fonksiyon veya metot adları. Python'da dinleyici dekoratör olarak da kullanılabilir. |
+| `topicArg` | Konunun bulunduğu argüman sırası. Varsayılan 0. |
+| `topicKeyword` | Python'da konunun anahtar sözcüğü (`topic=`, `topics=`). |
+| `topicProperty` | TypeScript'te konunun nesne argümanındaki özelliği (`send({topic: ...})`). |
+| `payloadArg`, `handlerArg` (+ `...Keyword`) | Verildiğinde çağrı yalnızca bu argüman varsa sayılır. Python ve TypeScript'te `handlerArg` alan okuma kanıtı için de kullanılır. |
+| `includeDefaults` | `false` ise pilot SDK'ları (`archguard.events`, `@archguard/events`, `example.com/archguard/pilot/events`) tanınmaz. |
+
+Konu metin, aynı dosyadaki sabit veya bunların listesi olabilir. Başka her durumda çağrı
+"çözülemedi" olarak bildirilir ve kapsam oranına girer. Raporun `eventSdks` alanı hangi
+yapılandırmayla tarandığını gösterir. Tanınmayan kalıplar (nesne özniteliğinde tutulan
+istemci, zincirle oluşturulan TypeScript istemcisi, Go yapı alanındaki konu) bilinen
+sınır K1a'dadır. Bu durumlarda SDK'yı saran tek bir fonksiyonu yapılandırmaya eklemek
+çoğu zaman yeterlidir.
+
 ## Doğruluk ölçümü ve kapsam
 
 `examples/accuracy/` içindeki her dilde `orders` ve `shipping` servisleri vardır. Vakalar

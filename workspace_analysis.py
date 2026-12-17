@@ -14,6 +14,7 @@ from threading import Lock
 import archguard as ag
 import digital_twin
 import erosion
+import events_config
 from blast_radius import analyze_impact, event_graph
 from ownership import load_catalog, review_plan, alert_plan
 
@@ -29,6 +30,7 @@ def digest(value):
 
 def engine_version():
     code = sha256(sys.version.encode())
+    code.update(events_config.digest().encode())  # another SDK configuration must not reuse cached scans
     for pattern in ("archguard.py", "*_analysis.py", "java-analyzer/*.java", "consumer-analysis.cjs",
                     "go-producer/*.go", "requirements*.txt",
                     "package-lock.json", ".ci-bin/archguard-go*"):
@@ -374,8 +376,11 @@ def main(argv):
     parser.add_argument("--workers", type=int, choices=range(1, 5), default=1,
                         help="Eşzamanlı dil kökü tarama sayısı")
     parser.add_argument("--timeline", type=Path, help="Sıralı ara sürümleri içeren JSON dosyası")
+    parser.add_argument("--events-config", type=Path, help="Go, Python ve TypeScript için olay SDK yapılandırması")
     args = parser.parse_args(argv)
     try:
+        if args.events_config:
+            events_config.configure(events_config.load(args.events_config))
         policy = json.loads(args.architecture.read_bytes(), object_pairs_hook=ag.unique_keys)
         report = analyze(args.manifest, policy, load_catalog(args.catalog),
                          None if args.no_cache else args.cache_dir, args.timeline, args.workers)

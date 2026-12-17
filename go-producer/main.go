@@ -17,6 +17,41 @@ import (
 
 const eventsPackage = "example.com/archguard/pilot/events"
 
+// sdk mirrors an entry of events_config.py. Without ARCHGUARD_EVENT_SDKS only the pilot SDK is known.
+type sdk struct {
+	ID         string   `json:"id"`
+	Module     string   `json:"module"`
+	Publish    []string `json:"publish"`
+	Subscribe  []string `json:"subscribe"`
+	TopicArg   int      `json:"topicArg"`
+	PayloadArg *int     `json:"payloadArg"`
+	HandlerArg *int     `json:"handlerArg"`
+}
+
+func loadSDKs() ([]sdk, error) {
+	one := 1
+	defaults := []sdk{{ID: "archguard-go", Module: eventsPackage, Publish: []string{"Publish"},
+		Subscribe: []string{"Subscribe"}, PayloadArg: &one, HandlerArg: &one}}
+	raw := os.Getenv("ARCHGUARD_EVENT_SDKS")
+	if raw == "" {
+		return defaults, nil
+	}
+	var sdks []sdk
+	if err := json.Unmarshal([]byte(raw), &sdks); err != nil {
+		return nil, fmt.Errorf("ARCHGUARD_EVENT_SDKS okunamadı: %w", err)
+	}
+	return sdks, nil
+}
+
+func contains(names []string, name string) bool {
+	for _, item := range names {
+		if item == name {
+			return true
+		}
+	}
+	return false
+}
+
 type hit struct {
 	Service          string `json:"service"`
 	File             string `json:"file"`
@@ -150,6 +185,16 @@ func reads(handler ast.Expr, site hit, fset *token.FileSet, result *report) {
 
 func scan(root string) (*report, error) {
 	result := &report{Publications: []hit{}, Subscriptions: []hit{}, Hits: []hit{}, References: []reference{}, Unresolved: []dynamic{}}
+	sdks, err := loadSDKs()
+	if err != nil {
+		return nil, err
+	}
+	events := map[string]*sdk{}
+	for index := range sdks {
+		if events[sdks[index].Module] == nil {
+			events[sdks[index].Module] = &sdks[index]
+		}
+	}
 	info, err := os.Stat(root)
 	if err != nil {
 		return nil, err
@@ -187,7 +232,7 @@ func scan(root string) (*report, error) {
 		for _, imp := range file.Imports {
 			pkg := literal(imp.Path)
 			record(imp.Pos(), "import", pkg)
-			if pkg == eventsPackage || pkg == "net/http" || pkg == "database/sql" {
+			if events[pkg] != nil || pkg == "net/http" || pkg == "database/sql" {
 				name := filepath.Base(pkg)
 				if imp.Name != nil {
 					name = imp.Name.Name
@@ -222,27 +267,47 @@ func scan(root string) (*report, error) {
 					}
 				}
 			}
-			if aliases[pkg.Name] != eventsPackage || len(call.Args) != 2 || (sel.Sel.Name != "Publish" && sel.Sel.Name != "Subscribe") {
+			sdk := events[aliases[pkg.Name]]
+			if sdk == nil {
 				return true
 			}
-			id := constant(call.Args[0])
+			role := ""
+			if contains(sdk.Publish, sel.Sel.Name) {
+				role = "publish"
+			} else if contains(sdk.Subscribe, sel.Sel.Name) {
+				role = "subscribe"
+			}
+			required := sdk.PayloadArg
+			if role == "subscribe" {
+				required = sdk.HandlerArg
+			}
+			if role == "" || sdk.TopicArg >= len(call.Args) || (required != nil && *required >= len(call.Args)) {
+				return true
+			}
+			topics := []ast.Expr{call.Args[sdk.TopicArg]}
+			if list, ok := ast.Unparen(call.Args[sdk.TopicArg]).(*ast.CompositeLit); ok && len(list.Elts) > 0 {
+				topics = list.Elts
+			}
 			line := fset.PositionFor(call.Pos(), false).Line
-			if id == "" {
-				role := "publish"
-				if sel.Sel.Name == "Subscribe" {
-					role = "subscribe"
+			dynamicTopic := false
+			for _, expr := range topics {
+				id := constant(expr)
+				if id == "" {
+					dynamicTopic = true
+					continue
 				}
-				result.Unresolved = append(result.Unresolved, dynamic{service, path, line, "event", role, "dynamic-topic"})
-				return true
-			}
-			{
 				site := hit{Service: service, File: path, Line: line, Topic: id}
-				if sel.Sel.Name == "Publish" {
+				if role == "publish" {
 					result.Publications = append(result.Publications, site)
 				} else {
 					result.Subscriptions = append(result.Subscriptions, site)
-					reads(call.Args[1], site, fset, result)
+					if sdk.HandlerArg != nil && len(topics) == 1 {
+						reads(call.Args[*sdk.HandlerArg], site, fset, result)
+					}
 				}
+			}
+			if dynamicTopic {
+				result.Unresolved = append(result.Unresolved, dynamic{service, path, line, "event", role, "dynamic-topic"})
 			}
 			return true
 		})

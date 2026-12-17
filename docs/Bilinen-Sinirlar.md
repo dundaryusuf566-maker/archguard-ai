@@ -1,6 +1,6 @@
 # ArchGuard AI · Bilinen sınırlar
 
-Son güncelleme: 17 Aralık 2026 · 11.7 sonrası
+Son güncelleme: 17 Aralık 2026 · K1 kapandıktan sonra
 
 Bu liste, ArchGuard'ın bugün yapamadığı veya yalnızca kısmen yaptığı işleri toplar. Her satırda etki, şimdilik uygulanan güvenli davranış ve sınırın ele alınacağı aşama yazılıdır. Bir sınır kapandığında satırı silmeyin. Satırı "Kapandı" bölümüne taşıyıp commit'i ekleyin.
 
@@ -8,7 +8,7 @@ Bu liste, ArchGuard'ın bugün yapamadığı veya yalnızca kısmen yaptığı i
 
 | # | Sınır | Etkisi | Şimdilik | Ele alınacağı yer |
 |---|---|---|---|---|
-| K1 | Go, Python ve TypeScript'te olay SDK'sı sabit kodlu (`example.com/archguard/pilot/events`, `archguard.events`, `@archguard/events`). Java, C# ve Rust gerçek çerçeveleri (Spring Kafka, MassTransit, RabbitMQ, rdkafka) tanıyor. | Şirketin kendi olay kütüphanesini kullanan Go, Python veya TypeScript kodunda olay bağlantıları görünmez. | Pilot örnekleri bu SDK'larla yazıldı. | Pilot öncesi yapılandırılabilir SDK eşlemesi. 13.1 öncesine eklenmeli. |
+| K1a | Olay SDK yapılandırması fonksiyon çağrılarını ve içe aktarılan nesnelerin metotlarını tanır. Python'da yapılandırılmış sınıfın yerel veya modül değişkenine atanan örneği de tanınır. Şu kalıplar tanınmaz: `self.producer = Producer()` gibi nesne özniteliğinde tutulan istemci, TypeScript'te `new Kafka().producer()` gibi zincirle oluşturulan istemci, Go'da `kafka.Writer{Topic: ...}` gibi yapı alanındaki konu, başka dosyada oluşturulup içe aktarılan istemci. | Bu kalıplarla yazılmış olay çağrıları görünmez. | SDK'yı sarmalayan tek bir fonksiyon (ör. `publish_event(topic, payload)`) yapılandırmaya eklenebilir. | Pilotta karşılaşılan kalıba göre öncelik verilir. 13.1 öncesi. |
 | K2 | Başka modülden içe aktarılan sabitler, yeniden atanan değişkenler, yapılandırmadan okunan konular ve sarmalayıcı fonksiyonlar çözülmüyor. | Bağlantı kesin olarak eşleşmez. | Sessiz geçmez. Çözülemedi olarak bildirilir, kapsam oranını düşürür, tam uyum iddia edilmez. | Dosyalar arası sabit çözümleme. 12.0 sonrası ayrı iş. |
 | K3 | Ayrıştırılamayan kaynak dosyası analizi hatayla durdurur. | Bir dosyadaki sözdizimi hatası tüm raporu engeller. | Bulgu sessizce kaybolmaz. | 12.0.3: dosyayı ayrı kapsam durumu olarak raporla, analizi sürdür. |
 | K4 | Doğruluk veri kümesi küçük ve ekip içinde yazıldı. Ölçülen %100 kesinlik ve duyarlılık yalnızca bu kümeye aittir. | Gerçek şirket kodunda oran farklı olacaktır. | Kılavuzda ve raporda açıkça yazılı. | 13.1.2 pilot ölçümü ve 15.0.5 dış doğrulama. Yeni kaçırmalar önce veri kümesine eklenmeli. |
@@ -44,5 +44,6 @@ Bu liste, ArchGuard'ın bugün yapamadığı veya yalnızca kısmen yaptığı i
 
 | # | Sınır | Kapanış |
 |---|---|---|
+| K1 | Go, Python ve TypeScript'te olay SDK'sı pilot kütüphanesine sabitlenmişti. Şirket kütüphanesi kullanan kodda olay bağlantıları görünmüyordu. | `events_config.py`, `--events-config`. Doğruluk ölçümünde yapılandırma olmadan 12 kaçırma ve 3 sessiz vaka; yapılandırmayla 0 ve 0. |
 | — | Python, TypeScript ve Go sabit konuları kaçırıyordu. Altı dilde dinamik konular sessiz geçiyordu. | 11.6 · `14716de` |
 | — | Kaynakların büyük kısmı Git dışındaydı. | 11.4 sonrası · `4f47867` |

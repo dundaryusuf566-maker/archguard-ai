@@ -10,6 +10,25 @@ HTTP = {"get", "post", "put", "patch", "delete", "head", "options", "request"}
 EVENTS = "archguard.events"
 
 
+class Sdks:
+    """Lookup of configured event functions: (import path, function) -> (role, sdk)."""
+    def __init__(self, sdks):
+        self.calls, self.clients = {}, set()
+        for sdk in sdks:
+            base = sdk.get("module") or sdk["client"] + "()"
+            if "client" in sdk:
+                self.clients.add(sdk["client"])
+            for role in ("publish", "subscribe"):
+                for name in sdk.get(role, []):
+                    self.calls.setdefault((base, name), (role, sdk))
+
+    def match(self, path):
+        if not isinstance(path, str):
+            return None
+        module, _, name = path.rpartition(".")
+        return self.calls.get((module, name))
+
+
 def literal(node):
     return node.value if isinstance(node, ast.Constant) and isinstance(node.value, str) else ""
 
@@ -157,8 +176,9 @@ def module_constants(tree):
 
 
 class Scanner(Scope):
-    def __init__(self, graph, file, service, event, fields, constants=None):
+    def __init__(self, graph, file, service, event, fields, constants=None, sdks=None):
         super().__init__()
+        self.sdks = sdks or Sdks(__import__("events_config").for_language("python"))
         self.graph = graph
         self.site = {"file": str(file), "service": service}
         self.event = event
@@ -196,25 +216,50 @@ class Scanner(Scope):
             return self.constants.get(node.id, "")
         return literal(node)
 
-    def event_call(self, call, method, handler=None):
-        node = arg(call, 0, "topic")
-        topic = self.topic(node)
-        if not topic:
-            complete = arg(call, 1, "payload") is not None if method == "publish" else (
-                handler is not None or arg(call, 1, "handler") is not None)
-            if node is not None and complete:
-                self.graph["unresolved"].append(dict(self.site, line=call.lineno, kind="event", role=method,
-                                                     reason="dynamic-topic"))
+    def topics(self, node):
+        """All topics of a literal, constant or list/tuple of them; '' marks an unresolved element."""
+        if isinstance(node, (ast.List, ast.Tuple)) and node.elts:
+            return [self.topic(item) for item in node.elts]
+        return [self.topic(node)]
+
+    @staticmethod
+    def optional(call, sdk, key):
+        index = sdk.get(key + "Arg")
+        if index is None:
+            return True, None
+        value = arg(call, index, sdk.get(key + "Keyword", key))
+        return value is not None, value
+
+    def visit_Assign(self, node):
+        super().visit_Assign(node)
+        if isinstance(node.value, ast.Call) and self.resolve(node.value.func) in self.sdks.clients:
+            for target in node.targets:
+                if isinstance(target, ast.Name):
+                    self.names[target.id] = self.resolve(node.value.func) + "()"
+
+    def event_call(self, call, method, sdk, handler=None):
+        node = arg(call, sdk["topicArg"], sdk.get("topicKeyword", "topic"))
+        present, _ = self.optional(call, sdk, "payload" if method == "publish" else "handler")
+        if method == "subscribe" and handler is not None:
+            present = True
+        if node is None or not present:
             return
+        topics = self.topics(node)
+        if not all(topics):
+            self.graph["unresolved"].append(dict(self.site, line=call.lineno, kind="event", role=method,
+                                                 reason="dynamic-topic"))
+        for topic in filter(None, topics):
+            self.record_event(call, method, sdk, topic, handler)
+
+    def record_event(self, call, method, sdk, topic, handler):
         site = dict(self.site, line=call.lineno, topic=topic)
         if method == "publish":
-            if arg(call, 1, "payload") is not None:
-                self.graph["publications"].append(site)
-            return
-        callback = handler or arg(call, 1, "handler")
-        if callback is None:
+            self.graph["publications"].append(site)
             return
         self.graph["subscriptions"].append(site)
+        callback = handler or self.optional(call, sdk, "handler")[1]
+        if callback is None:
+            return
         if isinstance(callback, ast.Name):
             callback = self.resolve(callback)
         if topic == self.event and isinstance(callback, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
@@ -226,8 +271,9 @@ class Scanner(Scope):
         func = self.resolve(node.func)
         if isinstance(func, str):
             module, _, method = func.rpartition(".")
-            if module == EVENTS and method in ("publish", "subscribe"):
-                self.event_call(node, method)
+            event = self.sdks.match(func)
+            if event:
+                self.event_call(node, event[0], event[1])
             elif (module in ("requests", "httpx") and method in HTTP) or func == "urllib.request.urlopen":
                 url = arg(node, 1 if method == "request" else 0, "url")
                 self.reference(node, "http", endpoint(url))
@@ -235,8 +281,9 @@ class Scanner(Scope):
 
     def visit_FunctionDef(self, node):
         for decorator in node.decorator_list:
-            if isinstance(decorator, ast.Call) and self.resolve(decorator.func) == EVENTS + ".subscribe":
-                self.event_call(decorator, "subscribe", node)
+            event = self.sdks.match(self.resolve(decorator.func)) if isinstance(decorator, ast.Call) else None
+            if event and event[0] == "subscribe":
+                self.event_call(decorator, "subscribe", event[1], node)
             else:
                 self.visit(decorator)
         self.visit(node.args)
@@ -270,8 +317,9 @@ class Scanner(Scope):
         self.names.pop(node.name, None)
 
 
-def scan_python(root, event_id="", fields=()):
+def scan_python(root, event_id="", fields=(), sdks=None):
     root = Path(root)
+    lookup = Sdks(sdks if sdks is not None else __import__("events_config").for_language("python"))
     if not root.is_dir() or root.is_symlink():
         raise ValueError("Python kaynak kökü normal bir dizin olmalı")
     graph = {key: [] for key in ("publications", "subscriptions", "references", "hits", "unresolved")}
@@ -292,7 +340,7 @@ def scan_python(root, event_id="", fields=()):
                 raise ValueError(f"{file}: Python dosyası servis alt dizininde olmalı")
             try:
                 tree = ast.parse(file.read_text(encoding="utf-8-sig"), filename=str(file))
-                Scanner(graph, file, relative.parts[0], event_id, fields, module_constants(tree)).visit(tree)
+                Scanner(graph, file, relative.parts[0], event_id, fields, module_constants(tree), lookup).visit(tree)
             except (SyntaxError, UnicodeError, RecursionError) as exc:
                 line = getattr(exc, "lineno", None) or "?"
                 raise ValueError(f"{file}:{line}: Python AST analizi tamamlanamadı") from exc

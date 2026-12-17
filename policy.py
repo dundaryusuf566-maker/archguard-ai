@@ -780,6 +780,7 @@ def main(argv=None):
     for option in ("consumers", "producers", "python-root", "java-root", "csharp-root", "rust-root"):
         view.add_argument("--" + option, type=Path)
     view.add_argument("--catalog", type=Path)
+    view.add_argument("--events-config", type=Path, help="Go, Python ve TypeScript için olay SDK yapılandırması")
     view.add_argument("--json-out", type=Path)
     args = parser.parse_args(argv)
     try:
@@ -826,7 +827,10 @@ def main(argv=None):
 
 def _preview_command(args):
     import archguard
+    import events_config
     from ownership import load_catalog
+    if args.events_config:
+        events_config.configure(events_config.load(args.events_config))
     roots = dict(python_root=args.python_root, java_root=args.java_root, csharp_root=args.csharp_root,
                  rust_root=args.rust_root)
     if not any((args.consumers, args.producers, *roots.values())):

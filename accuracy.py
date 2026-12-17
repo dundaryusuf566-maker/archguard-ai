@@ -29,6 +29,7 @@ from collections import defaultdict
 from pathlib import Path
 
 import archguard
+import events_config
 
 ROOT = Path(__file__).resolve().parent
 DATASET = ROOT / "examples" / "accuracy"
@@ -137,8 +138,20 @@ def evaluate(language, cases, found, tolerance):
     return outcomes, unlabelled
 
 
-def measure(dataset=DATASET, languages=None):
+def measure(dataset=DATASET, languages=None, use_events_config=True):
     data = load(dataset)
+    previous = events_config._current
+    sdks = None
+    if use_events_config and data.get("eventsConfig"):
+        sdks = events_config.load(dataset / data["eventsConfig"])
+    events_config.configure(sdks)
+    try:
+        return _measure(dataset, data, languages)
+    finally:
+        events_config.configure(previous)
+
+
+def _measure(dataset, data, languages):
     selected = languages or list(data["languages"])
     result = {"dataset": dataset.relative_to(ROOT).as_posix() if dataset.is_relative_to(ROOT) else str(dataset),
               "languages": {}, "cases": [], "unlabelled": [], "unavailable": {}}
@@ -292,9 +305,11 @@ def main(argv=None):
     parser.add_argument("--baseline", type=Path, help="Bu referansa göre gerilemeyi denetle")
     parser.add_argument("--update-baseline", type=Path, help="Sonucu yeni referans olarak yaz")
     parser.add_argument("--allow-missing", action="store_true", help="Araç eksikliğinden ölçülemeyen dili hata sayma")
+    parser.add_argument("--without-events-config", action="store_true",
+                        help="Veri kümesinin olay SDK yapılandırmasını kullanma (yalnızca pilot SDK)")
     args = parser.parse_args(argv)
     try:
-        result = measure(args.dataset.resolve(), args.language)
+        result = measure(args.dataset.resolve(), args.language, not args.without_events_config)
     except (ValueError, OSError, json.JSONDecodeError) as error:
         print(f"Hata: {error}", file=sys.stderr)
         return 2

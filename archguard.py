@@ -9,6 +9,7 @@ import tempfile
 from pathlib import Path
 
 import erosion
+import events_config
 from reliability import command_timeout
 from blast_radius import analyze_impact, event_graph
 from adr import fetch_decision, parse_decision, read_snapshot
@@ -107,7 +108,8 @@ def scan_services(consumers, producers, event_id="", fields=(), *, python_root=N
         command = [str(binary)] if binary.is_file() else ["go", "run", str(root / "go-producer" / "main.go")]
         try:
             result = subprocess.run([*command, "--graph", str(producers)], capture_output=True,
-                                    text=True, encoding="utf-8", check=True, timeout=command_timeout.get())
+                                    text=True, encoding="utf-8", check=True, timeout=command_timeout.get(),
+                                    env=events_config.environment("go"))
             scan = json.loads(result.stdout)
             if "references" not in scan or "unresolved" not in scan:
                 raise ValueError("Go analiz aracını güncel kaynakla yeniden derleyin")
@@ -120,6 +122,7 @@ def scan_services(consumers, producers, event_id="", fields=(), *, python_root=N
             result = subprocess.run(
                 ["node", str(analyzer), "--graph", str(consumers), event_id, *fields],
                 capture_output=True, text=True, encoding="utf-8", check=True, timeout=command_timeout.get(),
+                env=events_config.environment("typescript"),
             )
             scans.append(json.loads(result.stdout))
         except (OSError, ValueError, subprocess.CalledProcessError) as error:
@@ -376,6 +379,8 @@ def main():
     parser.add_argument("--require-coverage", action="store_true",
                         help="Kritik serviste çözümlenemeyen bağlantı varsa başarısız say")
     parser.add_argument("--architecture", type=Path, help="Olay bağımlılıkları için katman politikası")
+    parser.add_argument("--events-config", type=Path,
+                        help="Go, Python ve TypeScript için olay SDK yapılandırması (varsayılan: ARCHGUARD_EVENTS_CONFIG)")
     parser.add_argument("--json-out", type=Path, help="JSON raporunun yazılacağı dosya")
     parser.add_argument("--html-out", type=Path, help="Çevrimdışı etkileşimli etki haritası")
     source = parser.add_mutually_exclusive_group()
@@ -391,6 +396,9 @@ def main():
         if bool(args.base) != bool(args.proposed) or (not args.base and not args.api_root):
             parser.error("İki olay şeması veya --api-root gerekli")
     try:
+        if args.events_config:
+            events_config.configure(events_config.load(args.events_config))
+        events_config.current()
         catalog = load_catalog(args.catalog) if args.catalog else None
         if args.live_adr:
             decision = fetch_decision()
@@ -403,7 +411,8 @@ def main():
         # Keep credentials out of Git and analyzer subprocesses.
         os.environ.pop("CONFLUENCE_API_TOKEN", None)
         os.environ.pop("CONFLUENCE_EMAIL", None)
-        report = {"version": 1, "findings": [], "decision": decision}
+        report = {"version": 1, "findings": [], "decision": decision,
+                  "eventSdks": {"digest": events_config.digest(), "ids": [s["id"] for s in events_config.current()]}}
         if pr_mode:
             status = check_pr(args, report)
         elif not args.base:

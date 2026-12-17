@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "sdks": [
+    {"id": "acme-python", "language": "python", "module": "acme.bus", "publish": ["emit"], "subscribe": ["on"],
+     "topicKeyword": "topic", "note": "Şirket içi olay kütüphanesi (örnek)"},
+    {"id": "confluent-producer", "language": "python", "client": "confluent_kafka.Producer", "publish": ["produce"],
+     "topicKeyword": "topic"},
+    {"id": "confluent-consumer", "language": "python", "client": "confluent_kafka.Consumer", "subscribe": ["subscribe"],
+     "topicKeyword": "topics"},
+    {"id": "acme-typescript", "language": "typescript", "module": "@acme/bus", "publish": ["emit"], "subscribe": ["on"]},
+    {"id": "acme-kafka-typescript", "language": "typescript", "module": "@acme/kafka", "publish": ["send"],
+     "subscribe": ["subscribe"], "topicProperty": "topic"},
+    {"id": "acme-go", "language": "go", "module": "example.com/acme/bus", "publish": ["Emit"], "subscribe": ["On"]}
+  ]
+}

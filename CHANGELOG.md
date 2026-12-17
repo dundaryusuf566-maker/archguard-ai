@@ -1,5 +1,15 @@
 # Değişiklik günlüğü
 
+## Yayımlanmamış · Bilinen sınır K1 kapandı: yapılandırılabilir olay SDK'ları
+
+- Go, Python ve TypeScript tarayıcıları artık olay yayımlayan ve dinleyen fonksiyonları sabit bir pilot kütüphanesinden değil, `events_config.py` yapılandırmasından alır. Yapılandırma `--events-config` (archguard, `pr`, `workspace`, `policy.py preview`, `accuracy.py`) veya `ARCHGUARD_EVENTS_CONFIG` ortam değişkeniyle verilir. Pilot SDK'ları `"includeDefaults": false` denmedikçe tanınmaya devam eder; yapılandırma verilmediğinde davranış değişmez.
+- Desteklenen kalıplar: adla içe aktarılan fonksiyon (`emit("t", p)`), içe aktarılan modül, ad alanı veya varsayılan nesnenin metodu (`bus.emit(...)`) ve Python'da yapılandırılmış istemci sınıfının yerel veya modül değişkenindeki örneği (`producer = Producer(...)`, `producer.produce("t", ...)`). Konu konuma, Python anahtar sözcüğüne (`topic=`) veya TypeScript nesne özelliğine (`send({topic: "t"})`) göre okunur. Konu listeleri her konu için ayrı bağlantı üretir. Çözülemeyen konu, mevcut kurala göre "çözülemedi" olarak bildirilir.
+- Yapılandırma sıkı doğrulanır: bilinmeyen alan, yinelenen kimlik, dile uymayan seçenek veya geçersiz ad açık bir hatayla reddedilir. Raporlar kullanılan SDK'ları ve yapılandırma özetini `eventSdks` altında kaydeder. Çoklu depo önbelleği yapılandırma değişince eski taramaları kullanmaz.
+- Doğruluk veri kümesine şirket kütüphanesi ve Confluent Kafka benzeri istemci kullanan 17 vaka eklendi (`examples/accuracy/events.json`). Yapılandırma olmadan 12 bağlantı kaçırılıyor ve 3 dinamik çağrı sessiz geçiyor. Yapılandırmayla 59 doğru bulgu, 0 yanlış alarm, 0 kaçırma ve 19/19 bildirilen belirsiz vaka var.
+- Go analiz aracı değişti. `python tools/project.py setup` ile yeniden derleyin.
+- 7 yeni test eklendi. Temiz Linux kurulumunda 201 Python ve 22 Node testinin hepsi geçti.
+- Geride kalan daha dar sınırlar `docs/Bilinen-Sinirlar.md` içinde K1a olarak listelendi.
+
 ## Yayımlanmamış · Aşama 11.7
 
 - `review.py` bir ArchGuard raporundan geliştirici inceleme paketi üretir. Özet, yeni ihlalleri mevcut borçtan ayırır ve sözleşme bulgularını, kapanan ihlalleri, etkilenen servisleri, en yüksek riski ve önerilen inceleme sırasını gösterir. Eksik veri uyarıları filtrelerden bağımsız olarak hep görünür: kapsam eksikliği, temel karşılaştırmanın olmaması, katalog dışı servis, eski sürüme ait kanıt.

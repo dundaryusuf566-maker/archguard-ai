@@ -13,11 +13,62 @@ const subscriptions = [];
 const publications = [];
 const references = [];
 const unresolved = [];
+// Event SDKs from events_config.py; the pilot SDK when run on its own.
+const sdks = process.env.ARCHGUARD_EVENT_SDKS ? JSON.parse(process.env.ARCHGUARD_EVENT_SDKS) : [
+  { id: "archguard-typescript", module: "@archguard/events", publish: ["publish"], subscribe: ["subscribe"],
+    topicArg: 0, payloadArg: 1, handlerArg: 1 },
+];
 const sourceFiles = new Set(files.map(file => path.resolve(file)));
 
 function walk(node, visit) {
   visit(node);
   ts.forEachChild(node, child => walk(child, visit));
+}
+
+function importOf(identifier) {
+  const declaration = checker.getSymbolAtLocation(identifier)?.declarations?.[0];
+  if (!declaration) return undefined;
+  if (ts.isImportSpecifier(declaration)) {
+    if (declaration.isTypeOnly || declaration.parent.parent.isTypeOnly) return undefined;
+    return { module: declaration.parent.parent.parent.moduleSpecifier.text,
+             name: (declaration.propertyName ?? declaration.name).text };
+  }
+  if (ts.isNamespaceImport(declaration)) return { module: declaration.parent.parent.moduleSpecifier.text };
+  if (ts.isImportClause(declaration) && !declaration.isTypeOnly) return { module: declaration.parent.moduleSpecifier.text };
+  return undefined;
+}
+
+// `emit(...)` imported by name, or `bus.emit(...)` on an imported namespace, default or named object.
+function eventCall(callee) {
+  let found;
+  if (ts.isIdentifier(callee)) {
+    const imported = importOf(callee);
+    if (imported?.name) found = { module: imported.module, method: imported.name };
+  } else if (ts.isPropertyAccessExpression(callee) && ts.isIdentifier(callee.expression)) {
+    const imported = importOf(callee.expression);
+    if (imported) found = { module: imported.module, method: callee.name.text };
+  }
+  if (!found) return undefined;
+  for (const sdk of sdks) {
+    if (sdk.module !== found.module) continue;
+    if ((sdk.publish || []).includes(found.method)) return { sdk, role: "publish" };
+    if ((sdk.subscribe || []).includes(found.method)) return { sdk, role: "subscribe" };
+  }
+  return undefined;
+}
+
+function topicNode(call, sdk) {
+  const argument = call.arguments[sdk.topicArg || 0];
+  if (!argument || !sdk.topicProperty) return argument;
+  if (!ts.isObjectLiteralExpression(argument)) return argument;
+  for (const property of argument.properties) {
+    const name = property.name && (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name))
+      ? property.name.text : undefined;
+    if (name !== sdk.topicProperty) continue;
+    if (ts.isPropertyAssignment(property)) return property.initializer;
+    if (ts.isShorthandPropertyAssignment(property)) return property.name;
+  }
+  return null;
 }
 
 function importedMethod(callee, moduleName) {
@@ -101,20 +152,23 @@ for (const file of files) {
     };
     if (graphMode) reference(call, site);
     if (!ts.isCallExpression(call)) return;
-    const method = importedMethod(call.expression, "@archguard/events");
-    if (method !== "subscribe" && method !== "publish") return;
-    const [argument, handler] = call.arguments;
-    if (!argument || !handler) return;
-    const topic = { text: constantText(argument) };
-    if (!topic.text) {
-      unresolved.push({ ...site, kind: "event", role: method, reason: "dynamic-topic" });
-      return;
+    const event = eventCall(call.expression);
+    if (!event) return;
+    const { sdk, role: method } = event;
+    const handler = sdk.handlerArg === undefined ? undefined : call.arguments[sdk.handlerArg];
+    const required = method === "publish" ? sdk.payloadArg : sdk.handlerArg;
+    const argument = topicNode(call, sdk);
+    if (argument === undefined || (required !== undefined && !call.arguments[required])) return;
+    const nodes = argument && ts.isArrayLiteralExpression(argument) && argument.elements.length
+      ? argument.elements : [argument];
+    const texts = nodes.map(node => (node ? constantText(node) : ""));
+    if (texts.some(text => !text)) unresolved.push({ ...site, kind: "event", role: method, reason: "dynamic-topic" });
+    for (const text of texts.filter(Boolean)) {
+      if (method === "publish") publications.push({ topic: text, ...site });
+      else subscriptions.push({ topic: text, ...site });
     }
-    if (method === "publish") {
-      publications.push({ topic: topic.text, ...site });
-      return;
-    }
-    subscriptions.push({ topic: topic.text, ...site });
+    const topic = { text: texts.length === 1 ? texts[0] : "" };
+    if (method === "publish" || !topic.text || !handler) return;
     if (topic.text !== eventId) return;
     if (!ts.isArrowFunction(handler) && !ts.isFunctionExpression(handler)) return;
     const parameter = handler.parameters[0]?.name;

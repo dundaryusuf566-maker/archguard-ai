@@ -39,10 +39,10 @@
    {
     "language": "go",
     "kind": "event",
-    "tp": 4,
+    "tp": 6,
     "fp": 0,
     "fn": 0,
-    "flagged": 2,
+    "flagged": 3,
     "silent": 0,
     "precision": 1.0,
     "recall": 1.0
@@ -138,10 +138,10 @@
    {
     "language": "python",
     "kind": "event",
-    "tp": 4,
+    "tp": 10,
     "fp": 0,
     "fn": 0,
-    "flagged": 3,
+    "flagged": 4,
     "silent": 0,
     "precision": 1.0,
     "recall": 1.0
@@ -204,10 +204,10 @@
    {
     "language": "typescript",
     "kind": "event",
-    "tp": 4,
+    "tp": 8,
     "fp": 0,
     "fn": 0,
-    "flagged": 2,
+    "flagged": 3,
     "silent": 0,
     "precision": 1.0,
     "recall": 1.0
@@ -236,10 +236,10 @@
    }
   ],
   "total": {
-   "tp": 47,
+   "tp": 59,
    "fp": 0,
    "fn": 0,
-   "flagged": 16,
+   "flagged": 19,
    "silent": 0,
    "precision": 1.0,
    "recall": 1.0
@@ -303,6 +303,38 @@
    "outcome": "tp"
   },
   {
+   "id": "py-custom-emit",
+   "outcome": "tp"
+  },
+  {
+   "id": "py-custom-module-attr",
+   "outcome": "tp"
+  },
+  {
+   "id": "py-custom-client",
+   "outcome": "tp"
+  },
+  {
+   "id": "py-custom-client-dynamic",
+   "outcome": "flagged"
+  },
+  {
+   "id": "py-custom-decoy",
+   "outcome": "clean"
+  },
+  {
+   "id": "py-custom-sub-list",
+   "outcome": "tp"
+  },
+  {
+   "id": "py-custom-sub-list-2",
+   "outcome": "tp"
+  },
+  {
+   "id": "py-custom-on",
+   "outcome": "tp"
+  },
+  {
    "id": "ts-pub-literal",
    "outcome": "tp"
   },
@@ -351,6 +383,30 @@
    "outcome": "flagged"
   },
   {
+   "id": "ts-custom-emit",
+   "outcome": "tp"
+  },
+  {
+   "id": "ts-custom-property",
+   "outcome": "tp"
+  },
+  {
+   "id": "ts-custom-property-dynamic",
+   "outcome": "flagged"
+  },
+  {
+   "id": "ts-custom-decoy",
+   "outcome": "clean"
+  },
+  {
+   "id": "ts-custom-on-default",
+   "outcome": "tp"
+  },
+  {
+   "id": "ts-custom-subscribe",
+   "outcome": "tp"
+  },
+  {
    "id": "go-pub-literal",
    "outcome": "tp"
   },
@@ -397,6 +453,18 @@
   {
    "id": "go-pub-var",
    "outcome": "flagged"
+  },
+  {
+   "id": "go-custom-emit",
+   "outcome": "tp"
+  },
+  {
+   "id": "go-custom-dynamic",
+   "outcome": "flagged"
+  },
+  {
+   "id": "go-custom-on",
+   "outcome": "tp"
   },
   {
    "id": "java-pub-literal",

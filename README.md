@@ -77,6 +77,14 @@ python review.py feedback add --store lab-local/feedback.jsonl --finding C-fe955
 
 İnceleme paketi yeni ihlalleri mevcut borçtan ayırır ve önerilen inceleme sırasını gösterir. Her bulgudan sabit commit'teki kanıt satırına, karar belgesine, etkilenen ekiplere ve düzeltme önerisine ulaşılır. [Ayrıntılar](examples/architecture-guide.md#geliştirici-incelemesi)
 
+## Kendi olay kütüphaneniz
+
+Go, Python ve TypeScript servisleriniz olayları şirket içi bir kütüphaneyle yayımlıyorsa bu fonksiyonları bir JSON dosyasında tanımlayın ve `--events-config` ile verin. CI'da `ARCHGUARD_EVENTS_CONFIG` ortam değişkenini de kullanabilirsiniz. [Örnek yapılandırma](examples/accuracy/events.json) · [Alanlar ve sınırlar](examples/architecture-guide.md#olay-sdk-yapılandırması)
+
+```powershell
+python archguard.py pr --base main --python-root services --events-config archguard-events.json --architecture policy.json
+```
+
 ## Doğruluk ölçümü
 
 `python tools/project.py accuracy` altı dilde etiketli 72 bağlantı vakasını ve 11 API sözleşmesi vakasını ölçer. Sonucu `examples/accuracy/baseline.json` ile karşılaştırır ve `lab-local/accuracy.html` raporunu yazar. Bir dilin aracı eksikse komut başarısız olur. Tam doğrulama için Go, JDK, C#, Rust ve API ayrıştırıcıları kurulu olmalıdır. [Yöntem ve sınırlar](examples/architecture-guide.md#doğruluk-ölçümü-ve-kapsam)
