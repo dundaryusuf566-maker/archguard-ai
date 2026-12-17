@@ -213,7 +213,10 @@ def unpack(destination):
             target = (destination / member.name).resolve()
             if not str(target).startswith(str(destination.resolve())) or member.issym() or member.islnk():
                 raise ValueError(f"Arşivde güvensiz yol: {member.name}")
-        bundle.extractall(destination)
+        try:
+            bundle.extractall(destination, filter="data")  # Python's safe extraction filter
+        except TypeError:  # interpreters without the filter argument; members were checked above
+            bundle.extractall(destination)
 
 
 def leaks(folder):
@@ -235,12 +238,19 @@ def clean_check(keep=False, offline=False, reuse_parsers=False, allow_skip=(), f
     destination.mkdir(parents=True, exist_ok=True)
     steps, ok = [], True
     python = sys.executable
+    # A Go SDK unpacked under .ci-bin/go is a machine tool like the JDK or Node, not project output.
+    environment = dict(os.environ)
+    tools = []
+    local_go = ROOT / ".ci-bin" / "go" / "bin"
+    if (local_go / ("go.exe" if os.name == "nt" else "go")).is_file() and not shutil.which("go"):
+        environment["PATH"] = str(local_go) + os.pathsep + environment.get("PATH", "")
+        tools.append(f"Go SDK çalışma kopyasından: {local_go.relative_to(ROOT).as_posix()}")
 
     def step(name, command, env=None):
         nonlocal ok
         began = time.time()
         print(f"\n=== {name}", flush=True)
-        result = subprocess.run(command, cwd=destination, env=dict(os.environ, **(env or {})),
+        result = subprocess.run(command, cwd=destination, env=dict(environment, **(env or {})),
                                 capture_output=True, text=True, encoding="utf-8", errors="replace")
         tail = (result.stdout + result.stderr).strip().splitlines()[-8:]
         for line in tail:
@@ -279,7 +289,7 @@ def clean_check(keep=False, offline=False, reuse_parsers=False, allow_skip=(), f
             shutil.rmtree(destination, ignore_errors=True)
     return {"version": 1, "head": head, "ok": ok, "folder": str(destination) if keep else None,
             "seconds": round(time.time() - started, 1), "offline": offline, "reuseParsers": reuse_parsers,
-            "allowedSkips": list(allow_skip), "steps": steps}
+            "allowedSkips": list(allow_skip), "tools": tools, "steps": steps}
 
 
 LABELS = {"source": "sürüme girecek kaynak", "rebuildable": "yeniden üretilebilir", "local": "yerel veri",
@@ -316,6 +326,8 @@ def main(argv=None):
             print(f"  {'✓' if item['passed'] else '✗'} {item['step']} ({item['seconds']} sn)")
         if result["reuseParsers"]:
             print("  Not: ayrıştırıcılar çalışma kopyasından alındı; indirme adımı sınanmadı.")
+        for note in result["tools"]:
+            print(f"  Not: {note}")
         print("Sonuç · " + ("temiz kurulum başarılı" if result["ok"] else "temiz kurulum başarısız"))
         args.json_out.parent.mkdir(parents=True, exist_ok=True)
         args.json_out.write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
