@@ -53,7 +53,8 @@ class InventoryTest(unittest.TestCase):
     def test_each_problem_blocks_the_release(self):
         self.write("new_module.py", "x = 1\n")
         self.write("keys.secret", "k")
-        self.write("config.py", "API_TOKEN = 'abcdefghijklmnopqrstuvwxyz'\n")
+        fake = "API_" + "TOKEN = '" + "abcdefghijklmnopqrstuvwxyz" + "'\n"  # built at run time: no secret shape in source
+        self.write("config.py", fake)
         self.write("README.md", "[Eksik](missing.md) · [Yerel](lab-local/report.html)\n")
         self.write("lab-local/report.html", "x")
         self.write("tool.py", "SOURCE = 'lab-local/report.html'\nOTHER = 'notes.txt'\n")
