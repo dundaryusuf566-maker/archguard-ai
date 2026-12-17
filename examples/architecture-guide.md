@@ -228,6 +228,49 @@ kanıtı bulunan bağlantı adaylarıdır: çözümlenen çağrılar ve çözüm
 verildiğinde kritik servislerdeki boşluklar ayrıca listelenir. `--require-coverage` ile bu
 boşluklar PR sonucunu başarısız yapar.
 
+## Geliştirici incelemesi
+
+`review.py`, `--json-out` ile yazılmış bir rapordan inceleme paketi üretir. PR modunda
+(`archguard.py pr`) ihlaller yeni ve mevcut borç olarak ayrılır. Dosya modunda temel
+karşılaştırma yoktur; bu durumda bulgular "temel yok" olarak işaretlenir ve bir uyarı
+gösterilir.
+
+- **Özet:** Yeni ihlal, sözleşme bulgusu, mevcut borç, kapanan ihlal, etkilenen servisler,
+  en yüksek risk (katalog verilmişse P1–P3) ve önerilen inceleme sırası. Önce yeni bulgular,
+  sonra sözleşme bulguları, sonra önem ve servis kritikliği gelir.
+- **Uyarılar:** Kapsam eksikliği, kritik servisteki çözümlenemeyen bağlantılar, temel
+  karşılaştırmanın olmaması, katalog dışı servisler, eski sürüme ait kanıt ve tarihi gelen
+  geri bildirimler. Uyarılar filtrelerden bağımsız olarak hep görünür.
+- **Kanıt:** `--repo` verildiğinde satırlar raporun `head` commit'inden (yoksa `--commit` ya da
+  HEAD'den) okunur, çalışma ağacından değil. Durumlar: doğrulandı, eski sürüm (satır yok),
+  dosya yok, gizli (depo dışı). `--no-excerpts` paylaşılacak paketlerde kaynak satırlarını çıkarır.
+- **Kimlik:** Bulgu kimliği kural, tüketici, sağlayıcı, tür ve hedeften türetilir. Satır
+  kayması kimliği değiştirmez.
+
+### Geri bildirim
+
+```powershell
+python review.py feedback add --store lab-local/feedback.jsonl --finding A-1234567890 --verdict false-alarm --reason "Yalnız test ortamında çağrılıyor" --reviewer ayse --review-by 2027-01-31
+python review.py rapor.json --repo . --feedback lab-local/feedback.jsonl --html-out lab-local/Review.html
+```
+
+Kararlar `false-alarm`, `expected-exception` ve `true-issue`'dur. Gerekçe, inceleyen ve
+gözden geçirme tarihi zorunludur. Tarih en fazla 180 gün sonrası olabilir. Geri bildirim
+bulgunun kuralını, önemini veya durumunu değiştirmez. Kural sahibine kural başına sayı
+olarak özetlenir. Kuralı değiştirmek için politika taslağı hazırlanıp onaya sunulmalıdır.
+Beklenen istisnalar için `exceptions` (süreli istisna) kullanılır.
+
+### Testli düzeltme önizlemesi
+
+```powershell
+python archguard.py remediate --python-root examples/remediation --architecture examples/architecture.json --out lab-local/remediation --test-command "python -m unittest"
+```
+
+Test komutu kaynak kökünün geçici bir kopyasında, yamadan önce ve sonra çalışır. Geçen
+testleri bozan yama aday listesinden çıkar ve onaylanamaz. Testler yamadan önce de
+başarısızsa sonuç güvenilmez olarak işaretlenir. Komut 600 saniyede biter. Testler
+kaynak kökünün dışındaysa bu karşılaştırma yapılamaz (bkz. bilinen sınır R2).
+
 ## Python AST
 
 `--python-root` altındaki ilk klasör servis adıdır. Örneğin `examples/trilingual/python/invoice/consumer.py` dosyası `invoice` servisine aittir. UTF-8 kodlu Python kaynakları standart kütüphanedeki `ast` ile okunur. Tarama proje kodunu çalıştırmaz. Kullanılan Python yorumlayıcısı kaynak dilinin sözdizimini desteklemelidir. Hatalı sözdizimi analiz hatası üretir. Sanal ortamlar, önbellekler ve yerel sembolik bağlantılar taranmaz.

@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -165,6 +166,62 @@ def fingerprint(root, files, policy_bytes):
     return sha256(json.dumps(data).encode()).hexdigest()
 
 
+TEST_TIMEOUT = 600
+
+
+def run_tests(folder, command):
+    """Run the project's own test command in a sandbox copy. Never in the working tree."""
+    try:
+        tokens = shlex.split(command, posix=os.name != "nt")
+        if os.name == "nt":  # non-POSIX splitting keeps the quotes around paths with spaces
+            tokens = [t[1:-1] if len(t) > 1 and t[0] == t[-1] == '"' else t for t in tokens]
+        result = subprocess.run(tokens, cwd=folder, capture_output=True,
+                                text=True, encoding="utf-8", errors="replace", timeout=TEST_TIMEOUT,
+                                env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
+        tail = (result.stdout + result.stderr).strip().splitlines()[-15:]
+        return result.returncode, tail
+    except subprocess.TimeoutExpired:
+        return "timeout", [f"{TEST_TIMEOUT} saniyede tamamlanmadı"]
+    except OSError as error:
+        return "error", [str(error)]
+
+
+def compare_tests(root, candidates, manual, command):
+    """Before/after test runs on a full copy of the source root. A patch that breaks passing tests is
+    withdrawn and listed for manual review."""
+    if not command or not candidates:
+        return candidates
+    with tempfile.TemporaryDirectory() as tmp:
+        sandbox = Path(tmp) / "root"
+        shutil.copytree(root, sandbox, symlinks=True, ignore=shutil.ignore_patterns(".git", *IGNORED))
+        before, before_tail = run_tests(sandbox, command)
+        kept = []
+        for candidate in candidates:
+            target = sandbox / candidate["file"]
+            original = target.read_bytes()
+            target.write_bytes(candidate["updated"])
+            try:
+                after, after_tail = run_tests(sandbox, command)
+            finally:
+                target.write_bytes(original)
+            candidate["tests"] = dict(command=command, before=before, after=after,
+                                      baselineFailed=before != 0, tail=after_tail if after != 0 else [])
+            if before == 0 and after != 0:
+                edge = (candidate["delta"]["resolved"] or [{}])[0]
+                manual.append(dict(consumer=edge.get("consumer"), provider=edge.get("provider"), kind="import",
+                                   target=candidate["original"], cycle=edge.get("path", []), file=candidate["file"],
+                                   advice="Yama mimari ihlali gideriyor ama proje testlerini bozuyor. "
+                                          "Değişikliği elle yapın ve test çıktısını inceleyin.",
+                                   tests=candidate["tests"]))
+            else:
+                kept.append(candidate)
+        if before != 0:
+            for candidate in kept:
+                candidate["tests"]["note"] = ("Testler yamadan önce de başarısızdı; karşılaştırma güvenilir değil. "
+                                              + " / ".join(before_tail[-3:]))
+    return kept
+
+
 def preview(root, files, policy_bytes):
     policy = json.loads(policy_bytes, object_pairs_hook=unique_keys)
     erosion.validate(policy)
@@ -236,7 +293,7 @@ def approve(root, policy_file, policy_bytes, files, candidate):
         staged.unlink(missing_ok=True)
 
 
-def run(root, policy_file, output, approval=None):
+def run(root, policy_file, output, approval=None, test_command=None):
     if root.is_symlink() or not root.is_dir():
         raise ValueError("Normal bir Python servis dizini gerekli")
     root = root.resolve()
@@ -247,6 +304,7 @@ def run(root, policy_file, output, approval=None):
     if not files:
         raise ValueError("Python kaynak dosyası bulunamadı")
     before, candidates, manual = preview(root, files, policy_bytes)
+    candidates = compare_tests(root, candidates, manual, test_command)
     if approval is not None:
         selected = [c for c in candidates if c["approval"] == approval]
         if len(selected) != 1:
@@ -285,9 +343,11 @@ def main(argv):
     parser.add_argument("--architecture", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--approve", help="Tek bir önizlemenin SHA-256 onay kodu")
+    parser.add_argument("--test-command", help="Yamadan önce ve sonra kaynak kökünün geçici kopyasında çalışacak "
+                                               "test komutu, örn. \"python -m unittest\"")
     args = parser.parse_args(argv)
     try:
-        return run(args.python_root, args.architecture, args.out, args.approve)
+        return run(args.python_root, args.architecture, args.out, args.approve, args.test_command)
     except (OSError, SyntaxError, ValueError) as exc:
         print(exc, file=sys.stderr)
         return 2

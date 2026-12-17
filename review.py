@@ -1,0 +1,443 @@
+"""Developer review packet for one ArchGuard report (stage 11.7).
+
+From a report written with ``--json-out`` this builds:
+
+* a short summary that separates new violations from existing debt, names the
+  affected services, the highest risk and a recommended review order, and keeps
+  missing-data warnings visible (11.7.1)
+* evidence for every finding: repository, pinned commit, relative path, line and
+  rule version; source text is shown only when it is readable inside the
+  repository, and a line that no longer exists is marked as belonging to an
+  older revision (11.7.2)
+* reviewer feedback (false alarm, expected exception, real issue) with a reason
+  and a review date. Feedback never changes a rule; it is summarised for the rule
+  owner instead (11.7.4)
+* an accessible offline HTML page and a short Markdown summary (11.7.5)
+
+    python review.py lab-local/payment.json --repo . --catalog examples/services.json --html-out lab-local/Review.html
+    python review.py feedback add --store lab-local/feedback.jsonl --finding A-1234567890 --verdict false-alarm \\
+        --reason "..." --reviewer ayse --review-by 2027-03-01
+"""
+import argparse
+import hashlib
+import html
+import json
+import subprocess
+import sys
+from collections import Counter, defaultdict
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+VERDICTS = {"false-alarm": "Yanlış alarm", "expected-exception": "Beklenen istisna", "true-issue": "Gerçek hata"}
+STATUS = {"new": ("▲", "YENİ"), "existing": ("●", "MEVCUT BORÇ"), "unknown": ("◆", "TEMEL YOK")}
+SEVERITY = {"critical": 4, "error": 3, "high": 3, "warning": 2, "info": 1}
+RISK = {"P1": 3, "P2": 2, "P3": 1}
+MAX_REVIEW_DAYS = 180
+EXCERPT = 200
+today = date.today  # replaced in tests
+
+
+def short_hash(*parts):
+    return hashlib.sha256("\x1f".join(str(p) for p in parts).encode("utf-8")).hexdigest()[:10]
+
+
+# --------------------------------------------------------------------------- evidence
+
+class Source:
+    """Read files at a pinned commit; never outside the repository."""
+
+    def __init__(self, repo=None, commit=None, excerpts=True):
+        self.repo = Path(repo).resolve() if repo else None
+        self.excerpts = excerpts
+        self.commit = None
+        self.cache = {}
+        if self.repo is not None:
+            try:
+                self.commit = self.git("rev-parse", "--verify", (commit or "HEAD") + "^{commit}").strip()
+            except (OSError, ValueError):
+                self.commit = None
+
+    def git(self, *args):
+        result = subprocess.run(["git", "-C", str(self.repo), *args], capture_output=True, timeout=60)
+        if result.returncode:
+            raise ValueError(result.stderr.decode("utf-8", "replace").strip() or "git")
+        return result.stdout.decode("utf-8", "replace")
+
+    def relative(self, file):
+        path = Path(file)
+        if self.repo is None:
+            return path.as_posix(), not path.is_absolute()
+        absolute = path if path.is_absolute() else (self.repo / path)
+        try:
+            return absolute.resolve().relative_to(self.repo).as_posix(), True
+        except ValueError:
+            return path.name, False
+
+    def lines(self, path):
+        if path not in self.cache:
+            text = None
+            if self.commit:
+                try:
+                    text = self.git("show", f"{self.commit}:{path}")
+                except ValueError:
+                    text = None
+            elif self.repo is not None and (self.repo / path).is_file():
+                text = (self.repo / path).read_text(encoding="utf-8", errors="replace")
+            self.cache[path] = None if text is None else text.splitlines()
+        return self.cache[path]
+
+    def evidence(self, site, role):
+        path, inside = self.relative(site.get("file", ""))
+        item = {"role": role, "service": site.get("service"), "repository": site.get("repository"),
+                "commit": self.commit, "file": path, "line": site.get("line")}
+        if not inside:
+            item.update(state="hidden", note="Kaynak deponun dışında; içerik gösterilmiyor")
+            return item
+        rows = self.lines(path)
+        line = site.get("line")
+        if rows is None:
+            item.update(state="missing", note="Dosya bu sürümde bulunamadı; bulgu eski bir sürüme ait olabilir"
+                        if self.commit else "Kaynak okunamadı")
+        elif not isinstance(line, int) or not 1 <= line <= len(rows):
+            item.update(state="stale", note="Satır bu sürümde yok; bulgu eski bir sürüme ait")
+        else:
+            item["state"] = "ok"
+            if self.excerpts:
+                item["excerpt"] = rows[line - 1].strip()[:EXCERPT]
+        return item
+
+
+# --------------------------------------------------------------------------- feedback
+
+def load_feedback(path):
+    if not path or not Path(path).exists():
+        return []
+    return [json.loads(row) for row in Path(path).read_text(encoding="utf-8").splitlines() if row.strip()]
+
+
+def add_feedback(path, finding, verdict, reason, reviewer, review_by, policy=None):
+    if verdict not in VERDICTS:
+        raise ValueError("Karar " + ", ".join(VERDICTS) + " olmalı")
+    if not reason or not reason.strip() or not reviewer or not reviewer.strip():
+        raise ValueError("Gerekçe ve inceleyen gerekli")
+    due = date.fromisoformat(review_by)
+    if not today() <= due <= today() + timedelta(days=MAX_REVIEW_DAYS):
+        raise ValueError(f"Gözden geçirme tarihi bugünden itibaren en fazla {MAX_REVIEW_DAYS} gün sonrası olmalı")
+    entry = {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "finding": finding,
+             "verdict": verdict, "reason": reason.strip(), "reviewer": reviewer.strip(), "reviewBy": review_by}
+    if policy:
+        entry["policy"] = policy
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "a", encoding="utf-8") as log:
+        log.write(json.dumps(entry, ensure_ascii=False, sort_keys=True) + "\n")
+    return entry
+
+
+# --------------------------------------------------------------------------- packet
+
+def violation_key(v):
+    return v["rule"], v["consumer"], v["provider"], v.get("kind", "event"), v.get("topic", "")
+
+
+def build(report, *, repo=None, commit=None, catalog=None, feedback=(), excerpts=True):
+    source = Source(repo, commit or report.get("head"), excerpts)
+    catalog = catalog or {}
+    architecture = report.get("architecture") or {}
+    after = architecture.get("after", {})
+    policy = after.get("policy")
+    findings = []
+
+    def team(service):
+        return catalog.get(service, {}).get("team")
+
+    for item in report.get("findings", []):
+        decision = item.get("decision") or report.get("decision") or {}
+        impact = item.get("impact", {})
+        chain = [{"service": s, "degree": 1, "path": [hit["service"] for hit in item.get("producers", [])][:1] + [s],
+                  "team": team(s)} for s in impact.get("direct", [])]
+        origin = [hit["service"] for hit in item.get("producers", [])][:1]
+        chain += [{"service": s, "degree": len(p), "path": origin + p, "team": team(s)}
+                  for s, p in sorted(impact.get("potential", {}).items(), key=lambda kv: (len(kv[1]), kv[0]))]
+        change = item.get("change", "")
+        title = item.get("field") and f"{item.get('field')} · {change}" or change
+        evidence = ([source.evidence(s, "yayıncı") for s in item.get("producers", [])]
+                    + [source.evidence(s, "tüketici") for s in item.get("consumers", [])]
+                    + [source.evidence(edge["subscriber"], f"olası etki ({edge['subscriber'].get('service')})")
+                       for edge in impact.get("edges", []) if edge.get("subscriber", {}).get("service")
+                       not in impact.get("direct", [])])
+        findings.append({
+            "id": "C-" + short_hash(item["contract"], item.get("path"), item.get("field"), change),
+            "type": "contract", "status": "new", "title": f"{item['contract']} · {title}",
+            "rule": item.get("rule"), "ruleId": decision.get("id"), "severity": item.get("risk", "high"),
+            "rationale": f"{decision.get('id', 'Karar')} §{decision.get('section', '?')} · {decision.get('check', '')}".strip(),
+            "ruleVersion": {"source": decision.get("source"), "digest": decision.get("sha256")},
+            "services": sorted({c["service"] for c in chain}), "impact": chain, "evidence": evidence,
+            "repair": (item.get("repair") or {}).get("manual") or (
+                f"{item.get('field')} alanını geri yükleyin ve zorunlu tutun veya yeni sürüm yayımlayın."
+                if item.get("field") else None)})
+
+    introduced = architecture.get("introduced")
+    new_keys = {violation_key(v) for v in introduced} if introduced is not None else None
+    for v in after.get("violations", []):
+        key = violation_key(v)
+        status = "unknown" if new_keys is None else ("new" if key in new_keys else "existing")
+        evidence = []
+        for proof in v.get("evidence", []):
+            for role, site in (("çağıran", proof.get("caller")), ("abone", proof.get("subscriber")),
+                               ("yayıncı", proof.get("publisher"))):
+                if site:
+                    evidence.append(source.evidence(site, role))
+        findings.append({
+            "id": "A-" + short_hash(*key), "type": "architecture", "status": status,
+            "title": f"{v['consumer']} → {v['provider']} · {v.get('kind', 'event')} · {v.get('topic', '')}",
+            "rule": v["rule"], "ruleId": v.get("ruleId"), "severity": v.get("severity", "error"),
+            "rationale": v.get("rationale"), "owner": v.get("owner"), "adr": v.get("adr"),
+            "ruleVersion": {k: policy[k] for k in ("id", "version", "digest") if policy and k in policy}
+            or {"note": "Sürümsüz eski politika biçimi"},
+            "path": v.get("path"), "services": [v["consumer"]],
+            "impact": [{"service": v["consumer"], "degree": 1, "path": v.get("path"), "team": team(v["consumer"])}],
+            "evidence": evidence})
+
+    resolved = architecture.get("resolved", [])
+    history = defaultdict(list)
+    for entry in feedback:
+        history[entry["finding"]].append(entry)
+    for finding in findings:
+        notes = history.get(finding["id"], [])
+        if notes:
+            latest = notes[-1]
+            finding["feedback"] = dict(latest, label=VERDICTS[latest["verdict"]], count=len(notes),
+                                       due=date.fromisoformat(latest["reviewBy"]) <= today())
+        criticality = max((int(catalog.get(s, {}).get("criticality") == "critical") for s in finding["services"]),
+                          default=0)
+        finding["rank"] = (0 if finding["status"] == "new" else 1, -int(finding["type"] == "contract"),
+                           -SEVERITY.get(finding["severity"], 2), -criticality, finding["title"])
+    findings.sort(key=lambda f: f["rank"])
+    for number, finding in enumerate(findings, start=1):
+        finding["order"] = number
+        finding.pop("rank")
+
+    alerts = report.get("alerts") or {}
+    risks = [group.get("risk") for group in alerts.get("teams", []) if group.get("risk")]
+    affected = sorted({s for f in findings if f["status"] != "existing" for s in f["services"]})
+    warnings = []
+    coverage = after.get("coverage")
+    if coverage and after.get("compliance") == "partial":
+        warnings.append(f"Kapsam eksik: {coverage['unresolved']} çözümlenemeyen bağlantı, "
+                        f"{coverage['unpublishedTopics']} yayıncısı bulunamayan konu. Tam uyum doğrulanamadı.")
+    for gap in (coverage or {}).get("criticalGaps", []):
+        warnings.append(f"Kritik serviste çözümlenemeyen bağlantı: {gap['service']} · {gap.get('file')}:{gap.get('line')}")
+    if new_keys is None and after.get("violations"):
+        warnings.append("Temel sürümle karşılaştırma yok; ihlallerin yeni mi eski mi olduğu bilinmiyor. "
+                        "PR modunda (archguard.py pr) çalıştırın.")
+    review = report.get("review") or {}
+    if review.get("uncatalogued"):
+        warnings.append("Katalogda eksik servis: " + ", ".join(review["uncatalogued"]))
+    if review.get("unassessed"):
+        warnings.append("Ekip etkisi belirlenemeyen değişiklik: " + ", ".join(review["unassessed"]))
+    if source.commit is None:
+        warnings.append("Sabit commit belirlenemedi; kanıt satırları çalışma kopyasına göredir.")
+    stale = sum(1 for f in findings for e in f["evidence"] if e.get("state") in ("stale", "missing"))
+    if stale:
+        warnings.append(f"{stale} kanıt satırı bu sürümde bulunamadı; eski sürüme ait olabilir.")
+    due = [f["id"] for f in findings if f.get("feedback", {}).get("due")]
+    if due:
+        warnings.append("Gözden geçirme tarihi gelen geri bildirim: " + ", ".join(due))
+
+    rule_input = Counter((f.get("ruleId") or f["rule"], f["feedback"]["verdict"]) for f in findings
+                         if f.get("feedback") and f["feedback"]["verdict"] != "true-issue")
+    summary = {
+        "result": report.get("result"), "commit": source.commit,
+        "newViolations": sum(f["status"] == "new" and f["type"] == "architecture" for f in findings),
+        "existingDebt": architecture.get("existing", sum(f["status"] == "existing" for f in findings)),
+        "resolved": len(resolved), "contractFindings": sum(f["type"] == "contract" for f in findings),
+        "affectedServices": affected,
+        "highestRisk": max(risks, key=RISK.get) if risks else (
+            max((f["severity"] for f in findings if f["status"] != "existing"), key=lambda s: SEVERITY.get(s, 0),
+                default=None)),
+        "order": [f["id"] for f in findings if f["status"] != "existing"][:10],
+        "policy": policy, "warnings": warnings,
+        "ruleOwnerInput": [{"rule": rule, "verdict": verdict, "label": VERDICTS[verdict], "count": count,
+                            "note": "Tek tek geri bildirimler kuralı değiştirmez. Değişiklik için politika taslağı "
+                                    "hazırlayıp onaya sunun (policy.py store draft)."}
+                           for (rule, verdict), count in sorted(rule_input.items())]}
+    return {"version": 1, "summary": summary, "findings": findings, "resolved": resolved}
+
+
+# --------------------------------------------------------------------------- output
+
+def markdown(packet, limit=8):
+    s = packet["summary"]
+    out = [f"**ArchGuard inceleme** · {s['result'] or '?'} · commit `{(s['commit'] or 'bilinmiyor')[:12]}`",
+           f"Yeni ihlal **{s['newViolations']}** · Sözleşme bulgusu **{s['contractFindings']}** · "
+           f"Mevcut borç {s['existingDebt']} · Kapanan {s['resolved']} · En yüksek risk **{s['highestRisk'] or '—'}**",
+           "Etkilenen servisler: " + (", ".join(s["affectedServices"]) or "—")]
+    for warning in s["warnings"]:
+        out.append(f"> ⚠ {warning}")
+    for finding in [f for f in packet["findings"] if f["status"] != "existing"][:limit]:
+        icon, label = STATUS[finding["status"]]
+        first = next((e for e in finding["evidence"] if e.get("state") == "ok"), finding["evidence"][0]
+                     if finding["evidence"] else {})
+        where = f"`{first.get('file')}:{first.get('line')}`" if first else ""
+        out.append(f"{finding['order']}. {icon} {label} · {finding.get('ruleId') or finding['rule']} · "
+                   f"{finding['title']} {where} · `{finding['id']}`")
+    rest = len([f for f in packet["findings"] if f["status"] != "existing"]) - limit
+    if rest > 0:
+        out.append(f"… {rest} bulgu daha HTML raporunda.")
+    return "\n".join(out) + "\n"
+
+
+CSS = """*{box-sizing:border-box}body{font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;color:#102740;background:#fff}
+main{max-width:1100px;margin:0 auto;padding:24px}a.skip{position:absolute;left:-999px}a.skip:focus{left:12px;top:12px;background:#fff;padding:8px;z-index:9}
+:focus-visible{outline:3px solid #285EAB;outline-offset:2px}h1{font-size:1.6rem;margin:.2em 0}h2{font-size:1.2rem;margin-top:1.6em}
+.cards{display:flex;flex-wrap:wrap;gap:12px}.card{flex:1 1 160px;border:1px solid #D5E1E8;border-radius:8px;padding:12px}
+.card b{display:block;font-size:1.5rem}.warn{border-left:4px solid #B5552B;background:#FFF5EF;padding:10px 14px;margin:8px 0}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.filters button{font:inherit;padding:6px 12px;border:1px solid #415A70;border-radius:6px;background:#fff;cursor:pointer}
+.filters button[aria-pressed=true]{background:#102740;color:#fff}details{border:1px solid #D5E1E8;border-radius:8px;margin:10px 0;padding:0 14px}
+summary{cursor:pointer;padding:12px 0;font-weight:600;overflow-wrap:anywhere}.badge{display:inline-block;font-size:.8rem;font-weight:700;padding:2px 8px;border-radius:4px;border:1px solid currentColor;margin-right:6px}
+.new{color:#9B1C1C}.existing{color:#415A70}.unknown{color:#6A458E}table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{border-bottom:1px solid #EFF5F8;padding:6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}code,pre{font-family:ui-monospace,Consolas,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
+th,.nowrap{white-space:nowrap}.state-ok{color:#006E68}.state-stale,.state-missing{color:#9B1C1C}.state-hidden{color:#415A70}
+@media (max-width:640px){main{padding:12px}table,thead,tbody,tr,th,td{display:block}th{display:none}td{border:0;padding:2px 0}td::before{content:attr(data-label) ": ";font-weight:600;color:#415A70}tr{border-bottom:1px solid #D5E1E8;padding:6px 0}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}"""
+
+SCRIPT = """const buttons=[...document.querySelectorAll('.filters button')];const items=[...document.querySelectorAll('[data-status]')];
+const live=document.getElementById('shown');function apply(value){buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===value)));
+let n=0;items.forEach(el=>{const s=el.dataset.status;const show=value==='all'||(value==='active'?s!=='existing':s===value);el.hidden=!show;if(show)n++;});live.textContent=n+' bulgu gösteriliyor';}
+buttons.forEach(b=>b.addEventListener('click',()=>apply(b.dataset.filter)));apply('active');"""
+
+
+def render_html(packet):
+    e = html.escape
+    s = packet["summary"]
+    states = {"ok": "doğrulandı", "stale": "eski sürüm", "missing": "dosya yok", "hidden": "gizli"}
+
+    def evidence_rows(finding):
+        rows = []
+        for ev in finding["evidence"]:
+            state = ev.get("state", "ok")
+            text = f"<code>{e(ev['excerpt'])}</code>" if ev.get("excerpt") else e(ev.get("note", ""))
+            rows.append(f"<tr><td data-label='Rol'>{e(ev['role'])}</td>"
+                        f"<td data-label='Depo'>{e(ev.get('repository') or '—')}</td>"
+                        f"<td data-label='Commit'><code>{e((ev.get('commit') or 'bilinmiyor')[:12])}</code></td>"
+                        f"<td data-label='Konum'><code>{e(str(ev.get('file')))}:{e(str(ev.get('line')))}</code></td>"
+                        f"<td data-label='Durum' class='state-{e(state)} nowrap'>{e(states.get(state, state))}</td>"
+                        f"<td data-label='Satır'>{text}</td></tr>")
+        return "".join(rows) or "<tr><td colspan='6'>Kanıt yok</td></tr>"
+
+    def chain(finding):
+        rows = []
+        for c in finding["impact"]:
+            degree = "Doğrudan" if c["degree"] == 1 else f"Olası {c['degree']}. derece"
+            path = " → ".join(c.get("path") or [c["service"]])
+            rows.append(f"<li>{degree} · <span>{e(path)}</span> · ekip: {e(c.get('team') or 'bilinmiyor')}</li>")
+        return "".join(rows)
+
+    cards = "".join(f"<div class='card'><b>{e(str(v))}</b>{e(k)}</div>" for k, v in (
+        ("Yeni ihlal", s["newViolations"]), ("Sözleşme bulgusu", s["contractFindings"]),
+        ("Mevcut borç", s["existingDebt"]), ("Kapanan", s["resolved"]),
+        ("Etkilenen servis", len(s["affectedServices"])), ("En yüksek risk", s["highestRisk"] or "—")))
+    warnings = "".join(f"<p class='warn' role='note'><strong>Uyarı:</strong> {e(w)}</p>" for w in s["warnings"]) \
+        or "<p>Eksik veri uyarısı yok.</p>"
+    items = []
+    for f in packet["findings"]:
+        icon, label = STATUS[f["status"]]
+        feedback = ""
+        if f.get("feedback"):
+            fb = f["feedback"]
+            feedback = (f"<p><strong>Geri bildirim:</strong> {e(fb['label'])} · {e(fb['reviewer'])} · "
+                        f"{e(fb['reason'])} · gözden geçirme {e(fb['reviewBy'])}"
+                        f"{' (tarihi geldi)' if fb['due'] else ''}</p>")
+        version = f["ruleVersion"]
+        items.append(
+            f"<details data-status='{e(f['status'])}'"
+            f"{'' if f['status'] == 'existing' else ' open' if f['order'] <= 3 else ''}>"
+            f"<summary><span class='badge {e(f['status'])}' aria-label='{e(label)}'>{icon} {e(label)}</span>"
+            f"{f['order']}. {e(f.get('ruleId') or f['rule'] or '')} · {e(f['title'])}</summary>"
+            f"<p>Kimlik <code>{e(f['id'])}</code> · önem {e(str(f['severity']))}"
+            f"{' · gerekçe: ' + e(f['rationale']) if f.get('rationale') else ''}"
+            f"{' · ADR ' + e(f['adr']) if f.get('adr') else ''}</p>"
+            f"<p>Kural sürümü: <code>{e(json.dumps(version, ensure_ascii=False))}</code></p>"
+            f"<h3>Etki zinciri</h3><ul>{chain(f)}</ul>"
+            + (f"<p><strong>Önerilen düzeltme:</strong> {e(f['repair'])}</p>" if f.get("repair") else "")
+            + feedback
+            + f"<h3>Kanıt</h3><table><thead><tr><th>Rol</th><th>Depo</th><th>Commit</th><th>Konum</th><th>Durum</th>"
+              f"<th>Satır</th></tr></thead><tbody>{evidence_rows(f)}</tbody></table></details>")
+    owner = "".join(f"<li>{e(x['rule'])} · {e(x['label'])} · {x['count']} · {e(x['note'])}</li>"
+                    for x in s["ruleOwnerInput"]) or "<li>Yok</li>"
+    return f"""<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>ArchGuard inceleme</title><style>{CSS}</style></head>
+<body><a class="skip" href="#bulgular">Bulgulara geç</a><main>
+<header><h1>ArchGuard inceleme</h1><p>Sonuç {e(str(s['result']))} · commit <code>{e((s['commit'] or 'bilinmiyor')[:12])}</code>
+{(' · politika ' + e(s['policy']['id']) + ' ' + e(s['policy']['digest'][:19])) if s.get('policy') else ''}</p></header>
+<section aria-labelledby="ozet"><h2 id="ozet">Özet</h2><div class="cards">{cards}</div>
+<p>Etkilenen servisler: {e(', '.join(s['affectedServices']) or '—')}</p></section>
+<section aria-labelledby="uyari"><h2 id="uyari">Eksik veri uyarıları</h2>{warnings}</section>
+<section aria-labelledby="bulgular-baslik" id="bulgular"><h2 id="bulgular-baslik">Önerilen inceleme sırası</h2>
+<div class="filters" role="group" aria-label="Bulgu filtresi">
+<button type="button" data-filter="active" aria-pressed="true">Yeni ve temelsiz</button>
+<button type="button" data-filter="new" aria-pressed="false">Yalnızca yeni</button>
+<button type="button" data-filter="existing" aria-pressed="false">Mevcut borç</button>
+<button type="button" data-filter="all" aria-pressed="false">Tümü</button></div>
+<p id="shown" aria-live="polite"></p>{''.join(items) or '<p>Bulgu yok.</p>'}</section>
+<section aria-labelledby="sahip"><h2 id="sahip">Kural sahibine geri bildirim özeti</h2><ul>{owner}</ul></section>
+</main><script>{SCRIPT}</script></body></html>"""
+
+
+# --------------------------------------------------------------------------- command line
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:2] == ["feedback", "add"]:
+        parser = argparse.ArgumentParser(prog="review.py feedback add")
+        parser.add_argument("--store", type=Path, required=True)
+        parser.add_argument("--finding", required=True)
+        parser.add_argument("--verdict", choices=sorted(VERDICTS), required=True)
+        parser.add_argument("--reason", required=True)
+        parser.add_argument("--reviewer", required=True)
+        parser.add_argument("--review-by", required=True, help="YYYY-AA-GG")
+        parser.add_argument("--policy", help="Politika özeti (isteğe bağlı)")
+        args = parser.parse_args(argv[2:])
+        try:
+            entry = add_feedback(args.store, args.finding, args.verdict, args.reason, args.reviewer,
+                                 args.review_by, args.policy)
+        except ValueError as error:
+            print(f"Hata: {error}", file=sys.stderr)
+            return 2
+        print(f"Kaydedildi · {entry['finding']} · {VERDICTS[entry['verdict']]} · gözden geçirme {entry['reviewBy']}")
+        return 0
+    parser = argparse.ArgumentParser(description="ArchGuard raporundan geliştirici inceleme paketi üret")
+    parser.add_argument("report", type=Path)
+    parser.add_argument("--repo", type=Path, help="Kanıt satırları için Git deposu")
+    parser.add_argument("--commit", help="Kanıtın sabitleneceği commit (PR raporunda head kullanılır)")
+    parser.add_argument("--catalog", type=Path)
+    parser.add_argument("--feedback", type=Path, help="Geri bildirim kaydı (JSONL)")
+    parser.add_argument("--no-excerpts", action="store_true", help="Kaynak satırlarını pakete koyma")
+    parser.add_argument("--json-out", type=Path)
+    parser.add_argument("--html-out", type=Path)
+    parser.add_argument("--markdown-out", type=Path)
+    args = parser.parse_args(argv)
+    try:
+        report = json.loads(args.report.read_text(encoding="utf-8"))
+        catalog = None
+        if args.catalog:
+            from ownership import load_catalog
+            catalog = load_catalog(args.catalog)
+        packet = build(report, repo=args.repo, commit=args.commit, catalog=catalog,
+                       feedback=load_feedback(args.feedback), excerpts=not args.no_excerpts)
+    except (ValueError, OSError, KeyError, json.JSONDecodeError) as error:
+        print(f"Hata: {error}", file=sys.stderr)
+        return 2
+    text = markdown(packet)
+    sys.stdout.write(text)
+    for path, data in ((args.json_out, json.dumps(packet, ensure_ascii=False, indent=1) + "\n"),
+                       (args.markdown_out, text), (args.html_out, render_html(packet) if args.html_out else None)):
+        if path:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(data, encoding="utf-8")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

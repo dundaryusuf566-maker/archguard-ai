@@ -1,5 +1,16 @@
 # Değişiklik günlüğü
 
+## Yayımlanmamış · Aşama 11.7
+
+- `review.py` bir ArchGuard raporundan geliştirici inceleme paketi üretir. Özet, yeni ihlalleri mevcut borçtan ayırır ve sözleşme bulgularını, kapanan ihlalleri, etkilenen servisleri, en yüksek riski ve önerilen inceleme sırasını gösterir. Eksik veri uyarıları filtrelerden bağımsız olarak hep görünür: kapsam eksikliği, temel karşılaştırmanın olmaması, katalog dışı servis, eski sürüme ait kanıt.
+- Her bulgunun kararlı bir kimliği var (`A-…`, `C-…`). Kanıtta depo, sabit commit, depo köküne göre yol, satır ve kural sürümü yer alır. Kaynak satırı yalnızca depo içindeyse ve o commit'te okunabiliyorsa gösterilir. Depo dışındaki dosyanın yalnızca adı görünür. Satır o sürümde yoksa "eski sürüme ait" olarak işaretlenir. `--no-excerpts` kaynak satırlarını tamamen çıkarır.
+- Sözleşme bulgularında etki zinciri yayıncıdan başlayıp her serviste ekip ve kanıt satırıyla görünür. Para birimi örneğinde zincir `payments → billing → invoice → ledger → notifications` şeklindedir.
+- `review.py feedback add` yanlış alarm, beklenen istisna veya gerçek hata kararını gerekçe, inceleyen ve en fazla 180 gün sonraki gözden geçirme tarihiyle kaydeder. Geri bildirim kuralı, önemi veya durumu değiştirmez. Kural sahibine sayısal bir özet olarak gider. Tarihi gelen geri bildirim uyarı olur.
+- İnceleme sayfası (`--html-out`) internet bağlantısı gerektirmez. Klavyeyle kullanılabilir ("Bulgulara geç" bağlantısı, görünür odak), dar ekrana uyar, durumları renkten bağımsız işaret ve metinle gösterir (▲ YENİ, ● MEVCUT BORÇ). Uzun servis adları satırı taşırmaz. `--markdown-out` PR yorumu için kısa özet yazar. Demo `lab-local/Review.html` dosyasını da üretir.
+- `archguard.py remediate --test-command` projenin testlerini kaynak kökünün geçici kopyasında, yamadan önce ve sonra çalıştırır. Geçen testleri bozan yama aday listesinden çıkarılır, elle yapılacak adım olarak listelenir ve onaylanamaz. Testler yamadan önce de başarısızsa sonuç güvenilmez olarak işaretlenir. Çalışma ağacı hiç değişmez.
+- `docs/Bilinen-Sinirlar.md` bugüne kadar bilinen tüm sınırları, şimdilik uygulanan güvenli davranışı ve ele alınacakları aşamayı tek listede toplar.
+- 9 yeni test eklendi. Temiz Linux kurulumunda 194 Python ve 22 Node testinin hepsi geçti; yalnızca isteğe bağlı Chromium testi atlandı.
+
 ## Yayımlanmamış · Aşama 11.6
 
 - `examples/accuracy/` altı dilde etiketli referans veri kümesidir: Go, TypeScript, Python, Java, C# ve Rust. Her dilde doğru bağlantılar, sahte eşleşmeler (metin içi, yorum, gölgelenmiş fonksiyon) ve çalışma anında belirlenen konu ve URL'ler vardır. Ek olarak Protobuf, OpenAPI ve GraphQL için 11 sözleşme değişikliği bulunur. Beklenen satırlar kaynaktaki `ACC[kimlik]` işaretlerinden okunur. Toplam 72 bağlantı ve 11 sözleşme vakası.

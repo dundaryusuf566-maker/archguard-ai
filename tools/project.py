@@ -113,6 +113,8 @@ def demo(java=False, csharp=False, rust=False, api=False, workspace=False, twin=
                 raise SystemExit("Demo did not reproduce the expected finding.")
             report.replace(output)
         reports.append(output)
+    run(PYTHON, "review.py", folder / "payment.json", "--repo", ".", "--catalog", "examples/services.json",
+        "--html-out", folder / "Review.html", "--markdown-out", folder / "review.md")
     if api:
         output = folder / "api.json"
         with tempfile.TemporaryDirectory(dir=folder) as staging:

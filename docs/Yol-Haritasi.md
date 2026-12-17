@@ -1,8 +1,8 @@
 # ArchGuard AI · Uygulama ve teslim planı
 
-17 Aralık 2026 · 11.6 sonrası yerel pilot · [PDF sürümü](../output/pdf/ArchGuard-AI-Yol-Haritasi.pdf)
+17 Aralık 2026 · 11.7 sonrası yerel pilot · [PDF sürümü](../output/pdf/ArchGuard-AI-Yol-Haritasi.pdf)
 
-11.5 ve 11.6 aşamaları tamamlandı; sıradaki adım 11.7. Daha sonraki numaralar önerilen sırayı gösterir. 12 ana aşama ve 60 alt görev tanımlanmıştır. Hesaplar için canlı kontrol yapılmadı. Ödeme yöntemi eklenmeyecek, yeni site açılmayacak ve dış gönderim kapalı kalacak.
+11.5, 11.6 ve 11.7 (ikinci kişi testi hariç) tamamlandı; sıradaki adım 12.0. Bilinen sınırlar: [Bilinen-Sinirlar.md](Bilinen-Sinirlar.md). Daha sonraki numaralar önerilen sırayı gösterir. 12 ana aşama ve 60 alt görev tanımlanmıştır. Hesaplar için canlı kontrol yapılmadı. Ödeme yöntemi eklenmeyecek, yeni site açılmayacak ve dış gönderim kapalı kalacak.
 
 11.4 referansında 134 Python ve 22 Node.js testi geçti. Yerel otomasyon sayacı ile Forge rezervasyon sınırı gerçek Atlassian faturasını, Rovo kredisini veya Pipeline dakikalarını ölçmez. Sonraki işlem %75 sınırına ulaşacaksa veya bütçe doğrulanamıyorsa canlı işe başlanmamalı.
 
@@ -112,15 +112,15 @@ Bir geliştirici tek bir bulgudan kod kanıtına, karar belgesine, etkilenen eki
 **Ön koşul** · 11.5 ve 11.6  
 **İlgili dosyalar** · dashboard.py · remediation.py · migration.py · repair.py
 
-- [ ] **11.7.1 · PR özetini sadeleştir**  
+- [x] **11.7.1 · PR özetini sadeleştir** · 17 Aralık · `review.py` özeti  
   Yeni ihlalleri geçmiş borçtan ayır. İlk ekranda etkilenen servis sayısı, en yüksek risk ve önerilen inceleme sırasını ver. Eksik veri uyarısını filtreler açıkken de göster.
-- [ ] **11.7.2 · Kanıta erişim sağla**  
+- [x] **11.7.2 · Kanıta erişim sağla** · 17 Aralık · kanıt, sabit commit, eski satır işareti  
   Her bulguya depo, sabit commit, göreli dosya yolu, satır ve kural sürümü ekle. Erişim olmayan kaynağın içeriğini gizle. Satır artık yoksa eski sürüme ait olduğunu açıkça belirt.
-- [ ] **11.7.3 · Düzeltmeyi sınırla**  
+- [x] **11.7.3 · Düzeltmeyi sınırla** · 17 Aralık · `remediate --test-command`  
   Öneriyi geçici kopyada üret. Önce ve sonra testlerini karşılaştır. Kaynak değiştiyse onayı geçersiz kıl. Otomatik commit ve push kapalı kalsın. Desteklenmeyen işlemde elle yapılacak adımı göster.
-- [ ] **11.7.4 · Geri bildirim al**  
+- [x] **11.7.4 · Geri bildirim al** · 17 Aralık · `review.py feedback add`  
   Yanlış alarm, beklenen istisna ve gerçek hata seçeneklerini ayrı tut. Karar, gerekçe ve gözden geçirme tarihini kaydet. Tek geri bildirim tüm kuruluşun kuralını değiştirmesin.
-- [ ] **11.7.5 · Kullanılabilirliği sına**  
+- [ ] **11.7.5 · Kullanılabilirliği sına** · 17 Aralık · Klavye, dar ekran, renkten bağımsız işaret ve uzun adlar otomatik sınandı. İkinci kişi testi açık (13.1.4).  
   Klavye ile gezinme, küçük ekran, renk dışı durum işaretleri ve uzun servis adlarını kontrol et. İkinci üye katıldığında örnek bir ihlali yardımsız bulup açıklamasını iste.
 
 **Kabul ölçütü** · currency kaldırma örneğinden etki zincirine erişilir. Eski onayla yama uygulanamaz. Önizleme ana çalışma ağacını değiştirmez. Tek bir bulgunun gerekçesi takip edilebilir.

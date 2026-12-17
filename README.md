@@ -16,14 +16,15 @@ ArchGuard AI, altı dilin kaynaklarını AST üzerinden tarar. Olay, HTTP ve mod
 | --- | --- |
 | ~~11.5~~ | Tamamlandı: sürümlü politika, kapsam kuralları, onaylı geçmiş, etki önizlemesi, süreli istisna ve geri alma |
 | ~~11.6~~ | Tamamlandı: altı dilde etiketli doğruluk ölçümü, kapsam durumları, etki zinciri testleri ve kalite eşiği |
-| **11.7** | Geliştirici inceleme akışı (sıradaki) |
+| ~~11.7~~ | Tamamlandı: inceleme paketi, kanıt, geri bildirim, erişilebilir sayfa, testli düzeltme. İkinci kişi testi bekliyor. |
+| **12.0** | Taşınabilir kurulum ve sürüm paketi (sıradaki) |
 | 12.0–12.1 | Taşınabilir kaynak paketi, kimlik ve veri yaşam döngüsü |
 | 12.2–12.4 | Bitbucket PR, Graph ve Jira ekip eşlemesi, Confluence ve Rovo kararları |
 | 13.0–13.1 | Kesinti ve yedek provası, sınırlı ekip pilotu |
 | 14.0 | Kabul kanıtları, sürüm kararı ve kontrollü yayın |
 | 15.0 | GitHub/GitLab, Linux paketi ve Docker, SARIF, İngilizce, lisans ve dış doğrulama |
 
-Sürümlü politika şeması, kapsam birleştirme ve onaylı sürüm geçmişi [mimari kılavuzunda](examples/architecture-guide.md#sürümlü-politikalar) anlatılıyor. Etki önizlemesi, süreli istisnalar ve geri alma da aynı bölümde. [Doğruluk ölçümü ve kapsam](examples/architecture-guide.md#doğruluk-ölçümü-ve-kapsam) 11.6 ile eklendi. Sıradaki aşama 11.7: geliştirici inceleme akışı. 11.5 sonrasındaki sıra öneridir. Görev listesindeki aşamalar yayın veya dış sistemlerde işlem onayı vermez.
+Sürümlü politika şeması, kapsam birleştirme ve onaylı sürüm geçmişi [mimari kılavuzunda](examples/architecture-guide.md#sürümlü-politikalar) anlatılıyor. Etki önizlemesi, süreli istisnalar ve geri alma da aynı bölümde. [Doğruluk ölçümü ve kapsam](examples/architecture-guide.md#doğruluk-ölçümü-ve-kapsam) 11.6 ile eklendi. [Geliştirici incelemesi](examples/architecture-guide.md#geliştirici-incelemesi) 11.7 ile eklendi. Sıradaki aşama 12.0. ArchGuard'ın bugün yapamadıkları [bilinen sınırlar listesinde](docs/Bilinen-Sinirlar.md). 11.5 sonrasındaki sıra öneridir. Görev listesindeki aşamalar yayın veya dış sistemlerde işlem onayı vermez.
 
 ## Hesaplar ve bağlantılar
 
@@ -66,6 +67,15 @@ Linux ve macOS üzerinde gerekirse `python` yerine `python3` kullanın. Komutlar
 1. **setup** Go analiz aracını derler. `npm ci` kök bağımlılıklarını kilit dosyasından yeniden kurar. Bu işlem ilgili `node_modules` dizinini yeniler. Önbellek hazırsa `--offline` eklenebilir. İki Forge uygulamasının bağımlılıkları ve Jira arayüzünün derlenmesi için `--apps` ekleyin. Bu seçenek dağıtım yapmaz.
 2. **demo** üç örneği analiz eder ve `lab-local/Pilot.html` üretir. Dosyayı tarayıcıda açın. Ödeme örneğinde bağımlılık uyumu 100 olsa da zorunlu para birimi alanı eksiktir. Karma dil örneğinde uyum 40'tır. Üç dilli örnekte Go → Python → Go → TypeScript olay zinciri ve bir HTTP döngüsü görünür. Üç örnekte de analiz çıkış kodu 1 beklenir.
 3. **check** sürüm tutarlılığını, Python ve Node testlerini, grafik hesaplarını denetler. Go kaynağı veya kilitler değiştiğinde önce kurulumu yenileyin. Chrome testi için kontrol öncesinde `$env:ARCHGUARD_BROWSER = 'C:\Program Files\Google\Chrome\Application\chrome.exe'` ayarlayın. Değişken yoksa bu test atlanır.
+
+## Geliştirici incelemesi
+
+```powershell
+python review.py lab-local/payment.json --repo . --catalog examples/services.json --html-out lab-local/Review.html --markdown-out lab-local/review.md
+python review.py feedback add --store lab-local/feedback.jsonl --finding C-fe955679b5 --verdict true-issue --reason "Faturalama currency alanını okuyor" --reviewer ayse --review-by 2027-01-31
+```
+
+İnceleme paketi yeni ihlalleri mevcut borçtan ayırır ve önerilen inceleme sırasını gösterir. Her bulgudan sabit commit'teki kanıt satırına, karar belgesine, etkilenen ekiplere ve düzeltme önerisine ulaşılır. [Ayrıntılar](examples/architecture-guide.md#geliştirici-incelemesi)
 
 ## Doğruluk ölçümü
 
