@@ -1,5 +1,13 @@
 # Değişiklik günlüğü
 
+## Yayımlanmamış · Aşama 12.0.1
+
+- `python tools/release.py inventory` çalışma kopyasındaki her dosyayı dört gruba ayırır: sürüme girecek kaynak, yeniden üretilebilir (`.ci-bin`, `node_modules`, `jira-graph/static/app.js`, önbellekler), yerel veri (`lab-local`) ve incelenecek. İncelenecek dosya kaldıkça sürüm hazır sayılmaz.
+- Envanter ayrıca şunları sürüm engeli sayar: sır biçimli içerik (değer yazılmaz), kodun yalnızca yerelde bulunan bir dosyaya başvurması, belgelerde eksik veya Git dışı dosyaya bağlantı, makineye özgü mutlak yol ve 5 MB üzeri izlenen dosya. Sonuç isteğe bağlı olarak JSON'a yazılır.
+- Proje klasöründe ilk envanter: 259 kaynak, 7 yeniden üretilebilir kalem, 1 yerel veri dizini. Sorun yok. Windows'ta büyük/küçük harf ayrımı olmadığı için ortaya çıkan yanlış eşleşme giderildi.
+- `.git` içinde birikmiş 12 artık kilit dosyası temizlendi.
+- 3 yeni test eklendi.
+
 ## Yayımlanmamış · Bilinen sınır K1 kapandı: yapılandırılabilir olay SDK'ları
 
 - Go, Python ve TypeScript tarayıcıları artık olay yayımlayan ve dinleyen fonksiyonları sabit bir pilot kütüphanesinden değil, `events_config.py` yapılandırmasından alır. Yapılandırma `--events-config` (archguard, `pr`, `workspace`, `policy.py preview`, `accuracy.py`) veya `ARCHGUARD_EVENTS_CONFIG` ortam değişkeniyle verilir. Pilot SDK'ları `"includeDefaults": false` denmedikçe tanınmaya devam eder; yapılandırma verilmediğinde davranış değişmez.

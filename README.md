@@ -50,7 +50,7 @@ Yerel örnekleri çalıştırmak için bulut hesabı gerekmez. Aşağıdaki adre
 | `lab-local/` | Çalışma raporları, önbellekler ve varsa kasa veya müşteri verileri. Gerekenleri seçerek ayrı koruyun. Bu klasörü topluca Git’e eklemeyin. |
 | Bilgisayar ve dış hizmetler | Git, Python, Node.js, derleyiciler ve tarayıcı ayrıca kontrol edilir. Hesaplar, erişim izinleri, anahtarlar ve bulut verileri Git kopyasıyla taşınmaz. |
 
-**Devir kontrolü** — Önce `git status --short`, `git diff --stat` ve `git diff --cached --stat` ile kaynak durumunu inceleyin. İlk 11.4 envanterinde 61 izlenmeyen dosya vardı. Eski `lab-local/ArchGuard-AI-0.10.0-rc.1.zip` çoklu depo, kasa, izleme ve kurtarma modüllerini içermiyor. Güncel yedeği ayrı bir dizinde kurup tam testle doğrulamadan bu arşive veya yalnızca uzak depoya güvenmeyin. Parola, API belirteci ve kasa anahtarlarını belgelerde veya depoda saklamayın.
+**Devir kontrolü** — `python tools/release.py inventory` her dosyayı kaynak, yeniden üretilebilir, yerel veri veya incelenecek olarak sınıflandırır. Sır biçimli içerik, yerelde kalan bağımlılık, kırık belge bağlantısı ve makineye özgü yol bulursa durur. İlk 11.4 envanterinde 61 izlenmeyen dosya vardı; 17 Aralık envanterinde sorun yok. Eski `lab-local/ArchGuard-AI-0.10.0-rc.1.zip` çoklu depo, kasa, izleme ve kurtarma modüllerini içermiyor. Güncel yedeği ayrı bir dizinde kurup tam testle doğrulamadan bu arşive veya yalnızca uzak depoya güvenmeyin. Parola, API belirteci ve kasa anahtarlarını belgelerde veya depoda saklamayın.
 
 ## İlk çalıştırma
 
