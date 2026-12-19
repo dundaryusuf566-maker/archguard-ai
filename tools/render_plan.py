@@ -1,15 +1,17 @@
-from reportlab.pdfgen import canvas
-from reportlab.pdfbase import pdfmetrics as fm
-from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.lib.colors import HexColor
-from reportlab.lib.utils import simpleSplit
+# Render the roadmap PDF from docs/plan-data.json:
+#   python tools/project.py docs      (once: pinned reportlab from requirements-docs.txt under .ci-bin/docs)
+#   python tools/render_plan.py [--date "17 ARALIK 2026"] [--out output/pdf/ArchGuard-AI-Yol-Haritasi.pdf]
+# Arial is used when present; Liberation Sans has identical metrics and keeps the layout on Linux.
 from pathlib import Path
 import json
 import sys
-# Render the roadmap PDF from docs/plan-data.json:
-#   python tools/render_plan.py [--date "17 ARALIK 2026"] [--out output/pdf/ArchGuard-AI-Yol-Haritasi.pdf]
-# Arial is used when present; Liberation Sans has identical metrics and keeps the layout on Linux.
 ROOT=Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT/".ci-bin"/"docs"))
+from reportlab.pdfgen import canvas  # noqa: E402
+from reportlab.pdfbase import pdfmetrics as fm  # noqa: E402
+from reportlab.pdfbase.ttfonts import TTFont  # noqa: E402
+from reportlab.lib.colors import HexColor  # noqa: E402
+from reportlab.lib.utils import simpleSplit  # noqa: E402
 FONTS=[('C:/Windows/Fonts/arial.ttf','C:/Windows/Fonts/arialbd.ttf'),
  ('/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf','/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf'),
  ('/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf','/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf'),

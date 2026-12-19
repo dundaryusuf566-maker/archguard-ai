@@ -21,7 +21,13 @@ folder and runs setup, every parser install, ``doctor --strict``, the strict tes
 suite (a skipped test fails), Node tests, all demos and the accuracy gate there.
 Reports written in that folder must not contain its absolute path.
 
-    python tools/release.py clean-check [--keep] [--offline] [--reuse-parsers]
+    python tools/release.py clean-check [--keep] [--offline] [--reuse-parsers] [--package ZIP]
+
+``version``, ``package`` and ``verify-package`` (12.0.4) live in release_package.py:
+
+    python tools/release.py version [--set 0.12.0-rc.1]
+    python tools/release.py package [--out lab-local/release]
+    python tools/release.py verify-package lab-local/release/ArchGuard-AI-<version>.zip
 """
 import argparse
 import ast
@@ -124,19 +130,20 @@ def code_references(tracked):
     return missing
 
 
-def document_links(tracked):
+def document_links(tracked, root=None):
+    root = root or ROOT
     broken = []
     for name in sorted(n for n in tracked if n.endswith(".md")):
-        text = (ROOT / name).read_text(encoding="utf-8")
+        text = (root / name).read_text(encoding="utf-8")
         for target in LINK.findall(text):
             if target.startswith(("http://", "https://", "mailto:", "#")):
                 continue
             plain = target.split("#", 1)[0]
             if not plain:
                 continue
-            resolved = ((ROOT / name).parent / plain).resolve()
+            resolved = ((root / name).parent / plain).resolve()
             try:
-                relative = resolved.relative_to(ROOT).as_posix()
+                relative = resolved.relative_to(root.resolve()).as_posix()
             except ValueError:
                 broken.append(dict(file=name, link=target, reason="depo dışı"))
                 continue
@@ -148,10 +155,11 @@ def document_links(tracked):
     return broken
 
 
-def machine_paths(tracked):
+def machine_paths(tracked, root=None):
+    root = root or ROOT
     found = []
     for name in sorted(tracked):
-        path = ROOT / name
+        path = root / name
         if (path.suffix not in TEXT or not path.is_file() or name.startswith("examples/accuracy/")
                 or name in PATH_RULES):
             continue
@@ -231,9 +239,10 @@ def leaks(folder):
     return found
 
 
-def clean_check(keep=False, offline=False, reuse_parsers=False, allow_skip=(), folder=None):
+def clean_check(keep=False, offline=False, reuse_parsers=False, allow_skip=(), folder=None, package=None):
     started = time.time()
     head = git("rev-parse", "HEAD").decode().strip()
+    source = "commit"
     destination = Path(folder) if folder else Path(tempfile.mkdtemp(prefix="archguard-clean-"))
     destination.mkdir(parents=True, exist_ok=True)
     steps, ok = [], True
@@ -247,7 +256,7 @@ def clean_check(keep=False, offline=False, reuse_parsers=False, allow_skip=(), f
         eol = ""
     # Child Pythons write to a pipe; without this a Turkish Windows console code page garbles their output.
     environment.update(PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
-    if eol in ("true", "input"):
+    if eol in ("true", "input") and not package:
         tools.append(f"Git core.autocrlf={eol}: kaynaklar bu ayarın ürettiği satır sonlarıyla açıldı")
     local_go = ROOT / ".ci-bin" / "go" / "bin"
     if (local_go / ("go.exe" if os.name == "nt" else "go")).is_file() and not shutil.which("go"):
@@ -270,9 +279,14 @@ def clean_check(keep=False, offline=False, reuse_parsers=False, allow_skip=(), f
         return passed
 
     try:
-        unpack(destination)
+        if package:
+            import release_package
+            manifest = release_package.unpack_package(package, destination)
+            head, source = manifest["commit"], f"paket {Path(package).name}"
+        else:
+            unpack(destination)
         steps.append(dict(step="kaynakları aç", passed=True, exit=0, seconds=0.0,
-                          tail=[f"commit {head[:12]} · {sum(1 for _ in destination.rglob('*'))} öğe"]))
+                          tail=[f"{source} · commit {head[:12]} · {sum(1 for _ in destination.rglob('*'))} öğe"]))
         if step("kurulum", [python, "tools/project.py", "setup"] + (["--offline"] if offline else [])):
             for name in PARSERS:
                 local = ROOT / ".ci-bin" / name
@@ -295,7 +309,7 @@ def clean_check(keep=False, offline=False, reuse_parsers=False, allow_skip=(), f
     finally:
         if not keep:
             shutil.rmtree(destination, ignore_errors=True)
-    return {"version": 1, "head": head, "ok": ok, "folder": str(destination) if keep else None,
+    return {"version": 1, "head": head, "source": source, "ok": ok, "folder": str(destination) if keep else None,
             "seconds": round(time.time() - started, 1), "offline": offline, "reuseParsers": reuse_parsers,
             "allowedSkips": list(allow_skip), "tools": tools, "steps": steps}
 
@@ -319,17 +333,36 @@ def main(argv=None):
     clean.add_argument("--allow-skip", action="append", default=[], metavar="TEXT")
     clean.add_argument("--dir", type=Path, help="Geçici klasör yerine bu boş klasörü kullan")
     clean.add_argument("--json-out", type=Path, default=ROOT / "lab-local" / "clean-check.json")
+    clean.add_argument("--package", type=Path, metavar="ZIP",
+                       help="Commit yerine doğrulanmış sürüm paketini aç ve onunla kur")
+    ver = commands.add_parser("version", help="Sürüm numarasının her yerde aynı olduğunu denetle")
+    ver.add_argument("--set", metavar="SÜRÜM", help="package.json, package-lock.json ve README'yi güncelle")
+    pack = commands.add_parser("package", help="Commit'li kaynaklardan izin listeli ZIP ve SHA-256 üret")
+    pack.add_argument("--out", type=Path, default=ROOT / "lab-local" / "release")
+    check = commands.add_parser("verify-package", help="Paketi yeni klasöre açıp yeniden doğrula")
+    check.add_argument("zip", type=Path)
+    check.add_argument("--keep", type=Path, metavar="KLASÖR", help="Açılan paketi bu boş klasörde bırak")
+    for command in (pack, check):
+        command.add_argument("--json-out", type=Path)
     args = parser.parse_args(argv)
+    if args.command in ("version", "package", "verify-package"):
+        return package_commands(args)
     if args.command == "clean-check":
+        if args.package:
+            import release_package
+            verified = release_package.verify(args.package)
+            if not verified["ok"]:
+                print("Paket doğrulanamadı; önce python tools/release.py verify-package çalıştırın.")
+                return 1
         before = inventory()
-        if before["problems"]:
+        if before["problems"] and not args.package:
             print("Envanter temiz değil; önce python tools/release.py inventory sorunlarını giderin.")
             return 1
         if args.dir and args.dir.exists() and any(args.dir.iterdir()):
             print("--dir boş bir klasör olmalı")
             return 2
-        result = clean_check(args.keep, args.offline, args.reuse_parsers, args.allow_skip, args.dir)
-        print("\nTemiz kurulum · commit " + result["head"][:12] + f" · {result['seconds']} sn")
+        result = clean_check(args.keep, args.offline, args.reuse_parsers, args.allow_skip, args.dir, args.package)
+        print(f"\nTemiz kurulum · {result['source']} · commit " + result["head"][:12] + f" · {result['seconds']} sn")
         for item in result["steps"]:
             print(f"  {'✓' if item['passed'] else '✗'} {item['step']} ({item['seconds']} sn)")
         if result["reuseParsers"]:
@@ -351,6 +384,66 @@ def main(argv=None):
         args.json_out.parent.mkdir(parents=True, exist_ok=True)
         args.json_out.write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return int(bool(result["problems"]))
+
+
+def save(path, result):
+    if path:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+
+def package_commands(args):
+    import release_package
+    if args.command == "version":
+        if args.set:
+            try:
+                release_package.set_version(ROOT, args.set)
+            except ValueError as error:
+                print(error)
+                return 2
+            print(f"Sürüm {args.set} olarak yazıldı: package.json, package-lock.json, README.md")
+        found = release_package.versions(ROOT)
+        print("Sürüm · " + str(found["package.json"]))
+        for place, value in found.items():
+            print(f"  {'✓' if value == found['package.json'] else '✗'} {place}: {value}")
+        problems = release_package.version_problems(ROOT)
+        for problem in problems:
+            print("SORUN " + problem)
+        print("Sonuç · " + ("tutarsız" if problems else "tutarlı"))
+        return int(bool(problems))
+    if args.command == "package":
+        result = release_package.build(ROOT, args.out)
+        if not result["ok"]:
+            for problem in result["problems"]:
+                print("SORUN " + problem)
+            print("Sonuç · paket üretilmedi")
+            save(args.json_out, result)
+            return 1
+        print(f"Sürüm paketi · {result['version']} · commit {result['commit'][:12]} · {result['seconds']} sn")
+        print(f"  {Path(result['zip']).name} · {result['files']} dosya · {result['bytes'] // 1024} KB")
+        print(f"  SHA-256       {result['sha256']}")
+        print(f"  İçerik özeti  {result['contentDigest']}  (aynı commit için her makinede aynı)")
+        for item in result["excluded"]:
+            print(f"  Dışarıda: {item['path']} · {item['reason']}")
+        shown = Path(result["zip"]).resolve()
+        shown = shown.relative_to(ROOT).as_posix() if shown.is_relative_to(ROOT) else shown.as_posix()
+        print("Sonuç · paket hazır; şimdi: python tools/release.py verify-package " + shown)
+        save(args.json_out, result)
+        return 0
+    if args.keep and args.keep.exists() and any(args.keep.iterdir()):
+        print("--keep boş bir klasör olmalı")
+        return 2
+    result = release_package.verify(args.zip, args.keep)
+    print(f"Paket doğrulama · {args.zip.name} · sürüm {result.get('version')} · commit {str(result.get('commit'))[:12]}")
+    for item in result["checks"]:
+        print(f"  {'✓' if item['passed'] else '✗'} {item['step']}" + (f" · {item['note']}" if item.get("note") else ""))
+        for problem in item["problems"]:
+            print(f"      {problem}")
+    if result.get("root"):
+        print(f"  Açılan paket: {result['root']}")
+    print("Sonuç · " + ("paket doğrulandı" if result["ok"] else "paket doğrulanamadı"))
+    save(args.json_out, result)
+    return 0 if result["ok"] else 1
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@
 
 ArchGuard AI, altı dilin kaynaklarını AST üzerinden tarar. Olay, HTTP ve modül bağımlılıklarını servis kataloğuyla eşleştirir. Katman ihlallerini, yasak bağlantıları ve döngüleri raporlar. Zorunlu sözleşme alanlarındaki değişiklikler ayrı değerlendirilir. Yerel pilot için Atlassian hesabı, Forge CLI veya ödeme bilgisi gerekmez.
 
-**Sürüm** · `0.10.0-rc.1` · Yerel sürüm adayı · [Değişiklikler](CHANGELOG.md)
+**Sürüm** · `0.12.0-rc.1` · Yerel sürüm adayı · [Değişiklikler](CHANGELOG.md)
 
 ## Projenin durumu ve yol haritası
 
@@ -50,7 +50,9 @@ Yerel örnekleri çalıştırmak için bulut hesabı gerekmez. Aşağıdaki adre
 | `lab-local/` | Çalışma raporları, önbellekler ve varsa kasa veya müşteri verileri. Gerekenleri seçerek ayrı koruyun. Bu klasörü topluca Git’e eklemeyin. |
 | Bilgisayar ve dış hizmetler | Git, Python, Node.js, derleyiciler ve tarayıcı ayrıca kontrol edilir. Hesaplar, erişim izinleri, anahtarlar ve bulut verileri Git kopyasıyla taşınmaz. |
 
-**Devir kontrolü** — `python tools/release.py inventory` her dosyayı kaynak, yeniden üretilebilir, yerel veri veya incelenecek olarak sınıflandırır. Sır biçimli içerik, yerelde kalan bağımlılık, kırık belge bağlantısı ve makineye özgü yol bulursa durur. İlk 11.4 envanterinde 61 izlenmeyen dosya vardı; 17 Aralık envanterinde sorun yok. Eski `lab-local/ArchGuard-AI-0.10.0-rc.1.zip` çoklu depo, kasa, izleme ve kurtarma modüllerini içermiyor. Güncel yedeği ayrı bir dizinde kurup tam testle doğrulamadan bu arşive veya yalnızca uzak depoya güvenmeyin. Parola, API belirteci ve kasa anahtarlarını belgelerde veya depoda saklamayın.
+**Devir kontrolü** — `python tools/release.py inventory` her dosyayı kaynak, yeniden üretilebilir, yerel veri veya incelenecek olarak sınıflandırır. Sır biçimli içerik, yerelde kalan bağımlılık, kırık belge bağlantısı ve makineye özgü yol bulursa durur. İlk 11.4 envanterinde 61 izlenmeyen dosya vardı; 17 Aralık envanterinde sorun yok. Eski `lab-local/ArchGuard-AI-0.10.0-rc.1.zip` çoklu depo, kasa, izleme ve kurtarma modüllerini içermiyor; yedek olarak kullanmayın. Parola, API belirteci ve kasa anahtarlarını belgelerde veya depoda saklamayın.
+
+**Sürüm paketi** — `python tools/release.py version` sürüm numarasının `package.json`, kilit dosyası, bu README ve CHANGELOG'da aynı olduğunu denetler. `python tools/release.py package` commit'li kaynaktan, `tools/release-allowlist.txt` izin listesine göre `lab-local/release/ArchGuard-AI-<sürüm>.zip` ve `.zip.sha256` üretir. İzin listesindeki hiçbir kurala uymayan yeni dosya paketi durdurur. `python tools/release.py verify-package lab-local/release/ArchGuard-AI-<sürüm>.zip` paketi yeni klasöre açar; özeti, her dosyayı, sürümü, sır ve yerel veri yokluğunu, kritik modülleri, içe aktarmaları ve belge bağlantılarını yeniden denetler. `python tools/release.py clean-check --package <zip>` aynı paketle tam temiz kurulum yapar. Paket imzalı değildir; ayrıntı [Bilinen sınırlar](docs/Bilinen-Sinirlar.md) O5 ve O6.
 
 ## İlk çalıştırma
 

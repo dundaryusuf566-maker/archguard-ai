@@ -1,6 +1,20 @@
 # Değişiklik günlüğü
 
-## Yayımlanmamış · Aşama 12.0.3
+## 0.12.0-rc.1 · Yerel sürüm adayı · 19 Aralık 2026
+
+0.10.0-rc.1'den bu yana yapılan aşamalar (10.1–12.0.4) bu sürüm adayında toplandı. Aday Linux ve Windows'ta temiz kurulumdan geçti. Dağıtılmadı, etiketlenmedi ve uzak depoya gönderilmedi. Bilinen sınırlar [docs/Bilinen-Sinirlar.md](docs/Bilinen-Sinirlar.md) dosyasında listeleniyor.
+
+### Aşama 12.0.4 · Sürüm paketi
+
+- Sürüm numarası tek yerde tanımlanıyor: `package.json`. `python tools/release.py version` bu numaranın `package-lock.json` içindeki iki alanda, README'deki sürüm satırında ve CHANGELOG'un en üst başlığında aynı olduğunu denetler. `--set` ilk üç yeri birlikte günceller; CHANGELOG girdisi elle yazılır. Önceki "Yayımlanmamış" başlıkları bu sürümün altına alındı.
+- `python tools/release.py package` paketi yalnızca commit'li kaynaktan üretir. Commit'lenmemiş değişiklik, envanter sorunu veya sürüm tutarsızlığı varsa durur.
+- Pakete girecek dosyaları `tools/release-allowlist.txt` belirler. İzlenen her dosya bir "al" veya gerekçeli "dışarıda bırak" kuralına uymalı. Hiçbir kurala uymayan yeni dosya ve hiçbir dosyaya uymayan kural paketi durdurur. `lab-local/`, `.ci-bin/`, `node_modules/` ve `__pycache__` kuraldan bağımsız olarak hiçbir pakete girmez. Kritik modüllerden biri dışarıda kalırsa paket üretilmez.
+- Çıktılar `lab-local/release/` altına yazılır: `ArchGuard-AI-<sürüm>.zip` ve `sha256sum -c` ile denetlenebilen `.zip.sha256`. Arşivin içindeki `RELEASE-MANIFEST.json` her dosyanın SHA-256 özetini, boyutunu, commit'i ve dışarıda bırakılan dosyaları gerekçeleriyle listeler. İçerik özeti yalnızca commit'e ve izin listesine bağlıdır, bu yüzden her makinede aynı çıkar. ZIP dosyasının kendi özeti aynı makinede tekrar üretildiğinde aynıdır, ancak farklı zlib sürümleri arasında farklı olabilir.
+- `python tools/release.py verify-package <zip>` paketi yeni bir klasöre açar ve şunları yeniden denetler: SHA-256 özeti, güvenli arşiv yolları (mutlak yol, `..`, bağlantı, yinelenen ad yok), her dosyanın manifestle birebir uyuşması, sürüm tutarlılığı, yerel veri ve sır biçimli içerik olmaması, makineye özgü yol olmaması, kritik modüllerin varlığı, bütün Python dosyalarının derlenmesi ve yerel içe aktarmaların paket içinde çözülmesi, JavaScript `require`/`import` hedeflerinin bulunması ve paketlerin `package.json` içinde tanımlı olması, belge bağlantılarının paket içinde çözülmesi. Eski 0.10.0-rc.1 arşivindeki gibi eksik bir modül bu adımda yakalanır.
+- `python tools/release.py clean-check --package <zip>` temiz kurulumu commit yerine doğrulanmış paketle yapar.
+- Yol haritası PDF'i pakete girmez; `docs/plan-data.json` dosyasından `tools/render_plan.py` ile yeniden üretilir.
+
+### Aşama 12.0.3
 
 - **Bilinen sınır K3 kapandı.** Altı tarayıcı da ayrıştırılamayan bir kaynak dosyasını artık analizi durdurmadan atlar ve dosya, satır ve neden bilgisiyle `unparsed` olarak raporlar. Java'da hatalı derleme birimi kurtarılmış ağaçtan taranmaz, böylece sahte bağlantı oluşmaz. Mimari sonuçta `coverage.unparsedFiles` görünür ve uyum "tam" değil "kısmi" sayılır. Varsayılan çıkış kodu yine başarısızdır, ancak artık eksiksiz bir raporla birlikte. `--allow-unparsed` bu durumu uyarıya indirir.
 - **Hata düzeltmesi.** PR modunda "çözülemedi" kayıtları depoya göreli yola çevrilmiyordu; raporda geçici klasör yolu kalıyordu (11.6'dan beri). Düzeltildi. Çoklu depo taramasında ayrıştırılamayan dosyalar da depo bilgisini taşır.
@@ -13,7 +27,7 @@
 - **Windows'ta temiz kurulum geçti** (19 Aralık, commit `dfe0115`, 242 sn). Ortam: Windows 10.0.26300, Python 3.13.14, Go 1.27.5 (`.ci-bin/go`), Node 24.20.0, JDK 21.0.13, Chrome standart klasörden bulundu, Git `core.autocrlf=true`. Altı ayrıştırıcı indirilerek kuruldu. Katı testte 228 Python testi geçti, atlanan yok. Ardından Node testleri, tüm demolar, doğruluk ölçümü ve yol sızıntısı denetimi de geçti. Bu denetim iki gerçek sorunu yakaladı (CRLF yama önizlemesi ve tarayıcı bulma); ikisi de yukarıda düzeltildi.
 - 16 yeni test eklendi; 4 eski test yeni davranışa göre güncellendi.
 
-## Yayımlanmamış · Aşama 12.0.2 · Araç zinciri ve Windows doğrulaması
+### Aşama 12.0.2 · Araç zinciri ve Windows doğrulaması
 
 - `python tools/project.py doctor` gerekli araçların (Python ≥3.10, Git ≥2.30, Node ≥20, npm ≥10, Go ≥1.22) ve isteğe bağlı JDK ≥17'nin sürümünü, yolunu ve doğrulanmış sürümleri gösterir. Ayrıca altı ayrıştırıcı paketini ve Chrome testinin durumunu listeler. Eksik veya eski araç için kurulum komutu önerir. Gerekli araç eksikse başarısız olur. `--strict` isteğe bağlı eksikleri de başarısız sayar; `--json-out` sonucu kaydeder.
 - Aynı komut sürüm sabitlemeyi de denetler. `requirements*.txt` satırları tam sürüme sabit olmalı (`==`). Üç npm kilidi `lockfileVersion 3` olmalı ve `package.json` ile birebir tutarlı olmalı; aralıklı sürüm (`^`, `~`) kabul edilmez. İki Forge manifesti `nodejs22.x` kullanmalı. Bugünkü durum: hepsi tutarlı.
@@ -22,7 +36,7 @@
 - `python tools/project.py` komut verilmeden çalıştırıldığında sık kullanılan komutları Türkçe listeler.
 - 8 yeni test eklendi.
 
-## Yayımlanmamış · Aşama 12.0.1
+### Aşama 12.0.1
 
 - `python tools/release.py inventory` çalışma kopyasındaki her dosyayı dört gruba ayırır: sürüme girecek kaynak, yeniden üretilebilir (`.ci-bin`, `node_modules`, `jira-graph/static/app.js`, önbellekler), yerel veri (`lab-local`) ve incelenecek. İncelenecek dosya kaldıkça sürüm hazır sayılmaz.
 - Envanter ayrıca şunları sürüm engeli sayar: sır biçimli içerik (değer yazılmaz), kodun yalnızca yerelde bulunan bir dosyaya başvurması, belgelerde eksik veya Git dışı dosyaya bağlantı, makineye özgü mutlak yol ve 5 MB üzeri izlenen dosya. Sonuç isteğe bağlı olarak JSON'a yazılır.
@@ -30,7 +44,7 @@
 - `.git` içinde birikmiş 12 artık kilit dosyası temizlendi.
 - 3 yeni test eklendi.
 
-## Yayımlanmamış · Bilinen sınır K1 kapandı: yapılandırılabilir olay SDK'ları
+### Bilinen sınır K1 kapandı: yapılandırılabilir olay SDK'ları
 
 - Go, Python ve TypeScript tarayıcıları artık olay yayımlayan ve dinleyen fonksiyonları sabit bir pilot kütüphanesinden değil, `events_config.py` yapılandırmasından alır. Yapılandırma `--events-config` (archguard, `pr`, `workspace`, `policy.py preview`, `accuracy.py`) veya `ARCHGUARD_EVENTS_CONFIG` ortam değişkeniyle verilir. Pilot SDK'ları `"includeDefaults": false` denmedikçe tanınmaya devam eder; yapılandırma verilmediğinde davranış değişmez.
 - Desteklenen kalıplar: adla içe aktarılan fonksiyon (`emit("t", p)`), içe aktarılan modül, ad alanı veya varsayılan nesnenin metodu (`bus.emit(...)`) ve Python'da yapılandırılmış istemci sınıfının yerel veya modül değişkenindeki örneği (`producer = Producer(...)`, `producer.produce("t", ...)`). Konu konuma, Python anahtar sözcüğüne (`topic=`) veya TypeScript nesne özelliğine (`send({topic: "t"})`) göre okunur. Konu listeleri her konu için ayrı bağlantı üretir. Çözülemeyen konu, mevcut kurala göre "çözülemedi" olarak bildirilir.
@@ -40,7 +54,7 @@
 - 7 yeni test eklendi. Temiz Linux kurulumunda 201 Python ve 22 Node testinin hepsi geçti.
 - Geride kalan daha dar sınırlar `docs/Bilinen-Sinirlar.md` içinde K1a olarak listelendi.
 
-## Yayımlanmamış · Aşama 11.7
+### Aşama 11.7
 
 - `review.py` bir ArchGuard raporundan geliştirici inceleme paketi üretir. Özet, yeni ihlalleri mevcut borçtan ayırır ve sözleşme bulgularını, kapanan ihlalleri, etkilenen servisleri, en yüksek riski ve önerilen inceleme sırasını gösterir. Eksik veri uyarıları filtrelerden bağımsız olarak hep görünür: kapsam eksikliği, temel karşılaştırmanın olmaması, katalog dışı servis, eski sürüme ait kanıt.
 - Her bulgunun kararlı bir kimliği var (`A-…`, `C-…`). Kanıtta depo, sabit commit, depo köküne göre yol, satır ve kural sürümü yer alır. Kaynak satırı yalnızca depo içindeyse ve o commit'te okunabiliyorsa gösterilir. Depo dışındaki dosyanın yalnızca adı görünür. Satır o sürümde yoksa "eski sürüme ait" olarak işaretlenir. `--no-excerpts` kaynak satırlarını tamamen çıkarır.
@@ -51,7 +65,7 @@
 - `docs/Bilinen-Sinirlar.md` bugüne kadar bilinen tüm sınırları, şimdilik uygulanan güvenli davranışı ve ele alınacakları aşamayı tek listede toplar.
 - 9 yeni test eklendi. Temiz Linux kurulumunda 194 Python ve 22 Node testinin hepsi geçti; yalnızca isteğe bağlı Chromium testi atlandı.
 
-## Yayımlanmamış · Aşama 11.6
+### Aşama 11.6
 
 - `examples/accuracy/` altı dilde etiketli referans veri kümesidir: Go, TypeScript, Python, Java, C# ve Rust. Her dilde doğru bağlantılar, sahte eşleşmeler (metin içi, yorum, gölgelenmiş fonksiyon) ve çalışma anında belirlenen konu ve URL'ler vardır. Ek olarak Protobuf, OpenAPI ve GraphQL için 11 sözleşme değişikliği bulunur. Beklenen satırlar kaynaktaki `ACC[kimlik]` işaretlerinden okunur. Toplam 72 bağlantı ve 11 sözleşme vakası.
 - `python accuracy.py` (veya `python tools/project.py accuracy`) dil ve bağlantı türü bazında doğru bulgu, yanlış alarm, kaçırılan ilişki ile bildirilen ve sessiz kalan belirsiz vakaları ölçer. Kritik vaka sessiz geçerse, referansa göre gerileme olursa veya bir dil araç eksikliğinden ölçülemezse başarısız olur. HTML ve JSON rapor üretir.
@@ -64,7 +78,7 @@
 - Go analiz aracı güncellendi. Eski derlenmiş araç anlaşılır bir hatayla reddedilir. `python tools/project.py setup` ile yeniden derleyin.
 - 15 yeni test eklendi. Temiz bir Linux kurulumunda (Go 1.24, JDK, Node 22, tüm ayrıştırıcılar) 185 Python ve 22 Node testinin hepsi geçti; yalnızca isteğe bağlı Chromium testi atlandı.
 
-## Yayımlanmamış · Aşama 11.5.4–11.5.5
+### Aşama 11.5.4–11.5.5
 
 - `python policy.py preview` kaynakları bir kez tarar. Ardından yürürlükteki ve aday politikayı aynı sonuç üzerinde karşılaştırır. `--revision` ile kaynaklar çalışma ağacına dokunmadan belirli bir Git commit'inden okunur. Yeni, kapanan, istisnaya alınan ve değişmeyen ihlaller ile önemi değişen bulgular servis ve takım bazında listelenir. Önizleme politika deposuna ve dış sistemlere yazmaz.
 - Politikaya süreli `exceptions` eklendi. Her istisna kural kimliği, tüketici, sağlayıcı, sahip, gerekçe ve bitiş tarihi ister. Bitiş günü dahil geçerlidir. Süresi dolan istisna kendiliğinden uygulanmaz ve ihlal yeniden başarısız sayılır. Kullanılmayan istisnalar raporlanır. Alt kapsam, üst kapsamdaki zorunlu kurala istisna tanımlayamaz.
@@ -73,7 +87,7 @@
 - İstisna kapsamındaki ihlaller puandan düşülmez, yalnızca başarısızlık sonucundan çıkarılır. Rapor satırlarında sahip ve bitiş tarihiyle gösterilir.
 - 14 yeni test eklendi. Toplam 36 politika testi geçiyor.
 
-## Yayımlanmamış · Aşama 11.5.1–11.5.3
+### Aşama 11.5.1–11.5.3
 
 - `policy.py` ile sürümlü `archguard.policy/v1` şeması eklendi. Her kuralın sabit kimliği, gerekçesi, önem derecesi, zorunluluk düzeyi, sorumlu ekibi ve varsa ADR bağlantısı vardır. Katman, döngü ve tanımsız servis denetimleri de kendi kimlikleriyle (`AG-LAYER`, `AG-CYCLE`, `AG-UNMAPPED`) raporlanır.
 - `python policy.py upgrade` eski `layers/allows/forbidden` dosyasını kayıpsız dönüştürür. Eski ve yeni biçim aynı bağımlılıkları, puanı ve çıkış kodunu üretir. Analiz, panel ve PR akışı iki biçimi de kabul eder.
@@ -82,67 +96,67 @@
 - v1 politikayla üretilen raporlar `architecture.after.policy` altında politika kimliğini, sürümünü ve özetini taşır. İhlal satırları kural kimliğini ve önem derecesini gösterir.
 - Örnek kapsam dosyaları `examples/policies/` altında. 22 yeni test eklendi.
 
-## Yayımlanmamış · Aşama 11.1
+### Aşama 11.1
 
 - Döngü araması güçlü bağlı bileşenlerle sınırlandı. Etki sıralaması ortak alt yolları tekrar hesaplamadan servis ve takım kümelerini birleştirir.
 - PR ve çoklu depo analizlerinde kaynak nesneleri artık Git'ten en fazla 64'lü gruplarla okunur.
 - `python tools/project.py scale` ile gerçek Git dizinlerinde sentetik yük ölçümü, seri ve paralel sonuç eşitliği, CPU ve bellek örneklemesi, yapılandırılabilir performans eşikleri ve çevrimdışı raporlar eklendi.
 
-## Yayımlanmamış · Aşama 11.0
+### Aşama 11.0
 
 - `python tools/project.py readiness` ile çevrimdışı derleme, altı dilde yama regresyonu, sentetik yük deneyi, ortam izolasyonu ve hata kurtarma kontrolleri eklendi.
 - Çoklu depo taramasında `--workers` artık 1 ile 4 arasında ayarlanabilir. Varsayılan değer 1'dir.
 - Windows x64 için proje dizinine kurulan Rust ve C# derleyicileri ile HTML ve JSON hazırlık raporları eklendi.
 
-## Yayımlanmamış · Aşama 10.9
+### Aşama 10.9
 
 - `archguard.py migrate` açık bir modül eşlemesini TypeScript, Go, Python, Java, C# ve Rust dosyalarında AST ile doğrular.
 - Çok dosyalı Git yaması geçici kopyada topluca sınanır. Panel etkilenen satırları, puan farkını ve risk gerekçelerini gösterir.
 - Onaylı uygulama için yerel yedek, başarısız dosya yazımında geri yükleme ve `--rollback` eklendi.
 
-## Yayımlanmamış · Aşama 10.8
+### Aşama 10.8
 
 - `archguard.py remediate` Python servisleri arasındaki dolaylı içe aktarmalar için tek dosyalık Git yamaları üretir.
 - Git uygulama kontrolü, AST karşılaştırması ve önceki grafiğe göre mimari regresyon denetimi eklendi.
 - Düzeltmeler sayfasında kod farkı incelenebilir ve yama indirilebilir. Kaynağı değiştirmek için ayrıca yerel `--approve` komutu gerekir.
 
-## Yayımlanmamış · Aşama 10.7
+### Aşama 10.7
 
 - Çoklu depo raporlarına başlangıç ve hedef mimarisini içeren dijital ikiz eklendi. `--timeline` ile ara sürümler tanımlanabilir.
 - Panelde sürüm karşılaştırması, uyum eğilimi, döngüler, sahiplik ve etki alanına göre servis sıralaması gösterilir.
 - Her sürümde servis ya da seçili bağlantı kaldırma senaryosu yerel olarak hesaplanır. `python tools/project.py demo --twin` dört sürümlük örneği üretir.
 
-## Yayımlanmamış · Aşama 10.6
+### Aşama 10.6
 
 - `archguard.py workspace` komutu birden fazla yerel Git deposundaki kaynakları, olay sözleşmelerini ve API tanımlarını karşılaştırır.
 - Kaynak taramaları Git dizin kimliğine göre yeniden kullanılır. Güncel sahiplik ve mimari kurallar her çalışmada uygulanır.
 - Panele depo özeti ve depo filtresi, yerel demoya üç depolu `--workspace` senaryosu eklendi.
 
-## Yayımlanmamış · Aşama 10.5
+### Aşama 10.5
 
 - `--api-root` ile Protobuf, GraphQL ve OpenAPI işlemleri ve istemci çağrıları mimari grafiğe eklendi.
 - Yerel `--api-base` karşılaştırması ve PR denetimi, yeni katman ihlali olmasa da uyumsuz API değişikliklerini raporlar.
 - `python tools/project.py demo --api` ile üç protokolü kapsayan örnek ve çevrimdışı panel eklenir.
 
-## Yayımlanmamış · Aşama 10.4
+### Aşama 10.4
 
 - Rust için yerel ve PR taramalarına `--rust-root` eklendi. Tree-sitter kaynak kodunu, TOML ayrıştırıcısı yerel Cargo bağımlılıklarını okur.
 - Axum ve Actix Web rotaları, reqwest çağrıları ve rdkafka olayları kaynak satırlarıyla izlenebilir.
 - Altı dilli örnek, Rust dil etiketi ve `cargo` filtresi eklendi.
 
-## Yayımlanmamış · Aşama 10.3
+### Aşama 10.3
 
 - C# Tree-sitter taraması, ASP.NET Core rotaları, HttpClient, MassTransit ve RabbitMQ bağlantıları eklendi.
 - `--csharp-root` yerel ve PR modlarında kullanılabilir. Ad alanları ve proje referansları ayrı izlenir.
 - `python tools/project.py demo --java --csharp` ile beş dilli örnek üretilir.
 
-## Yayımlanmamış · Aşama 10.2
+### Aşama 10.2
 
 - JDK AST ile Java servisleri, Spring HTTP çağrıları, REST rotaları ve Kafka bağlantıları analiz edilir.
 - Yerel ve PR analizinde `--java-root`, örnek üretiminde `demo --java` kullanılabilir.
 - Panelde Java etiketi ve REST rota filtresi yer alır.
 
-## Yayımlanmamış · Aşama 10.1
+### Aşama 10.1
 
 - Python AST taraması `--python-root` ile yerel ve PR analizine eklendi.
 - Go, Python ve TypeScript arasında çalışan örnek olay zinciri, HTTP döngüsü ve modül eşlemeleri eklendi.

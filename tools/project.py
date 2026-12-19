@@ -186,7 +186,8 @@ GUIDE = """Bir komut seçin. Sık kullanılan sıra:
   python tools/project.py doctor     Araç sürümleri, ayrıştırıcılar ve sürüm sabitleme denetimi
   python tools/project.py accuracy   Altı dilde doğruluk ölçümü
 
-Ek ayrıştırıcılar: csharp, rust, api, migrate, security, perf. Ayrıntı: python tools/project.py -h"""
+Ek ayrıştırıcılar: csharp, rust, api, migrate, security, perf. Ayrıntı: python tools/project.py -h
+Yol haritası PDF'i: python tools/project.py docs, ardından python tools/render_plan.py"""
 
 
 def main():
@@ -204,6 +205,7 @@ def main():
     checking.add_argument("--allow-skip", action="append", default=[], metavar="TEXT",
                           help="With --strict, accept skips whose reason contains TEXT")
     commands.add_parser("perf", help="Install the local process sampler")
+    commands.add_parser("docs", help="Install the roadmap PDF renderer (reportlab) under .ci-bin")
     scale = commands.add_parser("scale", help="Run isolated large and mixed Git workloads")
     scale.add_argument("--services", type=int, default=5000)
     scale.add_argument("--mixed", type=int, default=600)
@@ -242,6 +244,9 @@ def main():
             "--no-deps", "--upgrade", "--target", ".ci-bin/security", "-r", "requirements-security.txt")
     elif options.action == "check":
         check(options.strict, options.allow_skip)
+    elif options.action == "docs":
+        run(PYTHON, "-m", "pip", "install", "--disable-pip-version-check", "--only-binary=:all:",
+            "--no-deps", "--upgrade", "--target", ".ci-bin/docs", "-r", "requirements-docs.txt")
     elif options.action == "perf":
         run(PYTHON, "-m", "pip", "install", "--disable-pip-version-check", "--only-binary=:all:",
             "--no-deps", "--upgrade", "--target", ".ci-bin/perf", "psutil==7.2.2")

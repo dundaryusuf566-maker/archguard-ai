@@ -1,0 +1,43 @@
+# Sürüm paketine girecek izlenen dosyalar (python tools/release.py package).
+#
+# Her satır "+ desen" (pakete al) veya "- desen  # gerekçe" (dışarıda bırak). Desenler depo köküne
+# göredir: * bir klasör adını aşmaz, ** alt klasörleri de kapsar. Dışlama her zaman kazanır.
+# İzlenen her dosya bir kurala uymalı; hiçbir kurala uymayan yeni dosya paketi durdurur.
+# Hiçbir dosyaya uymayan kural da durdurur, böylece liste kendiliğinden eskimez.
+# lab-local/, .ci-bin/, node_modules/ ve __pycache__ bu listeden bağımsız olarak hiçbir pakete girmez.
+
+# Belgeler
++ README.md
++ CHANGELOG.md
++ docs/*.md
++ docs/plan-data.json
++ .gitignore
+
+# Analiz motoru, panel ve testler (kök klasör)
++ *.py
++ *.cjs
++ *.js
++ *.html
++ contracts/*.json
+
+# Kurulum ve sürüm sabitleme
++ package.json
++ package-lock.json
++ requirements-*.txt
++ bitbucket-pipelines.yml
++ tools/*.py
++ tools/release-allowlist.txt
+
+# Dil tarayıcıları
++ go-producer/*.go
++ java-analyzer/*.java
+
+# Atlassian uygulamaları (derlenmiş jira-graph/static/app.js izlenmez, kurulumda üretilir)
++ forge/**
++ jira-graph/**
+
+# Örnek servisler, politikalar ve doğruluk veri kümesi
++ examples/**
+
+# Yol haritası PDF'i (docs/plan-data.json'dan tools/render_plan.py ile üretilir; README bağlantı verir)
++ output/pdf/*.pdf

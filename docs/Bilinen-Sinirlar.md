@@ -35,6 +35,8 @@ Bu liste, ArchGuard'ın bugün yapamadığı veya yalnızca kısmen yaptığı i
 | # | Sınır | Etkisi | Şimdilik | Ele alınacağı yer |
 |---|---|---|---|---|
 | O2 | Go analiz aracı kaynak değiştikçe yeniden derlenmeli. | Eski araç yeni alanları üretmez. | Eski araç anlaşılır hatayla reddedilir. | 15.0.2 sürümü sabit paket ve Docker imajı. |
+| O5 | Sürüm paketi imzalı değil. `.zip.sha256` dosyası paketin yanında durduğu için kopyalama sırasındaki bozulmayı yakalar, ama paketi ve özetini birlikte değiştiren birini yakalamaz. | Kasıtlı değişikliğe karşı koruma yok. | İçerik özeti CHANGELOG'a ve yol haritasına da yazılır; paketi alan kişi `verify-package` sonucundaki içerik özetini bu kayıtla karşılaştırabilir. | 14.0 yayın kararı: imzalı Git etiketi veya paket imzası (GPG ya da Sigstore). |
+| O6 | Paket devir paketidir: yol haritası (`docs/Yol-Haritasi.md`, PDF) laboratuvar site adlarını, Bitbucket deposunu ve GitHub hesap adını içerir. Parola, belirteç veya e-posta içermez. | Bu paket müşteriye olduğu gibi verilmemeli. | `tools/release-allowlist.txt` ekip içi devir için hazırlandı. | 15.0 ürün paketi için ayrı izin listesi. |
 | O4 | Bu oturumdaki commit'ler `ArchGuard <archguard@localhost>` adıyla yapıldı. Bilgisayarda Git kullanıcı adı tanımlı değildi. | Geçmişte yazar bilgisi gerçek kişiyi göstermez. | Push yapılmadı. | Push öncesi `git config user.name` ayarı ve gerekirse yazar düzeltmesi. |
 
 ## Kapandı
