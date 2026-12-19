@@ -13,6 +13,7 @@ import sys
 import time
 
 import archguard
+import identity
 import observability
 import reliability
 from ownership import load_catalog
@@ -50,6 +51,7 @@ class Vault:
         for part in (customer, org):
             if not re.fullmatch("[a-z][a-z0-9-]{0,47}", part):
                 raise PermissionError()
+        self.customer, self.org = customer, org
         self.folder = home.resolve() / customer / org
         if self.folder.resolve(strict=True) != self.folder:
             raise PermissionError()
@@ -105,8 +107,12 @@ class Vault:
         self.db.execute("INSERT OR REPLACE INTO data VALUES(?,?,?,?)",
                         (kind, self.index(kind, item), expiry, blob))
 
-    def log(self, actor, action, status, item, metrics=None):
+    def log(self, actor, action, status, item, metrics=None, auth=None, reason=None):
         event = dict(at=int(self.clock()), actor=actor, action=action, status=status, report=item)
+        if auth:
+            event["auth"] = auth
+        if reason:
+            event["reason"] = reason
         if metrics and "ms" in metrics:
             event["metrics"] = metrics
         self.write("audit", secrets.token_hex(16), event)
@@ -137,6 +143,40 @@ class Vault:
             if record is not None:
                 yield record
 
+    def enroll(self, public_hex):
+        """Pin the session issuer's public key. After this, only signed sessions open the vault."""
+        if not isinstance(public_hex, str) or not re.fullmatch("[0-9a-f]{64}", public_hex):
+            raise PermissionError()
+        with self.db:
+            self.db.execute("BEGIN IMMEDIATE")
+            pinned = self.read("check", "issuer")
+            if pinned not in (None, public_hex):
+                raise PermissionError("Kasa başka bir yayıncıya bağlı; anahtar değişimi ayrı bir işlemdir")
+            if pinned is None:
+                self.write("check", "issuer", public_hex)
+                self.write("check", "directory-serial", 0)
+                self.log(None, "enroll", "ok", None, auth="issuer")
+        return {"issuer": identity.key_id(public_hex), "enrolled": pinned is None}
+
+    def principal(self, token):
+        """(actor, role, auth) for a credential: a signed session once enrolled, else a legacy token."""
+        pinned = self.read("check", "issuer")
+        if isinstance(token, str) and token.startswith(identity.SESSION_PREFIX):
+            if pinned is None:
+                raise identity.Denied("not-enrolled", "Kasa henüz bir oturum yayıncısına bağlı değil")
+            signed = json.loads(self.file(identity.DIRECTORY).read_bytes(), object_pairs_hook=archguard.unique_keys)
+            seen = self.read("check", "directory-serial") or 0
+            who = identity.authenticate(token, signed, pinned, self.customer, self.org, int(self.clock()), seen)
+            if who.serial > seen:
+                self.write("check", "directory-serial", who.serial)
+            return who.user, who.role, "session"
+        if pinned is not None:
+            # No downgrade: an enrolled vault does not fall back to the shared-token file.
+            raise identity.Denied("session-required", "Bu kasa yalnızca imzalı oturum kabul ediyor")
+        fingerprint = hashlib.sha256(secret(token)).hexdigest()
+        grants = json.loads(self.file("access.json").read_bytes(), object_pairs_hook=archguard.unique_keys)
+        return self.tag("actor", fingerprint)[:24], grants.get(fingerprint), "token"
+
     def execute(self, token, action, item=None):
         if action not in ROLES["admin"]:
             raise ValueError()
@@ -146,17 +186,17 @@ class Vault:
         elif item is not None:
             raise ValueError()
         actor = None
+        auth = None
         metrics = None
         logged = False
         try:
             with self.db:
                 self.db.execute("BEGIN IMMEDIATE")
-                fingerprint = hashlib.sha256(secret(token)).hexdigest()
-                actor = self.tag("actor", fingerprint)[:24]
-                grants = json.loads(self.file("access.json").read_bytes(), object_pairs_hook=archguard.unique_keys)
-                role = grants.get(fingerprint)
+                actor, role, auth = self.principal(token)
+                if role is None:
+                    raise identity.Denied("no-access", "Bu kimliğin bu kuruluşta erişimi yok")
                 if action not in ROLES.get(role, ()):
-                    raise PermissionError()
+                    raise identity.Denied("role", f"{role} rolü '{action}' işlemine yetkili değil")
                 if action == "scan":
                     metrics = {"outcome": "error"}
                     item, failures = reliability.reserve(self, metrics)
@@ -169,7 +209,7 @@ class Vault:
                         self.db.execute("RELEASE measured_scan")
                         metrics["repairs"] = 0
                         reliability.finish(self, failures, exc)
-                        self.log(actor, action, "failed", item, metrics)
+                        self.log(actor, action, "failed", item, metrics, auth)
                         self.db.commit()
                         logged = True
                         raise
@@ -179,7 +219,7 @@ class Vault:
                                    hits=result["cache"]["hits"], misses=result["cache"]["misses"])
                 else:
                     result = self.dispatch(action, item)
-                self.log(actor, action, "ok", item, metrics)
+                self.log(actor, action, "ok", item, metrics, auth)
                 return result
         except Exception as exc:
             if logged:
@@ -188,7 +228,8 @@ class Vault:
                 if metrics is not None:
                     metrics = dict(metrics, outcome="error")
                 status = "denied" if isinstance(exc, PermissionError) else "failed"
-                self.log(actor, action, "paused" if isinstance(exc, reliability.Paused) else status, item, metrics)
+                self.log(actor, action, "paused" if isinstance(exc, reliability.Paused) else status, item, metrics,
+                         auth, getattr(exc, "code", None))
             raise
 
     def dispatch(self, action, item, metrics=None):
@@ -230,15 +271,20 @@ def main(argv):
     parser = argparse.ArgumentParser(prog="archguard.py secure")
     parser.add_argument("customer")
     parser.add_argument("org")
-    parser.add_argument("action", choices=sorted(ROLES["admin"]))
+    parser.add_argument("action", choices=sorted(ROLES["admin"] | {"enroll"}))
     parser.add_argument("report", nargs="?")
     args = parser.parse_args(argv)
     master = os.environ.pop("ARCHGUARD_VAULT_KEY", None)
     token = os.environ.pop("ARCHGUARD_ACCESS_TOKEN", None)
+    session = os.environ.pop("ARCHGUARD_SESSION", None)
+    seed = os.environ.pop("ARCHGUARD_ISSUER_KEY", None)
     try:
         vault = Vault(HOME, args.customer, args.org, master)
         with contextlib.closing(vault.db):
-            result = vault.execute(token, args.action, args.report)
+            if args.action == "enroll":
+                result = vault.enroll(identity.Issuer(seed).public)
+            else:
+                result = vault.execute(session or token, args.action, args.report)
         if args.action == "panel":
             from health_view import render
             sys.stdout.buffer.write(render(result).encode("utf8"))
@@ -250,6 +296,8 @@ def main(argv):
         return 3
     except ImportError:
         print("Kasa bağımlılıkları için python tools/project.py security çalıştırın.", file=sys.stderr)
+    except identity.Denied as exc:
+        print(f"Erişim reddedildi: {exc}", file=sys.stderr)
     except Exception:
         print("Kasa işlemi tamamlanamadı. Erişim ve yapılandırmayı kontrol edin.", file=sys.stderr)
     return 2

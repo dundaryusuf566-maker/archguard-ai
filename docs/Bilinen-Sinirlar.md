@@ -20,6 +20,8 @@ Bu liste, ArchGuard'ın bugün yapamadığı veya yalnızca kısmen yaptığı i
 | P1 | Politika onaylayıcıları ve inceleme geri bildirimini verenler komut satırından adla belirtiliyor. Kimlik doğrulanmıyor. | Dört göz kuralı yalnızca dürüst kullanımda geçerli. | Tek bilgisayarlı yerel pilot. | 12.1.1 ve 12.1.2: kimlik güvenilen oturumdan, roller görevlerden. |
 | P2 | Politika deposunda yarım kalan bir işlemden sonra `.lock` dosyası kalabilir. | Sonraki işlem "kullanılıyor" hatası verir. | Kılavuzda elle silme adımı var. | 13.0.2: süresi dolan kilit ve kurtarma. |
 | P3 | Denetim kaydı `HEAD.json` yazımından sonra eklenir. Arada kesinti olursa yayın gerçekleşir ama kayıt eksik kalabilir. | Denetim izinde boşluk olabilir. | `HEAD.json` içindeki etkinleştirme geçmişi ikinci kaynak. | 13.0.4 yedek ve geri yükleme provası. |
+| I1 | Yerel pilotta oturum veren yayıncı anahtarı (`ARCHGUARD_ISSUER_KEY`) ve kasa anahtarı aynı bilgisayarda durabilir. İkisine de erişen biri kendine oturum açabilir. | Kişiler arası ayrım, anahtarları kimin tuttuğuna bağlı. | Kullanıcılara yalnızca oturum değeri verilir; yayıncı anahtarı yöneticide kalır. Doğrulama yalnızca açık anahtarı gerektirir, tasarım sunucuya taşınmaya hazır. | 12.2 / 15.0: oturumu kullanıcıların erişemediği bir sunucu verir. |
+| I2 | Oturum süresi yerel saate göre denetlenir. Kasa en yeni dizin sürümünü saklar; ancak hiç dizin görmemiş yeni bir kasa ilk gördüğü geçerli dizini kabul eder. | Saati geri alınmış bir bilgisayarda süresi dolmuş oturum açılabilir. | Saat, işletim sistemi tarafından eşitlenmeli. | 13.0 işletim provası: saat sapması denetimi. |
 
 ## İnceleme ve düzeltme
 

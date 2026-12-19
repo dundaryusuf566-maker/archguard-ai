@@ -40,6 +40,39 @@ python archguard.py secure acme platform audit
 
 Tarama çıktısındaki `report` değerini saklayın. Çıkış kodu 0 başarılı işlem, 1 mimari bulgu içeren tarama, 2 erişim veya işlem hatasıdır. CLI kendi işlem ortamından iki gizli değeri analiz başlamadan önce kaldırır. Üst kabuktaki değerler korunur.
 
+<a id="sessions"></a>
+
+## 12.1.1 · İmzalı oturumlar ve kullanıcı dizini
+
+Yukarıdaki `access.json` yöntemi tek bir güvenilen bilgisayar içindir. Erişim değeri paylaşılan bir dosyadaki özetle eşleşir. Dosyaya yazabilen biri kendine rol verebilir ve denetim kaydı kişiyi adıyla göstermez. Bunların yerine imzalı oturumlar kullanılır:
+
+- **Kimlik oturumdan gelir.** Oturumu, yayıncı anahtarını tutan yönetici (ileride sunucu) imzalar. Oturum müşteriyi, kuruluşu, kullanıcıyı ve en fazla 12 saatlik geçerlilik süresini içerir. Komut satırına yazılan müşteri ve kuruluş adları yetki kanıtı sayılmaz. Bu adlar oturumdakilerle aynı değilse işlem reddedilir; aynı kullanıcı öbür kuruluşta da kayıtlı olsa bile.
+- **Rol dizinden gelir.** Kuruluş klasöründeki `directory.json` kullanıcıları, rolleri ve iptalleri içerir. Dosya yayıncı tarafından imzalanır; elle yapılan değişiklik imzayı bozar ve reddedilir. Kasa gördüğü en yeni dizin sürümünü saklar, eski bir kopyanın geri konması da reddedilir. Rol her istekte dizinden okunduğu için rol değişikliği ve erişim kaldırma bir sonraki istekte geçerli olur.
+- **Kasa yayıncıya bağlanır.** `enroll` adımı yayıncının açık anahtarını şifreli kasaya kaydeder. Bundan sonra kasa yalnızca bu yayıncının oturumlarını kabul eder ve `access.json` erişim değerlerine geri dönmez.
+- **Denetim kaydı kişiyi gösterir.** Her işlemde `actor` kullanıcı kimliğidir (`ayse`), `auth` alanı `session` olur. Reddedilen işlemlerde nedeni `reason` alanında durur (`wrong-organization`, `revoked-user`, `directory-rollback` gibi). Oturum değeri kayda yazılmaz.
+
+Kurulum (yönetici). `ARCHGUARD_ISSUER_KEY`, kasa anahtarı gibi 64 karakterlik rastgele bir değerdir. Yalnızca yöneticide veya oturum veren sunucuda durur; kullanıcılara verilmez.
+
+```powershell
+python identity.py init acme platform
+python identity.py user add acme platform ayse --role operator --name "Ayşe Yılmaz"
+python archguard.py secure acme platform enroll
+python identity.py session issue acme platform ayse --hours 8
+```
+
+Son komut oturum değerini yazdırır. Değeri kullanıcıya gizli değer yöneticisiyle iletin. Kullanıcı bu değeri `ARCHGUARD_SESSION` ortam değişkeninde tutar ve `ARCHGUARD_ACCESS_TOKEN` kullanmaz.
+
+```powershell
+python identity.py user role acme platform ayse --role reviewer   # bir sonraki istekte geçerli
+python identity.py user revoke acme platform ayse                  # açık oturumları da kapanır
+python identity.py session revoke acme platform OTURUM_KIMLIGI     # tek oturumu kapatır
+python identity.py show acme platform
+```
+
+Erişimi geri verilen kullanıcı yeni oturum almalıdır; iptalden önce açılmış oturumlar açılmaz. `python tools/security_demo.py` bu akışı iki kuruluşta çalıştırır ve sonucu `lab-local/security.json` içindeki `sessions` alanına yazar.
+
+**Bu pilotta neyin korunmadığı:** Yayıncı anahtarı ve kasa anahtarı aynı bilgisayardaysa, ikisine de erişen biri kendine oturum verebilir. Gerçek ayrım için oturumu veren tarafın, kullanıcıların erişemediği bir sunucuda çalışması gerekir. Doğrulama yalnızca açık anahtarı gerektirdiği için tasarım buna hazırdır. Ayrıntı için [Bilinen sınırlar](../docs/Bilinen-Sinirlar.md) I1 maddesine bakın.
+
 <a id="health"></a>
 
 ## 11.3 · Sistem sağlığı

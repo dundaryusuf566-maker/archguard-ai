@@ -1,5 +1,20 @@
 # Değişiklik günlüğü
 
+## Yayımlanmamış · 0.12.0-rc.1 sonrası
+
+Bu bölümdeki değişiklikler henüz bir sürüm paketine girmedi. Yeni paket, sürüm numarası verildiğinde üretilecek. O zamana kadar `release.py version` ve `package` komutları bu başlık yüzünden bilerek durur.
+
+### Aşama 12.1.1 · Kimlik sınırı
+
+- Yeni `identity.py`. Kimlik, yayıncının imzaladığı oturumdan alınır (Ed25519). Oturum müşteriyi, kuruluşu, kullanıcıyı, rastgele bir oturum kimliğini ve en fazla 12 saatlik geçerlilik süresini taşır. Rol oturumda değildir; kuruluşun imzalı kullanıcı dizininden (`directory.json`) her istekte okunur.
+- Komut satırına yazılan müşteri ve kuruluş adı artık yetki kanıtı değildir. Bir kuruluşun geçerli oturumu başka bir kuruluşu açmaz; aynı kullanıcı adı orada da kayıtlı olsa bile (`wrong-organization`).
+- Kullanıcı dizini elle değiştirilirse imza bozulur ve reddedilir. Daha eski bir imzalı kopyanın geri konması reddedilir; kasa gördüğü en yeni sürümü saklar. Başka bir anahtarla imzalanmış dizin ve oturum da reddedilir.
+- Rol değişikliği bir sonraki istekte geçerli olur. Erişimi kaldırılan kullanıcının açık oturumları sonraki istekte kapanır; erişimi geri verilse bile eski oturumlar açılmaz. Tek bir oturum da iptal edilebilir.
+- `archguard.py secure ... enroll` kasayı yayıncının açık anahtarına bağlar. Bağlanmış kasa, `access.json` dosyasındaki ortak erişim değerlerini artık kabul etmez; eski yönteme geri dönülmez. Bağlanmamış kasalar eskisi gibi çalışır.
+- Denetim kaydında işlemi yapan kişi kullanıcı kimliğiyle görünür (`actor`, `auth: session`). Reddedilen işlemlerin nedeni `reason` alanına yazılır. Oturum değerleri hiçbir dosyaya yazılmaz; yayıncı anahtarı ve oturum ortam değişkenleri süreç başlarken okunup kaldırılır.
+- `tools/security_demo.py` aynı akışı iki kuruluşta çalıştırır. Sonuçlar `lab-local/security.json` dosyasındaki `sessions` alanına yazılır: yanlış kuruluş reddedildi, kasa bağlandıktan sonra ortak erişim değeri reddedildi, erişimi kaldırılan kullanıcı bir sonraki istekte reddedildi.
+- Kılavuz: [examples/security.md](examples/security.md#sessions). 11 yeni test eklendi.
+
 ## 0.12.0-rc.1 · Yerel sürüm adayı · 19 Aralık 2026
 
 0.10.0-rc.1'den bu yana yapılan aşamalar (10.1–12.0.4) bu sürüm adayında toplandı. Aday Linux ve Windows'ta temiz kurulumdan geçti. Dağıtılmadı, etiketlenmedi ve uzak depoya gönderilmedi. Bilinen sınırlar [docs/Bilinen-Sinirlar.md](docs/Bilinen-Sinirlar.md) dosyasında listeleniyor.

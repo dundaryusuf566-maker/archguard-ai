@@ -6,6 +6,7 @@ import os
 import secrets
 import shutil
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -123,3 +124,88 @@ class SecureTests(unittest.TestCase):
             self.assertNotIn("ARCHGUARD_ACCESS_TOKEN", os.environ)
         self.assertNotIn("checkout", out.getvalue())
         self.assertNotIn(self.master, out.getvalue())
+
+
+class SessionVaultTests(unittest.TestCase):
+    """12.1.1: an enrolled vault is opened by signed sessions; the typed organization is never proof."""
+
+    create = SecureTests.create
+
+    def setUp(self):
+        SecureTests.setUp(self)
+        import identity
+        self.identity = identity
+        self.issuer = identity.Issuer(secrets.token_hex(32))
+        self.beta = self.create("one", "beta", {"admin": self.tokens["admin"]})
+        self.directories = {}
+        for vault in (self.v, self.beta):
+            body = identity.empty_directory("one", vault.org)
+            for user, role in (("ayse", "operator"), ("bora", "auditor"), ("can", "admin")):
+                body = identity.change_user(body, user, "add", role)
+            self.directories[vault.org] = identity.save(self.home, self.issuer, body, self.now)
+            vault.enroll(self.issuer.public)
+
+    def session(self, user, org="alpha", hours=8, now=None):
+        return self.issuer.session("one", org, user, hours, self.now if now is None else now)
+
+    def test_session_names_the_actor_and_legacy_tokens_stop(self):
+        events = self.v.execute(self.session("bora"), "audit")
+        self.assertEqual([(e["action"], e.get("auth")) for e in events], [("enroll", "issuer")])
+        self.v.execute(self.session("bora"), "health")
+        last = self.v.execute(self.session("bora"), "audit")[-1]
+        self.assertEqual((last["actor"], last["auth"], last["status"]), ("bora", "session", "ok"))
+        with self.assertRaises(self.identity.Denied) as caught:
+            self.v.execute(self.tokens["admin"], "audit")  # the shared-token file still lists this token
+        self.assertEqual(caught.exception.code, "session-required")
+        with self.assertRaises(PermissionError):
+            self.v.enroll(self.identity.Issuer(secrets.token_hex(32)).public)
+        self.assertEqual(self.v.enroll(self.issuer.public)["enrolled"], False)
+
+    def test_right_user_wrong_site_is_refused(self):
+        # ayse exists in both organizations; her alpha session must not open beta
+        with self.assertRaises(self.identity.Denied) as caught:
+            self.beta.execute(self.session("ayse", "alpha"), "health")
+        self.assertEqual(caught.exception.code, "wrong-organization")
+        self.assertIn("alerts", self.beta.execute(self.session("ayse", "beta"), "health"))
+        denied = self.beta.execute(self.session("can", "beta"), "audit")[-2]
+        self.assertEqual((denied["status"], denied["reason"], denied["actor"]), ("denied", "wrong-organization", None))
+
+    def test_revocation_role_change_and_directory_replay(self):
+        token = self.session("ayse")
+        self.v.execute(token, "health")
+        with self.assertRaises(self.identity.Denied):
+            self.v.execute(token, "audit")  # operator cannot read the audit log
+        old = (self.v.folder / "directory.json").read_bytes()
+        body = self.identity.change_user(self.directories["alpha"], "ayse", "role", "auditor")
+        body = self.identity.save(self.home, self.issuer, body, self.now)
+        self.assertIsInstance(self.v.execute(token, "audit"), list, "new role on the next request")
+        self.now += 1
+        body = self.identity.save(self.home, self.issuer,
+                                  self.identity.change_user(body, "ayse", "revoke", now=self.now), self.now)
+        with self.assertRaises(self.identity.Denied) as caught:
+            self.v.execute(token, "health")
+        self.assertEqual(caught.exception.code, "revoked-user")
+        (self.v.folder / "directory.json").write_bytes(old)  # put back the copy that still allowed her
+        with self.assertRaises(self.identity.Denied) as caught:
+            self.v.execute(self.session("bora"), "health")
+        self.assertEqual(caught.exception.code, "directory-rollback")
+        edited = json.loads(old)
+        edited["directory"]["users"]["ayse"]["role"] = "admin"
+        (self.v.folder / "directory.json").write_text(json.dumps(edited))
+        with self.assertRaises(self.identity.Denied) as caught:
+            self.v.execute(self.session("bora"), "health")
+        self.assertEqual(caught.exception.code, "directory-signature")
+
+    def test_cli_with_session(self):
+        env = dict(os.environ, ARCHGUARD_VAULT_KEY=self.master, ARCHGUARD_SESSION=self.session("bora", now=int(time.time())))
+        out, err = io.StringIO(), io.StringIO()
+        with patch.object(ss, "HOME", self.home), patch.object(os, "environ", env), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            self.assertEqual(ss.main(["one", "alpha", "audit"]), 0)
+            self.assertNotIn("ARCHGUARD_SESSION", os.environ)
+        self.assertEqual(list(self.v.events())[-1]["actor"], "bora")
+        env = dict(os.environ, ARCHGUARD_VAULT_KEY=self.master, ARCHGUARD_SESSION=self.session("bora", now=int(time.time())))
+        with patch.object(ss, "HOME", self.home), patch.object(os, "environ", env), \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+            self.assertEqual(ss.main(["one", "beta", "audit"]), 2)
+        self.assertIn("başka bir kuruluşa ait", err.getvalue())
