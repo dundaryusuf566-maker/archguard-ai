@@ -152,7 +152,7 @@ Güvenilen tek bilgisayardan birden fazla kullanıcının eriştiği ortama geç
 **Ön koşul** · 12.0  
 **İlgili dosyalar** · secure_store.py · examples/security.md · tools/hygiene.py
 
-- [x] **12.1.1 · Kimlik sınırını kur** · 19 Aralık · `identity.py`, `secure ... enroll`, `ARCHGUARD_SESSION` · Windows doğrulaması bekliyor · Sınır: I1, I2  
+- [x] **12.1.1 · Kimlik sınırını kur** · 19 Aralık · `identity.py`, `secure ... enroll`, `ARCHGUARD_SESSION` · Windows'ta doğrulandı (katı test 252/252, atlama yok; oturumlu güvenlik demosu geçti) · Sınır: I1, I2  
   Kuruluş ve kullanıcının kimliğini güvenilen sunucu oturumundan al. Kullanıcının serbestçe gönderdiği müşteri adını yetki kanıtı sayma. Hatalı site ile doğru kullanıcı birleşimini de reddet.
 - [ ] **12.1.2 · Rolleri eşleştir**  
   Reviewer, operator, auditor ve admin rollerini görevlerle karşılaştır. İnceleyici rapor özetini görsün, yönetim işlemi yapamasın. İkinci kişinin ayrı hesabını ve erişim kaldırma senaryosunu planla.
