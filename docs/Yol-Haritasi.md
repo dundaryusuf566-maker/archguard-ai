@@ -136,7 +136,7 @@ Güncel proje ikinci bilgisayarda yeniden kurulabilmeli. Öncelik, yalnızca ilk
   Git tarafından izlenen, hazırlama alanındaki ve izlenmeyen dosyaları tek tek incele. Eksik analiz modüllerini, testleri ve belgeleri dahil et. Yerel verileri, anahtarları ve müşteri raporlarını hariç tut.
 - [x] **12.0.2 · Bağımlılık listesini sabitle** · 17 Aralık · `python tools/project.py doctor`; Windows'ta 207 + 22 test, atlanan yok  
   Kök, forge ve jira-graph kilit dosyalarını doğrula. Python gereksinimlerini, JDK ve SDK sürümlerini kayıt altına al. Yerel derleyici bulunamadığında kurulumun vereceği yönlendirmeyi kontrol et.
-- [x] **12.0.3 · Temiz kurulum dene** · 18 Aralık · `python tools/release.py clean-check`, `check --strict`, K3 kapandı  
+- [x] **12.0.3 · Temiz kurulum dene** · 18–19 Aralık · `python tools/release.py clean-check`, `check --strict`, K3 kapandı · Linux ve Windows'ta tüm adımlar geçti (Windows: 228 test, atlama yok, commit dfe0115)  
   Ayrı bir klasörde yalnızca seçilmiş kaynaklarla kurulum yap. Demo, tam test ve hazırlık raporunu üret. Eksik araçtan dolayı atlanan testi başarısız kabul et. Makineye özgü sabit yolları kaldır. Ayrıştırılamayan dosyayı analizi durdurmadan ayrı kapsam durumu olarak raporla.
 - [ ] **12.0.4 · Sürüm paketini oluştur**  
   Sürüm numarasını paketler ve değişiklik kaydıyla eşleştir. İncelenen kaynakların izin listesiyle ZIP ve SHA-256 özeti üret. Arşivi açıp kritik modülleri ve kılavuz bağlantılarını tekrar doğrula.
