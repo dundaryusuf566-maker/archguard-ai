@@ -1,0 +1,4 @@
+# İncelenmiş yanlış alarmlar: python tools/release.py history-check bu dosya içeriklerini sorun saymaz.
+# Biçim: <40 haneli blob kimliği> <dosya yolu>  # gerekçe
+# Muafiyet yalnızca o içeriğe bağlıdır; dosya değişirse yeni içerik yeniden denetlenir.
+b3557924bf415c9ebf5bebb8b9b93a9910e2e0fd test_release.py  # Sahte test değeri (alfabe harfleri); 12.0.1'de testte sabit yazılmıştı, 0a11aeb'den beri çalışma anında üretiliyor. Gerçek bir sır değil.

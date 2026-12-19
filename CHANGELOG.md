@@ -4,6 +4,15 @@
 
 0.10.0-rc.1'den bu yana yapılan aşamalar (10.1–12.0.4) bu sürüm adayında toplandı. Aday Linux ve Windows'ta temiz kurulumdan geçti. Dağıtılmadı, etiketlenmedi ve uzak depoya gönderilmedi. Bilinen sınırlar [docs/Bilinen-Sinirlar.md](docs/Bilinen-Sinirlar.md) dosyasında listeleniyor.
 
+### Aşama 12.0.5 · Devir provası ve yayın kararı
+
+- `python tools/release.py handover` yeni bir ekip üyesinin elindeki iki doğrulanmış paketle (önceki ve yeni) devri prova eder. Paketler ayrı bir klasörde `releases/<sürüm>-<commit>/` altına yan yana kurulur; etkin sürümü `current.json` gösterir. Bitbucket pipeline'ındaki PR adımı, ayrı bir örnek müşteri deposunda aynı varsayılan yollarla çalıştırılır. Örnek PR, ödeme sözleşmesinden zorunlu `currency` alanını kaldırır; billing etkisinin bulunması beklenir.
+- Analiz ve geri dönüş bulut erişimi olmadan çalışır. Belirteç, parola, Atlassian, Bitbucket ve GitHub adlı ortam değişkenleri çıkarılır; yalnızca adları rapora yazılır. Code Insights gönderimi kapatılır, vekil sunucu ayarları kaldırılır. Python ve Node süreçleri, yerel olmayan her bağlantıyı ve DNS sorgusunu reddedip kaydeden bir engelle başlar. Engel önce kendisi sınanır: Atlassian ve Bitbucket'a bilerek yapılan istekler engellenip kaydedilmezse prova durur.
+- Sıra: önceki sürümü kur ve analiz et → yeni sürüme geç ve analiz et → önceki sürüme geri dön (yeniden kurulum yok) → eski kurulumun dosyalarını manifestle karşılaştır → yeniden analiz et. Geri dönüşteki rapor ilk raporla aynı olmalı ve analiz sırasında hiç ağ girişimi olmamalı.
+- `python tools/release.py history-check` gönderilecek bütün Git geçmişini (her daldaki her dosya sürümünü) sır biçimli içerik için tarar ve commit yazarlarını listeler. Kontrol, tek bir yanlış alarm buldu: 12.0.1 testindeki sahte değer. Bu değer incelendi ve gerekçesiyle `tools/history-exemptions.txt` dosyasına yazıldı. Muafiyet içeriğe bağlıdır; dosya değişirse yeniden denetlenir.
+- [docs/Yayin-Karari.md](docs/Yayin-Karari.md): push ve etiket için seçenekler, öneriler, ön kontrol listesi ve geri dönüş yolu. Karar proje sahibinde; hiçbir şey gönderilmedi, etiket oluşturulmadı.
+- 5 yeni test eklendi.
+
 ### Aşama 12.0.4 · Sürüm paketi
 
 - Sürüm numarası tek yerde tanımlanıyor: `package.json`. `python tools/release.py version` bu numaranın `package-lock.json` içindeki iki alanda, README'deki sürüm satırında ve CHANGELOG'un en üst başlığında aynı olduğunu denetler. `--set` ilk üç yeri birlikte günceller; CHANGELOG girdisi elle yazılır. Önceki "Yayımlanmamış" başlıkları bu sürümün altına alındı.

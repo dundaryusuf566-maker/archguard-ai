@@ -27,6 +27,7 @@
 + bitbucket-pipelines.yml
 + tools/*.py
 + tools/release-allowlist.txt
++ tools/history-exemptions.txt
 
 # Dil tarayıcıları
 + go-producer/*.go

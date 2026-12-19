@@ -239,6 +239,19 @@ def leaks(folder):
     return found
 
 
+def child_environment():
+    """Environment for setup and test children, plus notes on machine tools taken from this copy."""
+    environment, notes = dict(os.environ), []
+    # Child Pythons write to a pipe; without this a Turkish Windows console code page garbles their output.
+    environment.update(PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
+    # A Go SDK unpacked under .ci-bin/go is a machine tool like the JDK or Node, not project output.
+    local_go = ROOT / ".ci-bin" / "go" / "bin"
+    if (local_go / ("go.exe" if os.name == "nt" else "go")).is_file() and not shutil.which("go"):
+        environment["PATH"] = str(local_go) + os.pathsep + environment.get("PATH", "")
+        notes.append(f"Go SDK çalışma kopyasından: {local_go.relative_to(ROOT).as_posix()}")
+    return environment, notes
+
+
 def clean_check(keep=False, offline=False, reuse_parsers=False, allow_skip=(), folder=None, package=None):
     started = time.time()
     head = git("rev-parse", "HEAD").decode().strip()
@@ -247,21 +260,13 @@ def clean_check(keep=False, offline=False, reuse_parsers=False, allow_skip=(), f
     destination.mkdir(parents=True, exist_ok=True)
     steps, ok = [], True
     python = sys.executable
-    # A Go SDK unpacked under .ci-bin/go is a machine tool like the JDK or Node, not project output.
-    environment = dict(os.environ)
-    tools = []
+    environment, tools = child_environment()
     try:
         eol = git("config", "--get", "core.autocrlf").decode().strip()
     except subprocess.CalledProcessError:
         eol = ""
-    # Child Pythons write to a pipe; without this a Turkish Windows console code page garbles their output.
-    environment.update(PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
     if eol in ("true", "input") and not package:
         tools.append(f"Git core.autocrlf={eol}: kaynaklar bu ayarın ürettiği satır sonlarıyla açıldı")
-    local_go = ROOT / ".ci-bin" / "go" / "bin"
-    if (local_go / ("go.exe" if os.name == "nt" else "go")).is_file() and not shutil.which("go"):
-        environment["PATH"] = str(local_go) + os.pathsep + environment.get("PATH", "")
-        tools.append(f"Go SDK çalışma kopyasından: {local_go.relative_to(ROOT).as_posix()}")
 
     def step(name, command, env=None):
         nonlocal ok
@@ -344,7 +349,19 @@ def main(argv=None):
     check.add_argument("--keep", type=Path, metavar="KLASÖR", help="Açılan paketi bu boş klasörde bırak")
     for command in (pack, check):
         command.add_argument("--json-out", type=Path)
+    hand = commands.add_parser("handover", help="Devir provası: iki paketi kur, ağsız PR analizi, yükseltme ve geri dönüş")
+    hand.add_argument("--package", type=Path, help="Yeni paket (varsayılan: lab-local/release/ArchGuard-AI-<sürüm>.zip)")
+    hand.add_argument("--previous", type=Path, help="Önceki paket (varsayılan: lab-local/release/previous/ içindeki tek ZIP)")
+    hand.add_argument("--keep", type=Path, metavar="KLASÖR", help="Prova klasörünü silme; bu boş klasörü kullan")
+    hand.add_argument("--offline", action="store_true", help="Kurulumda yalnızca npm önbelleğini kullan")
+    hand.add_argument("--json-out", type=Path, default=ROOT / "lab-local" / "handover.json")
+    history = commands.add_parser("history-check", help="Tüm Git geçmişinde sır biçimli içerik ve yazar kimliklerini denetle")
+    history.add_argument("--json-out", type=Path)
     args = parser.parse_args(argv)
+    if args.command == "handover":
+        return handover_command(args)
+    if args.command == "history-check":
+        return history_command(args)
     if args.command in ("version", "package", "verify-package"):
         return package_commands(args)
     if args.command == "clean-check":
@@ -384,6 +401,121 @@ def main(argv=None):
         args.json_out.parent.mkdir(parents=True, exist_ok=True)
         args.json_out.write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return int(bool(result["problems"]))
+
+
+def handover_command(args):
+    import release_handover
+    import release_package
+    folder = ROOT / "lab-local" / "release"
+    package = args.package or folder / f"ArchGuard-AI-{release_package.versions(ROOT)['package.json']}.zip"
+    previous = args.previous
+    if previous is None:
+        found = sorted((folder / "previous").glob("*.zip"))
+        if len(found) != 1:
+            print("Önceki paket bulunamadı. Bir önceki doğrulanmış paketi lab-local/release/previous/ klasörüne "
+                  "koyun (yanında .sha256 dosyasıyla) veya --previous ile verin.")
+            return 2
+        previous = found[0]
+    for path in (package, previous):
+        if not Path(path).is_file():
+            print(f"Paket yok: {path}")
+            return 2
+    if args.keep and args.keep.exists() and any(args.keep.iterdir()):
+        print("--keep boş bir klasör olmalı")
+        return 2
+    result = release_handover.rehearse(package, previous, args.keep, bool(args.keep), args.offline)
+    result.update(package=str(package), previous=str(previous))
+    print(f"\nDevir provası · {result['seconds']} sn")
+    for note in result["notes"]:
+        print(f"  Not: {note}")
+    if result["folder"]:
+        print(f"  Prova klasörü: {result['folder']}")
+    print("Sonuç · " + ("devir provası başarılı" if result["ok"] else "devir provası başarısız"))
+    save(args.json_out, result)
+    return 0 if result["ok"] else 1
+
+
+def history_command(args):
+    result = history_check()
+    print(f"Git geçmişi · {result['commits']} commit · {result['blobs']} dosya sürümü tarandı")
+    for item in result["reviewed"]:
+        print(f"  İncelendi: {item['path']} · {', '.join(item['labels'])} · {item['reason']}")
+    for problem in result["exemptionProblems"]:
+        print(f"SORUN {problem}")
+    for author in result["authors"]:
+        print(f"  Yazar: {author['identity']} · {author['commits']} commit"
+              + (" · yer tutucu kimlik" if author["placeholder"] else ""))
+    for item in result["findings"]:
+        print(f"SORUN {item['path']} · {', '.join(item['labels'])} · ilk commit {item['commit'][:12]}")
+    failed = bool(result["findings"] or result["exemptionProblems"])
+    print("Sonuç · " + ("geçmişte incelenmemiş sır biçimli içerik var; push öncesi temizlenmeli" if failed
+                        else "geçmişte incelenmemiş sır biçimli içerik yok"))
+    save(args.json_out, result)
+    return int(failed)
+
+
+HISTORY_EXEMPTIONS = "tools/history-exemptions.txt"
+
+
+def load_exemptions(text):
+    """'<blob id> <path>  # reason' lines: a reviewed false positive, bound to that exact file content."""
+    rows, problems = {}, []
+    for number, line in enumerate(text.splitlines(), start=1):
+        body = line.split("#", 1)[0].strip()
+        if not body:
+            continue
+        parts = body.split()
+        reason = line.split("#", 1)[1].strip() if "#" in line else ""
+        if len(parts) != 2 or not re.fullmatch(r"[0-9a-f]{40}", parts[0]) or not reason:
+            problems.append(f"{HISTORY_EXEMPTIONS}:{number}: '<40 haneli blob> <yol>  # gerekçe' bekleniyor")
+            continue
+        rows[parts[0]] = dict(path=parts[1], reason=reason)
+    return rows, problems
+
+
+def history_check():
+    """Every blob reachable from any ref, checked with the hygiene rules; push sends all of them."""
+    commits = git("rev-list", "--all").decode().split()
+    paths = {}
+    for line in git("rev-list", "--all", "--objects").decode("utf-8", errors="replace").splitlines():
+        object_id, _, path = line.partition(" ")
+        if path:
+            paths.setdefault(object_id, path)
+    first = {}
+    for commit in reversed(commits):  # oldest first: remember where each blob appeared
+        for entry in git("ls-tree", "-r", "-z", commit).split(b"\0"):
+            if entry:
+                meta, _, name = entry.partition(b"\t")
+                first.setdefault(meta.split()[2].decode(), (commit, name.decode("utf-8", errors="replace")))
+    blobs = [object_id for object_id in paths if object_id in first]
+    findings = []
+    batch = subprocess.run(["git", "-C", str(ROOT), "cat-file", "--batch"], input="\n".join(blobs).encode() + b"\n",
+                           capture_output=True, check=True).stdout
+    offset = 0
+    for object_id in blobs:
+        header_end = batch.index(b"\n", offset)
+        size = int(batch[offset:header_end].split()[2])
+        content = batch[header_end + 1:header_end + 1 + size]
+        offset = header_end + 1 + size + 1
+        commit, name = first[object_id]
+        labels = sorted(set(hygiene.findings(Path(name), content)))
+        if labels:
+            findings.append(dict(path=name, blob=object_id, commit=commit, labels=labels))
+    path = ROOT / HISTORY_EXEMPTIONS
+    exemptions, problems = load_exemptions(path.read_text(encoding="utf-8")) if path.is_file() else ({}, [])
+    reviewed = []
+    for item in list(findings):
+        known = exemptions.get(item["blob"])
+        if known and known["path"] == item["path"]:
+            findings.remove(item)
+            reviewed.append(dict(item, reason=known["reason"]))
+    found = {item["blob"] for item in reviewed}
+    problems += [f"kullanılmayan muafiyet: {blob} {row['path']}" for blob, row in exemptions.items() if blob not in found]
+    authors = Counter(git("log", "--all", "--format=%an <%ae>").decode("utf-8", errors="replace").splitlines())
+    rows = [dict(identity=identity, commits=count, placeholder=identity.endswith(("@localhost>", ".invalid>")))
+            for identity, count in authors.most_common()]
+    return {"version": 1, "commits": len(commits), "blobs": len(blobs), "authors": rows, "findings": findings,
+            "reviewed": reviewed, "exemptionProblems": problems}
 
 
 def save(path, result):
