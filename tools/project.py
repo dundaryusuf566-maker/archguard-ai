@@ -3,10 +3,12 @@ import argparse
 import json
 import os
 from pathlib import Path
+import platform
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 WINDOWS = os.name == "nt"
@@ -51,12 +53,25 @@ def check(strict=False, allow_skip=()):
         if not package.get(key) or package[key] != lock[key] or package[key] != lock["packages"][""][key]:
             raise SystemExit(f"package-lock.json differs from package.json: {key}")
     print("ArchGuard AI", package["version"], flush=True)
-    if strict:
-        run(PYTHON, "tools/strict_tests.py", *[arg for text in allow_skip for arg in ("--allow-skip", text)])
-    else:
-        run(PYTHON, "-m", "unittest", "discover", "-q")
-    run(NPM, "test")
-    run(NPM, "run", "benchmark")
+    # The console scrolls away; lab-local/check.json keeps the outcome of every step for later review.
+    steps = [("python", [PYTHON, "tools/strict_tests.py", *[arg for text in allow_skip for arg in ("--allow-skip", text)]]
+              if strict else [PYTHON, "-m", "unittest", "discover", "-q"]),
+             ("node", [NPM, "test"]), ("benchmark", [NPM, "run", "benchmark"])]
+    summary = dict(version=package["version"], strict=strict, started=time.strftime("%Y-%m-%dT%H:%M:%S"),
+                   python=platform.python_version(), platform=platform.platform(), steps={})
+    try:
+        for name, command in steps:
+            summary["steps"][name] = "failed"
+            run(*command)
+            summary["steps"][name] = "passed"
+    finally:
+        summary["result"] = "passed" if all(v == "passed" for v in summary["steps"].values()) \
+            and len(summary["steps"]) == len(steps) else "failed"
+        if strict:
+            summary["details"] = "lab-local/strict-tests.json"
+        out = ROOT / "lab-local" / "check.json"
+        out.parent.mkdir(exist_ok=True)
+        out.write_text(json.dumps(summary, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
 def install_csharp():

@@ -14,6 +14,8 @@ Bu bölümdeki değişiklikler henüz bir sürüm paketine girmedi. Yeni paket, 
 - Denetim kaydında işlemi yapan kişi kullanıcı kimliğiyle görünür (`actor`, `auth: session`). Reddedilen işlemlerin nedeni `reason` alanına yazılır. Oturum değerleri hiçbir dosyaya yazılmaz; yayıncı anahtarı ve oturum ortam değişkenleri süreç başlarken okunup kaldırılır.
 - `tools/security_demo.py` aynı akışı iki kuruluşta çalıştırır. Sonuçlar `lab-local/security.json` dosyasındaki `sessions` alanına yazılır: yanlış kuruluş reddedildi, kasa bağlandıktan sonra ortak erişim değeri reddedildi, erişimi kaldırılan kullanıcı bir sonraki istekte reddedildi.
 - Kılavuz: [examples/security.md](examples/security.md#sessions). 11 yeni test eklendi.
+- **Windows doğrulaması (19 Aralık).** `security_demo.py` oturumlu akışı geçti: yanlış kuruluş, bağlı kasada ortak erişim değeri ve erişimi kaldırılan kullanıcı reddedildi. Katı test bir hata buldu: yeni bir testte dosya metin kipinde yazıldığı için Windows satır sonu ekledi ve beklenen özet tutmadı. Hata testteydi; asıl kod dosyaları bayt olarak yazıp okuyor. Test bayt yazacak şekilde düzeltildi.
+- `python tools/project.py check` sonucunu artık `lab-local/check.json` dosyasına da yazar: Python, Node ve ölçüm adımlarının durumu. Katı testin ayrıntıları `lab-local/strict-tests.json` dosyasına yazılır: başarısız testler, atlamalar ve nedenleri. Konsol kaydı kaybolsa da sonuç okunabilir.
 
 ## 0.12.0-rc.1 · Yerel sürüm adayı · 19 Aralık 2026
 

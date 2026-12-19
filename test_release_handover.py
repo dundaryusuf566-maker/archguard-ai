@@ -62,11 +62,11 @@ class RollbackHelpersTest(unittest.TestCase):
     def test_installed_release_integrity_and_report_comparison(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
-            (folder / "a.py").write_text("x = 1\n")
+            (folder / "a.py").write_bytes(b"x = 1\n")  # bytes: text mode would add \r on Windows
             manifest = {"files": [{"path": "a.py", "sha256": hashlib.sha256(b"x = 1\n").hexdigest()},
                                   {"path": "gone.py", "sha256": "0" * 64}]}
             self.assertEqual(handover.tree_digest(folder, manifest), ["gone.py"])
-            (folder / "a.py").write_text("x = 2\n")
+            (folder / "a.py").write_bytes(b"x = 2\n")
             self.assertEqual(handover.tree_digest(folder, manifest), ["a.py", "gone.py"])
         report = {"result": "FAILED", "findings": [1], "head": "abc", "eventSdks": ["x"]}
         self.assertEqual(handover.comparable(report), handover.comparable(dict(report, eventSdks=["y"])))

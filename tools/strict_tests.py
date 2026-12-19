@@ -5,7 +5,10 @@ A test that is skipped because a tool or parser is missing has not proved anythi
 on purpose with --allow-skip TEXT, which matches the skip reason.
 """
 import argparse
+import json
+import platform
 import sys
+import time
 import unittest
 from pathlib import Path
 
@@ -26,7 +29,18 @@ def main(argv=None):
     accepted = len(result.skipped) - len(refused)
     print(f"Katı test · {result.testsRun} test · {len(result.failures) + len(result.errors)} hata · "
           f"{len(refused)} kabul edilmeyen atlama · {accepted} kabul edilen atlama")
-    return 0 if result.wasSuccessful() and not refused else 1
+    passed = result.wasSuccessful() and not refused
+    summary = dict(at=time.strftime("%Y-%m-%dT%H:%M:%S"), python=platform.python_version(),
+                   platform=platform.platform(), tests=result.testsRun, passed=passed,
+                   failures=[dict(test=test.id(), detail=text.strip().splitlines()[-1]) for test, text in result.failures],
+                   errors=[dict(test=test.id(), detail=text.strip().splitlines()[-1]) for test, text in result.errors],
+                   refusedSkips=[dict(test=test.id(), reason=reason) for test, reason in refused],
+                   acceptedSkips=[dict(test=test.id(), reason=reason) for test, reason in result.skipped
+                                  if (test, reason) not in refused])
+    out = ROOT / "lab-local" / "strict-tests.json"
+    out.parent.mkdir(exist_ok=True)
+    out.write_text(json.dumps(summary, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return 0 if passed else 1
 
 
 if __name__ == "__main__":
