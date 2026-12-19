@@ -58,6 +58,8 @@ CRITICAL = (
 MODULE_ALIASES = {"pyyaml": "yaml", "protobuf": "google", "grpcio": "grpc", "grpcio_tools": "grpc_tools",
                   "graphql_core": "graphql", "setuptools": "pkg_resources"}
 EXTRA_MODULES = {"psutil"}
+# Standard library modules of newer Pythons, imported behind a version check (Python 3.10 is supported).
+NEWER_STDLIB = {"tomllib"}
 NODE_BUILTINS = {"assert", "buffer", "child_process", "crypto", "events", "fs", "http", "https", "module", "os",
                  "path", "perf_hooks", "process", "readline", "stream", "test", "url", "util", "vm",
                  "worker_threads", "zlib"}
@@ -319,7 +321,7 @@ def third_party(folder):
 def python_imports(folder, files):
     problems = []
     local = local_modules(folder, files)
-    allowed = set(sys.stdlib_module_names) | third_party(folder) | {"__future__"}
+    allowed = set(sys.stdlib_module_names) | NEWER_STDLIB | third_party(folder) | {"__future__"}
     for name in sorted(f for f in files if f.endswith(".py") and not f.startswith(SAMPLES)):
         source = (folder / name).read_bytes()
         try:
