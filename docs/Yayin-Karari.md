@@ -78,3 +78,4 @@ Gönderim Atlassian sitesine, Code Insights'a veya Jira'ya hiçbir şey yazmaz. 
 | Tarih | Ortam | Sonuç |
 | --- | --- | --- |
 | 19 Aralık | Linux (bulut ortamı, iki test paketi) | Devir provasının bütün adımları geçti. Ağ engeli sınandı: Atlassian ve Bitbucket istekleri engellendi ve kaydedildi. Analiz sırasında ağ girişimi olmadı. Geri dönüşten sonraki rapor ilk raporla birebir aynıydı. |
+| 19 Aralık | Windows 10.0.26300, Python 3.13, Go 1.27.5, Node 24 | 17 adımın hepsi geçti (24,8 sn). Önceki paket `de33328`, yeni paket `8a28aec`; içerik özetleri Linux'takiyle aynı. Ağ engeli sınandı, analiz sırasında 0 ağ girişimi oldu. Geri dönüşte eski kurulum bozulmamıştı ve rapor birebir aynıydı. Paketler arasındaki fark yalnızca sürüm araçlarında olduğu için prova, davranışı değişen bir sürümden dönmeyi sınamadı. |

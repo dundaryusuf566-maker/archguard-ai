@@ -2,7 +2,7 @@
 
 17 Aralık 2026 · 11.7 sonrası yerel pilot · [PDF sürümü](../output/pdf/ArchGuard-AI-Yol-Haritasi.pdf)
 
-11.5, 11.6 ve 11.7 (ikinci kişi testi hariç) ile 12.0.1–12.0.4 tamamlandı; sıradaki adım 12.0.5. Bilinen sınırlar: [Bilinen-Sinirlar.md](Bilinen-Sinirlar.md). Daha sonraki numaralar önerilen sırayı gösterir. 12 ana aşama ve 60 alt görev tanımlanmıştır. Hesaplar için canlı kontrol yapılmadı. Ödeme yöntemi eklenmeyecek, yeni site açılmayacak ve dış gönderim kapalı kalacak.
+11.5, 11.6 ve 11.7 (ikinci kişi testi hariç) ile 12.0 tamamlandı (push ve etiket kararı bekliyor); sıradaki adım 12.1. Bilinen sınırlar: [Bilinen-Sinirlar.md](Bilinen-Sinirlar.md). Daha sonraki numaralar önerilen sırayı gösterir. 12 ana aşama ve 60 alt görev tanımlanmıştır. Hesaplar için canlı kontrol yapılmadı. Ödeme yöntemi eklenmeyecek, yeni site açılmayacak ve dış gönderim kapalı kalacak.
 
 11.4 referansında 134 Python ve 22 Node.js testi geçti. Yerel otomasyon sayacı ile Forge rezervasyon sınırı gerçek Atlassian faturasını, Rovo kredisini veya Pipeline dakikalarını ölçmez. Sonraki işlem %75 sınırına ulaşacaksa veya bütçe doğrulanamıyorsa canlı işe başlanmamalı.
 
@@ -140,7 +140,7 @@ Güncel proje ikinci bilgisayarda yeniden kurulabilmeli. Öncelik, yalnızca ilk
   Ayrı bir klasörde yalnızca seçilmiş kaynaklarla kurulum yap. Demo, tam test ve hazırlık raporunu üret. Eksik araçtan dolayı atlanan testi başarısız kabul et. Makineye özgü sabit yolları kaldır. Ayrıştırılamayan dosyayı analizi durdurmadan ayrı kapsam durumu olarak raporla.
 - [x] **12.0.4 · Sürüm paketini oluştur** · 19 Aralık · `0.12.0-rc.1`, `release.py version | package | verify-package`, `clean-check --package` · Windows'ta paketten temiz kurulum geçti (235 test, atlama yok). Commit `de33328` · içerik özeti `f784d8091a0ccc829609ddba5fb39c0238144537511ae8232c57a67d258f3eee` · ZIP SHA-256 `383a22f6f663dffc5221a47416b08ad617dbb5d2060d6d6c514e76b7474d14bb` (Linux ve Windows'ta aynı)  
   Sürüm numarasını paketler ve değişiklik kaydıyla eşleştir. İncelenen kaynakların izin listesiyle ZIP ve SHA-256 özeti üret. Arşivi açıp kritik modülleri ve kılavuz bağlantılarını tekrar doğrula.
-- [ ] **12.0.5 · Devri prova et**  
+- [x] **12.0.5 · Devri prova et** · 19 Aralık · `release.py handover`, `history-check`, [Yayın kararı](Yayin-Karari.md) · Windows'ta 17 adımın hepsi geçti: iki paket yan yana kuruldu, ağ ve bulut kapalıyken örnek PR analizi, yükseltme ve geri dönüş (rapor birebir aynı, 0 ağ girişimi). Push ve etiket kararı hazırlandı; karar proje sahibinde, bekliyor  
   Yeni çalışma alanında tüm bulut erişimleri olmadan örnek PR analizini çalıştır. Önceki sürüme dönme adımını dene. Uzak depoya gönderme ve etiketleme için ayrı yayın kararı al.
 
 **Kabul ölçütü** · Yeni klasörde testler atlanmadan geçer. Paket güncel modülleri içerir. Gizli değer ve gerçek müşteri çıktısı bulunmaz. Eski ZIP yerine doğrulanan paket tanımlanır.

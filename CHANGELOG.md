@@ -11,7 +11,8 @@
 - Sıra: önceki sürümü kur ve analiz et → yeni sürüme geç ve analiz et → önceki sürüme geri dön (yeniden kurulum yok) → eski kurulumun dosyalarını manifestle karşılaştır → yeniden analiz et. Geri dönüşteki rapor ilk raporla aynı olmalı ve analiz sırasında hiç ağ girişimi olmamalı.
 - `python tools/release.py history-check` gönderilecek bütün Git geçmişini (her daldaki her dosya sürümünü) sır biçimli içerik için tarar ve commit yazarlarını listeler. Kontrol, tek bir yanlış alarm buldu: 12.0.1 testindeki sahte değer. Bu değer incelendi ve gerekçesiyle `tools/history-exemptions.txt` dosyasına yazıldı. Muafiyet içeriğe bağlıdır; dosya değişirse yeniden denetlenir.
 - [docs/Yayin-Karari.md](docs/Yayin-Karari.md): push ve etiket için seçenekler, öneriler, ön kontrol listesi ve geri dönüş yolu. Karar proje sahibinde; hiçbir şey gönderilmedi, etiket oluşturulmadı.
-- 5 yeni test eklendi.
+- **Windows'ta prova geçti (19 Aralık, 24,8 sn).** Önceki paket `de33328`, yeni paket `8a28aec` (içerik özeti `bf01dd4fea1e2edede53c261efe64c716272ed36e3fccb6527376a6850e718c5`, ZIP SHA-256 `d50bbe0334ba691a60e3151dbe6b2370ac1470a3eb7f1d1aa90e236430732fee`; ikisi de Linux'takiyle aynı). 17 adımın hepsi geçti: ağ engeli Atlassian ve Bitbucket isteklerini engelledi, üç analiz de billing etkisini buldu, geri dönüşte eski kurulumun 272 dosyası manifestle aynıydı ve rapor ilk çalıştırmayla birebir aynıydı, analiz sırasında 0 ağ girişimi oldu. Ortamdan yalnızca `SESSIONNAME` değişkeni çıkarıldı. Bu Windows oturum adıdır, sır değildir; ad eşleşmesi temkinli tutulduğu için çıkarıldı. İki paket arasındaki fark yalnızca sürüm araçlarındaydı, analiz kodu aynıydı. Bu yüzden prova geri dönüş mekanizmasını kanıtlar; davranışı değişen bir sürümden dönmeyi kanıtlamaz.
+- 6 yeni test eklendi.
 
 ### Aşama 12.0.4 · Sürüm paketi
 
