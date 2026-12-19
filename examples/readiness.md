@@ -18,7 +18,8 @@ Windows x64 üzerinde uygun Rust ve C# derleyicileri yoksa `python tools/project
 ## Çalıştırma
 
 ```powershell
-$env:ARCHGUARD_BROWSER = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+# Chrome, Chromium veya Edge standart klasörlerde kendiliğinden bulunur; başka bir yol için:
+# $env:ARCHGUARD_BROWSER = 'D:\Araclar\chrome.exe'
 python tools/project.py readiness --workers 2 --services 1000
 ```
 

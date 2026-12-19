@@ -160,9 +160,14 @@ def fixtures(pool):
 
 def regression():
     env = builds.environment()
-    chrome = Path("C:/Program Files/Google/Chrome/Application/chrome.exe")
-    if builds.WIN and chrome.exists():
-        env.setdefault("ARCHGUARD_BROWSER", str(chrome))
+    sys.path.insert(0, str(ROOT))
+    try:
+        import local_browser
+        chrome = local_browser.path()
+    finally:
+        sys.path.remove(str(ROOT))
+    if chrome:
+        env.setdefault("ARCHGUARD_BROWSER", chrome)
     with tempfile.TemporaryFile() as log:
         run = subprocess.run([sys.executable, "tools/project.py", "check"], cwd=ROOT, env=env,
                              stdout=log, stderr=subprocess.STDOUT, timeout=600)

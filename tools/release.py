@@ -245,6 +245,8 @@ def clean_check(keep=False, offline=False, reuse_parsers=False, allow_skip=(), f
         eol = git("config", "--get", "core.autocrlf").decode().strip()
     except subprocess.CalledProcessError:
         eol = ""
+    # Child Pythons write to a pipe; without this a Turkish Windows console code page garbles their output.
+    environment.update(PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
     if eol in ("true", "input"):
         tools.append(f"Git core.autocrlf={eol}: kaynaklar bu ayarın ürettiği satır sonlarıyla açıldı")
     local_go = ROOT / ".ci-bin" / "go" / "bin"

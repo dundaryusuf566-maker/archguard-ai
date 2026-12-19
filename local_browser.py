@@ -1,0 +1,53 @@
+"""Find a local Chromium-based browser for the optional dashboard smoke test.
+
+ARCHGUARD_BROWSER wins when set: a path to chrome/chromium/msedge, or "off" to disable the test.
+Otherwise the usual install locations are searched, so a fresh console needs no setup.
+"""
+import os
+import shutil
+import sys
+from pathlib import Path
+
+NAMES = ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome", "msedge",
+         "microsoft-edge")
+OFF = {"0", "off", "false", "no", "kapalı", "kapali"}
+
+
+def candidates(environ=None, platform=None):
+    environ = os.environ if environ is None else environ
+    platform = platform or sys.platform
+    if platform.startswith("win"):
+        # Windows keys are case-insensitive; a copied environment dict may hold them in upper case.
+        upper = {key.upper(): value for key, value in environ.items()}
+        roots = [upper.get(key) for key in ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA")]
+        for root in filter(None, roots):
+            yield Path(root) / "Google" / "Chrome" / "Application" / "chrome.exe"
+            yield Path(root) / "Chromium" / "Application" / "chrome.exe"
+            yield Path(root) / "Microsoft" / "Edge" / "Application" / "msedge.exe"
+    elif platform == "darwin":
+        for app in ("Google Chrome", "Chromium", "Microsoft Edge"):
+            yield Path("/Applications") / f"{app}.app" / "Contents" / "MacOS" / app
+
+
+def find(environ=None, platform=None, which=shutil.which):
+    """Return (path, source) or (None, reason). source is 'ARCHGUARD_BROWSER', 'PATH' or 'standart klasör'."""
+    environ = os.environ if environ is None else environ
+    chosen = (environ.get("ARCHGUARD_BROWSER") or "").strip().strip('"')
+    if chosen.casefold() in OFF:
+        return None, "ARCHGUARD_BROWSER ile kapatıldı"
+    if chosen:
+        if Path(chosen).is_file():
+            return chosen, "ARCHGUARD_BROWSER"
+        return None, f"ARCHGUARD_BROWSER bulunamadı: {chosen}"
+    for name in NAMES:
+        path = which(name)
+        if path:
+            return path, "PATH"
+    for path in candidates(environ, platform):
+        if path.is_file():
+            return str(path), "standart klasör"
+    return None, "Chrome, Chromium veya Edge bulunamadı"
+
+
+def path():
+    return find()[0]

@@ -160,10 +160,15 @@ def report(strict=False):
         if not ok and strict:
             failed = True
         optional.append(dict(parser=name, label=label, installed=ok, hint=None if ok else command))
-    browser = os.environ.get("ARCHGUARD_BROWSER")
+    sys.path.insert(0, str(ROOT))
+    try:
+        import local_browser
+        browser, source = local_browser.find()
+    finally:
+        sys.path.remove(str(ROOT))
     problems = consistency()
     failed = failed or bool(problems)
-    return {"tools": rows, "parsers": optional, "browser": bool(browser and Path(browser).is_file()),
+    return {"tools": rows, "parsers": optional, "browser": browser, "browserSource": source,
             "lockProblems": problems, "ok": not failed, "strict": strict}
 
 
@@ -180,8 +185,9 @@ def lines(result):
     for row in result["parsers"]:
         yield f"  {'✓' if row['installed'] else '–'} {row['parser']:<9} {row['label']}" + (
             f" · kurulum: {row['hint']}" if row["hint"] else "")
-    yield "  " + ("✓ Chrome testi etkin (ARCHGUARD_BROWSER)" if result["browser"]
-                  else "– Chrome testi kapalı: ARCHGUARD_BROWSER ile chrome.exe yolunu verin")
+    yield "  " + (f"✓ Chrome testi etkin ({result['browserSource']}): {result['browser']}" if result["browser"]
+                  else f"– Chrome testi kapalı ({result['browserSource']}): Chrome kurun veya ARCHGUARD_BROWSER ile "
+                       "chrome.exe yolunu verin")
     yield "Sürüm sabitleme"
     if result["lockProblems"]:
         for problem in result["lockProblems"]:

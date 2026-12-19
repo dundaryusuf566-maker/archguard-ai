@@ -83,7 +83,8 @@ Yerel depolama tarayıcı ayarlarıyla engellenebilir, gizli oturum bitince veya
 ## Doğrulama
 
 ```powershell
-$env:ARCHGUARD_BROWSER = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+# Chrome, Chromium veya Edge standart klasörlerde kendiliğinden bulunur; başka bir yol için:
+# $env:ARCHGUARD_BROWSER = 'D:\Araclar\chrome.exe'
 python -m unittest test_dashboard -v
 ```
 

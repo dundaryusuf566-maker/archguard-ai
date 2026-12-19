@@ -45,7 +45,8 @@ Proje kökünde TypeScript bağımlılıkları, Go analiz aracı ve Chrome hazı
 
 ```powershell
 $env:PYTHONIOENCODING = 'utf-8'
-$env:ARCHGUARD_BROWSER = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+# Chrome, Chromium veya Edge standart klasörlerde kendiliğinden bulunur; başka bir yol için:
+# $env:ARCHGUARD_BROWSER = 'D:\Araclar\chrome.exe'
 python -m unittest discover -q
 node --test test_automation.cjs jira-graph/test/adr.test.cjs jira-graph/test/alerts.test.cjs jira-graph/test/graph.test.cjs forge/test/review.test.cjs
 node benchmark_dashboard.cjs

@@ -1,6 +1,5 @@
 import json
 from html import escape as escape_html
-import os
 import shutil
 from pathlib import Path
 import subprocess
@@ -9,6 +8,7 @@ import unittest
 from itertools import permutations
 
 import erosion
+import local_browser
 
 from dashboard import build
 
@@ -88,7 +88,7 @@ for(const [edges,expected] of cases){
         subprocess.run([shutil.which("node") or "node", str(runner)], input=json.dumps([policy, cases]),
                        text=True, check=True, timeout=20)
 
-    @unittest.skipUnless(os.getenv("ARCHGUARD_BROWSER"), "Optional local Chromium smoke test")
+    @unittest.skipUnless(local_browser.path(), "Optional local Chromium smoke test: " + local_browser.find()[1])
     def test_browser(self):
         example = self.report("payment.json", result="FAILED",
             findings=[dict(field="currency", rule="ADR-017", change="removed",
@@ -409,7 +409,7 @@ for(const [edges,expected] of cases){
 """
         html = self.output.read_text(encoding="utf8").rsplit("</html>", 1)[0] + smoke + "</html>"
         self.output.write_text(html, encoding="utf8")
-        command = [os.environ["ARCHGUARD_BROWSER"], "--headless=new",
+        command = [local_browser.path(), "--headless=new",
             "--disable-background-networking", "--no-first-run", "--disable-extensions",
             "--disable-sync", "--disable-gpu", "--virtual-time-budget=5000",
             f"--user-data-dir={self.folder / 'profile'}", "--dump-dom"]

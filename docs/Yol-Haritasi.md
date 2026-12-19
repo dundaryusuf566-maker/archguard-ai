@@ -56,7 +56,7 @@ Komutları güvenilen bir proje kopyasının kökünde PowerShell ile çalışt�
 - [ ] **04 · İlk denemeyi ve testleri çalıştır**  
   python tools/project.py demo  
   python tools/project.py check  
-  Chrome testinden önce ARCHGUARD_BROWSER değişkenine yerel chrome.exe yolunu ver. Demo bulgu ürettiğinde analiz kodu 1 beklenebilir. Atlanan testleri ayrıca incele.
+  Chrome testi tarayıcıyı kendisi bulur; standart dışı bir kurulum için ARCHGUARD_BROWSER değişkenine yolu ver. Demo bulgu ürettiğinde analiz kodu 1 beklenebilir. Atlanan testleri ayrıca incele.
 - [ ] **05 · Ürünü ve kurtarmayı doğrula**  
   python tools/project.py readiness --workers 2 --services 1000  
   python tools/health_demo.py  

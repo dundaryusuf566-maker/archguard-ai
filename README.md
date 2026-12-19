@@ -66,7 +66,7 @@ Linux ve macOS üzerinde gerekirse `python` yerine `python3` kullanın. Komutlar
 
 1. **setup** Go analiz aracını derler. `npm ci` kök bağımlılıklarını kilit dosyasından yeniden kurar. Bu işlem ilgili `node_modules` dizinini yeniler. Önbellek hazırsa `--offline` eklenebilir. İki Forge uygulamasının bağımlılıkları ve Jira arayüzünün derlenmesi için `--apps` ekleyin. Bu seçenek dağıtım yapmaz.
 2. **demo** üç örneği analiz eder ve `lab-local/Pilot.html` üretir. Dosyayı tarayıcıda açın. Ödeme örneğinde bağımlılık uyumu 100 olsa da zorunlu para birimi alanı eksiktir. Karma dil örneğinde uyum 40'tır. Üç dilli örnekte Go → Python → Go → TypeScript olay zinciri ve bir HTTP döngüsü görünür. Üç örnekte de analiz çıkış kodu 1 beklenir.
-3. **check** sürüm tutarlılığını, Python ve Node testlerini, grafik hesaplarını denetler. Go kaynağı veya kilitler değiştiğinde önce kurulumu yenileyin. Chrome testi için kontrol öncesinde `$env:ARCHGUARD_BROWSER = 'C:\Program Files\Google\Chrome\Application\chrome.exe'` ayarlayın. Değişken yoksa bu test atlanır.
+3. **check** sürüm tutarlılığını, Python ve Node testlerini, grafik hesaplarını denetler. Go kaynağı veya kilitler değiştiğinde önce kurulumu yenileyin. Chrome testi Chrome, Chromium veya Edge'i PATH'te ve standart kurulum klasörlerinde kendisi bulur. Başka bir tarayıcı için `ARCHGUARD_BROWSER` ile yol verin; `ARCHGUARD_BROWSER=off` testi kapatır. Tarayıcı bulunamazsa test atlanır, `check --strict` bunu başarısız sayar.
 
 ## Geliştirici incelemesi
 
