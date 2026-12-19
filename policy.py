@@ -26,6 +26,8 @@ import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
 
+import identity
+
 SCHEMA = "archguard.policy/v1"
 LEVELS = ("organization", "team", "repository")
 RANK = {level: rank for rank, level in enumerate(LEVELS)}
@@ -546,6 +548,8 @@ class PolicyStore:
         self.approvers = frozenset(approvers)
         self.activators = frozenset(self.approvers if activators is None else activators)
         self.clock = clock or (lambda: datetime.now(timezone.utc).isoformat(timespec="seconds"))
+        # Set by the command line for a store bound to an organization: how the actor was authenticated.
+        self.context = {}
         (self.root / "versions").mkdir(parents=True, exist_ok=True)
 
     # -- low level
@@ -577,9 +581,12 @@ class PolicyStore:
             lock.unlink()
 
     def _audit(self, action, version, actor, **extra):
-        entry = dict(at=self.clock(), action=action, version=version, actor=actor, **extra)
+        entry = dict(at=self.clock(), action=action, version=version, actor=actor, **self.context, **extra)
         with open(self.root / "audit.jsonl", "a", encoding="utf-8") as log:
             log.write(json.dumps(entry, ensure_ascii=False, sort_keys=True) + "\n")
+
+    def _who(self, role):
+        return {f"{role}Auth": dict(self.context)} if self.context else {}
 
     def head(self):
         path = self.root / "HEAD.json"
@@ -625,7 +632,7 @@ class PolicyStore:
             head = self.head()
             number = (numbers[-1] if numbers else 0) + 1
             record = {"version": number, "policyId": document["id"], "digest": content_digest(document),
-                      "createdAt": self.clock(), "author": author,
+                      "createdAt": self.clock(), "author": author, **self._who("author"),
                       "base": head["active"] if base is CURRENT else base,
                       "document": copy.deepcopy(document)}
             self._write(self._path(number), record)
@@ -641,7 +648,8 @@ class PolicyStore:
                 raise Unauthorized("Taslağı hazırlayan kişi kendi taslağını onaylayamaz")
             if approver not in self.approvers:
                 raise Unauthorized(f"{approver} politika onaylama yetkisine sahip değil")
-            record.update(approvedBy=approver, approvedAt=self.clock(), approvedDigest=record["digest"])
+            record.update(approvedBy=approver, approvedAt=self.clock(), approvedDigest=record["digest"],
+                          **self._who("approver"))
             if note:
                 record["approvalNote"] = note
             self._write(self._path(number), record)
@@ -754,17 +762,20 @@ def main(argv=None):
     combine.add_argument("--explain", action="append", default=[], metavar="ANAHTAR")
     store = commands.add_parser("store", help="Politika sürüm geçmişi")
     store.add_argument("root", type=Path)
-    store.add_argument("--approvers", default="", help="Virgülle ayrılmış onaylayıcılar")
+    store.add_argument("--approvers", default="", help="Virgülle ayrılmış onaylayıcılar (yalnızca bağlanmamış depo)")
     actions = store.add_subparsers(dest="action", required=True)
+    tie = actions.add_parser("bind", help="Depoyu bir kuruluşa bağla; sonra kişi ve rol oturumdan alınır")
+    tie.add_argument("customer")
+    tie.add_argument("org")
     draft = actions.add_parser("draft")
     draft.add_argument("policy", type=Path)
-    draft.add_argument("--author", required=True)
+    draft.add_argument("--author", help="Yalnızca bağlanmamış depo")
     for name in ("approve", "activate"):
         action = actions.add_parser(name)
         action.add_argument("version", type=int)
-        action.add_argument("--actor", required=True)
+        action.add_argument("--actor", help="Yalnızca bağlanmamış depo")
     back = actions.add_parser("rollback")
-    back.add_argument("--actor", required=True)
+    back.add_argument("--actor", help="Yalnızca bağlanmamış depo")
     back.add_argument("--reason", required=True)
     actions.add_parser("history")
     export = actions.add_parser("export")
@@ -802,16 +813,17 @@ def main(argv=None):
         elif args.command == "preview":
             return _preview_command(args)
         else:
-            approvers = [item.strip() for item in args.approvers.split(",") if item.strip()]
-            repo = PolicyStore(args.root, approvers=approvers)
+            repo, actor = _store_for(args)
+            if repo is None:
+                return 0
             if args.action == "draft":
-                _emit(repo.create_draft(_read(args.policy), args.author), None)
+                _emit(repo.create_draft(_read(args.policy), actor), None)
             elif args.action == "approve":
-                _emit(repo.approve(args.version, args.actor), None)
+                _emit(repo.approve(args.version, actor), None)
             elif args.action == "activate":
-                _emit(repo.activate(args.version, args.actor), None)
+                _emit(repo.activate(args.version, actor), None)
             elif args.action == "rollback":
-                _emit(repo.rollback(args.actor, args.reason), None)
+                _emit(repo.rollback(actor, args.reason), None)
             elif args.action == "history":
                 _emit(repo.history(), None)
             else:
@@ -819,10 +831,48 @@ def main(argv=None):
                 if document is None:
                     raise PolicyError("Yürürlükte politika yok")
                 _emit(document, args.out)
+    except identity.Denied as error:
+        print(f"Erişim reddedildi: {error}", file=sys.stderr)
+        return 2
+    except ImportError:
+        print("Kimlik doğrulaması için python tools/project.py security çalıştırın.", file=sys.stderr)
+        return 2
     except (PolicyError, ValueError, OSError) as error:
         print(f"Hata: {error}", file=sys.stderr)
         return 2
     return 0
+
+
+MUTATING = ("draft", "approve", "activate", "rollback")
+
+
+def _store_for(args):
+    """The store and the acting person. A bound store takes both from the session, never from flags."""
+    binding = args.root / identity.BINDING
+    session = os.environ.pop("ARCHGUARD_SESSION", None)
+    if args.action == "bind":
+        seed = os.environ.pop("ARCHGUARD_ISSUER_KEY", None)
+        data = identity.bind(binding, identity.Issuer(seed).public, args.customer, args.org)
+        print(f"Politika deposu {data['customer']}/{data['org']} kuruluşuna bağlı · yayıncı "
+              f"{identity.key_id(data['issuer'])}. Bundan sonra değişiklikler ARCHGUARD_SESSION ister.")
+        return None, None
+    named = getattr(args, "author", None) or getattr(args, "actor", None)
+    if args.action not in MUTATING:
+        return PolicyStore(args.root), None
+    if identity.read_binding(binding) is not None:
+        if named or args.approvers:
+            raise PolicyError("Bu depo bir kuruluşa bağlı: kişi ve rol oturumdan alınır; "
+                              "--author, --actor ve --approvers kullanılmaz")
+        who = identity.authorize(binding, session, f"policy.{args.action}")
+        repo = PolicyStore(args.root, approvers={who.user}, activators={who.user})
+        repo.context = dict(auth="session", session=who.session, role=who.role)
+        return repo, who.user
+    if not named:
+        raise PolicyError("--author veya --actor gerekli (depo bir kuruluşa bağlı değil)")
+    print("Uyarı: depo bir kuruluşa bağlı değil; kişi adı doğrulanmıyor. Bağlamak için: "
+          f"python policy.py store {args.root} bind MÜŞTERİ KURULUŞ", file=sys.stderr)
+    approvers = [item.strip() for item in args.approvers.split(",") if item.strip()]
+    return PolicyStore(args.root, approvers=approvers), named
 
 
 def _preview_command(args):

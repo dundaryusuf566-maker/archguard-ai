@@ -17,7 +17,6 @@ Bu liste, ArchGuard'ın bugün yapamadığı veya yalnızca kısmen yaptığı i
 
 | # | Sınır | Etkisi | Şimdilik | Ele alınacağı yer |
 |---|---|---|---|---|
-| P1 | Politika onaylayıcıları ve inceleme geri bildirimini verenler komut satırından adla belirtiliyor. Kimlik doğrulanmıyor. | Dört göz kuralı yalnızca dürüst kullanımda geçerli. | Tek bilgisayarlı yerel pilot. | 12.1.1 ve 12.1.2: kimlik güvenilen oturumdan, roller görevlerden. |
 | P2 | Politika deposunda yarım kalan bir işlemden sonra `.lock` dosyası kalabilir. | Sonraki işlem "kullanılıyor" hatası verir. | Kılavuzda elle silme adımı var. | 13.0.2: süresi dolan kilit ve kurtarma. |
 | P3 | Denetim kaydı `HEAD.json` yazımından sonra eklenir. Arada kesinti olursa yayın gerçekleşir ama kayıt eksik kalabilir. | Denetim izinde boşluk olabilir. | `HEAD.json` içindeki etkinleştirme geçmişi ikinci kaynak. | 13.0.4 yedek ve geri yükleme provası. |
 | I1 | Yerel pilotta oturum veren yayıncı anahtarı (`ARCHGUARD_ISSUER_KEY`) ve kasa anahtarı aynı bilgisayarda durabilir. İkisine de erişen biri kendine oturum açabilir. | Kişiler arası ayrım, anahtarları kimin tuttuğuna bağlı. | Kullanıcılara yalnızca oturum değeri verilir; yayıncı anahtarı yöneticide kalır. Doğrulama yalnızca açık anahtarı gerektirir, tasarım sunucuya taşınmaya hazır. | 12.2 / 15.0: oturumu kullanıcıların erişemediği bir sunucu verir. |
@@ -46,6 +45,7 @@ Bu liste, ArchGuard'ın bugün yapamadığı veya yalnızca kısmen yaptığı i
 
 | # | Sınır | Kapanış |
 |---|---|---|
+| P1 | Politika onaylayıcıları ve geri bildirimi verenler komut satırından adla belirtiliyordu; kimlik doğrulanmıyordu. | 19 Aralık (12.1.1–12.1.2): kuruluşa bağlanmış politika deposu ve geri bildirim kaydında kişi ve rol imzalı oturumdan alınır; adla yetki seçenekleri reddedilir; dört göz kuralı doğrulanmış kişilere uygulanır. Bağlanmamış depolar uyarıyla adla çalışmaya devam eder; yerel pilottaki anahtar ayrımı için I1. |
 | K3 | Ayrıştırılamayan kaynak dosyası analizi hatayla durduruyordu. | 18 Aralık: altı dilde dosya atlanır ve `unparsed` olarak raporlanır; kapsam kısmi sayılır; varsayılan çıkış başarısız, `--allow-unparsed` ile uyarı. |
 | — | PR modunda "çözülemedi" kayıtlarında geçici klasör yolu kalıyordu (11.6'da fark edilmeden eklenmişti). | 18 Aralık, K3 ile birlikte düzeltildi; testle sınanıyor. |
 | O3 | Tarayıcı (Chromium) testi hiç çalıştırılmamıştı. | 17–18 Aralık: Windows'ta Chrome ve Linux'ta google-chrome ile geçti. |

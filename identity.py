@@ -23,6 +23,11 @@ Administration (all need ``ARCHGUARD_ISSUER_KEY``; nothing secret is written to 
     python identity.py session issue CUSTOMER ORG USER [--hours 8]
     python identity.py session revoke CUSTOMER ORG SESSION_ID
     python identity.py show CUSTOMER ORG
+    python identity.py roles
+
+Stores outside the vault (policy history, review feedback) are pinned to an organization and
+issuer with a binding file (``identity.json``); after that their commands take the actor from
+``ARCHGUARD_SESSION`` and check the role against ``TASKS`` instead of trusting a typed name.
 """
 import argparse
 import base64
@@ -39,6 +44,34 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 HOME = ROOT / "lab-local/private"
 ROLES = ("reviewer", "operator", "auditor", "admin")
+# Role ↔ task matrix (12.1.2): the single place that says who may do what, in every component.
+# The auditor only reads, so the person who checks the record never changes it; the reviewer sees
+# report summaries and gives feedback but runs nothing; policy changes need an operator or admin
+# to draft and a different admin to approve (four eyes, enforced on authenticated users).
+TASKS = {
+    "vault.summary": ("reviewer", "operator", "admin"),
+    "vault.scan": ("operator", "admin"),
+    "vault.health": ("operator", "auditor", "admin"),
+    "vault.panel": ("operator", "auditor", "admin"),
+    "vault.audit": ("auditor", "admin"),
+    "vault.delete": ("admin",),
+    "vault.purge": ("admin",),
+    "vault.clear-cache": ("admin",),
+    "policy.draft": ("operator", "admin"),
+    "policy.approve": ("admin",),
+    "policy.activate": ("admin",),
+    "policy.rollback": ("admin",),
+    "review.feedback": ("reviewer", "operator", "admin"),
+}
+TASK_NAMES = {
+    "vault.summary": "Rapor özetini oku", "vault.scan": "Depoları tara", "vault.health": "Sağlık durumunu gör",
+    "vault.panel": "İzleme panelini üret", "vault.audit": "Denetim kaydını oku", "vault.delete": "Raporu sil",
+    "vault.purge": "Süresi dolan kayıtları temizle", "vault.clear-cache": "Önbelleği temizle",
+    "policy.draft": "Politika taslağı hazırla", "policy.approve": "Politika taslağını onayla",
+    "policy.activate": "Politikayı yürürlüğe al", "policy.rollback": "Önceki politikaya dön",
+    "review.feedback": "Bulguya geri bildirim ver",
+}
+BINDING = "identity.json"
 NAME = re.compile(r"[a-z][a-z0-9-]{0,47}")
 USER = re.compile(r"[a-z][a-z0-9._-]{0,63}")
 SESSION_PREFIX = "ags1."
@@ -200,6 +233,80 @@ def authenticate(token, signed_directory, public_hex, customer, org, now, min_se
                      directory["serial"])
 
 
+def allowed(role, task):
+    return role in TASKS.get(task, ())
+
+
+def vault_roles():
+    """secure_store's role → action sets, derived from the matrix."""
+    return {role: {task.split(".", 1)[1] for task, roles in TASKS.items() if task.startswith("vault.") and role in roles}
+            for role in ROLES}
+
+
+# ------------------------------------------------------------------ bound stores (policy, feedback)
+
+def read_binding(path):
+    path = Path(path)
+    if not path.is_file():
+        return None
+    data = json.loads(path.read_bytes())
+    if set(data) != {"customer", "org", "issuer", "serialSeen"} or not re.fullmatch("[0-9a-f]{64}", data["issuer"]):
+        raise Denied("binding-format", f"Kimlik bağlama dosyası geçersiz: {path.name}")
+    return data
+
+
+def _write_binding(path, data):
+    partial = path.with_name(path.name + ".partial")
+    partial.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
+    partial.replace(path)
+
+
+def bind(path, public_hex, customer, org):
+    """Pin a store to one organization and issuer. After this its commands need a session."""
+    path = Path(path)
+    for part in (customer, org):
+        if not NAME.fullmatch(part or ""):
+            raise ValueError("Müşteri ve kuruluş adı küçük harfle başlamalı; küçük harf, rakam ve '-' içerebilir")
+    current = read_binding(path)
+    if current is not None:
+        if (current["customer"], current["org"], current["issuer"]) != (customer, org, public_hex):
+            raise ValueError("Depo başka bir kuruluşa veya yayıncıya bağlı; bağlama değiştirilmez")
+        return current
+    path.parent.mkdir(parents=True, exist_ok=True)
+    data = dict(customer=customer, org=org, issuer=public_hex, serialSeen=0)
+    _write_binding(path, data)
+    return data
+
+
+def authorize(binding_path, token, task, home=None, now=None):
+    """Principal allowed to do ``task`` in the store pinned by ``binding_path``, or Denied."""
+    binding = read_binding(binding_path)
+    if binding is None:
+        raise Denied("not-bound", "Depo bir kuruluşa bağlı değil")
+    if not token:
+        raise Denied("session-required", "Bu depo imzalı oturum ister: ARCHGUARD_SESSION ayarlayın")
+    folder = Path(home or HOME) / binding["customer"] / binding["org"]
+    try:
+        signed = json.loads((folder / DIRECTORY).read_bytes())
+    except (OSError, ValueError):
+        raise Denied("directory-missing", "Kuruluşun kullanıcı dizini bulunamadı") from None
+    now = int(time.time() if now is None else now)
+    who = authenticate(token, signed, binding["issuer"], binding["customer"], binding["org"], now,
+                       binding["serialSeen"])
+    if not allowed(who.role, task):
+        raise Denied("role", f"{who.role} rolü bu işi yapamaz: {TASK_NAMES.get(task, task)}")
+    if who.serial > binding["serialSeen"]:
+        _write_binding(Path(binding_path), dict(binding, serialSeen=who.serial))
+    return who
+
+
+def matrix_lines():
+    width = max(len(name) for name in TASK_NAMES.values())
+    yield f"{'İş':<{width}}  " + "  ".join(f"{role:<8}" for role in ROLES)
+    for task, roles in TASKS.items():
+        yield f"{TASK_NAMES[task]:<{width}}  " + "  ".join(f"{'✓' if role in roles else '·':<8}" for role in ROLES)
+
+
 # ------------------------------------------------------------------ administration
 
 def org_folder(home, customer, org):
@@ -259,6 +366,7 @@ def main(argv=None, now=None):
     parser = argparse.ArgumentParser(prog="identity.py", description=__doc__.split("\n\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("public-key", help="Yayıncı açık anahtarını yazdır (kasaya kayıt için)")
+    commands.add_parser("roles", help="Rol ve iş eşlemesini göster")
     init = commands.add_parser("init", help="Kuruluş için boş, imzalı kullanıcı dizini oluştur")
     show = commands.add_parser("show", help="Dizindeki kullanıcıları göster")
     user = commands.add_parser("user", help="Kullanıcı ekle, rolünü değiştir, erişimini kaldır veya geri ver")
@@ -274,6 +382,9 @@ def main(argv=None, now=None):
     session.add_argument("subject", metavar="USER|SESSION_ID")
     session.add_argument("--hours", type=float, default=8)
     args = parser.parse_args(argv)
+    if args.command == "roles":
+        print("\n".join(matrix_lines()))
+        return 0
     now = int(time.time() if now is None else now)
     seed = os.environ.pop("ARCHGUARD_ISSUER_KEY", None)
     try:

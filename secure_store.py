@@ -23,12 +23,8 @@ ROOT = Path(__file__).resolve().parent
 HOME = ROOT / "lab-local/private"
 DAY = 86400
 TTL = {"cache": DAY, "report": 30 * DAY, "audit": 90 * DAY, "recovery": DAY}
-ROLES = {
-    "reviewer": {"summary"},
-    "operator": {"scan", "summary", "health", "panel"},
-    "auditor": {"audit", "health", "panel"},
-    "admin": {"scan", "summary", "audit", "delete", "purge", "clear-cache", "health", "panel"},
-}
+# Derived from the role ↔ task matrix in identity.py (12.1.2).
+ROLES = identity.vault_roles()
 
 
 def encode(value):

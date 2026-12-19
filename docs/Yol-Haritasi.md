@@ -154,7 +154,7 @@ Güvenilen tek bilgisayardan birden fazla kullanıcının eriştiği ortama geç
 
 - [x] **12.1.1 · Kimlik sınırını kur** · 19 Aralık · `identity.py`, `secure ... enroll`, `ARCHGUARD_SESSION` · Windows'ta doğrulandı (katı test 252/252, atlama yok; oturumlu güvenlik demosu geçti) · Sınır: I1, I2  
   Kuruluş ve kullanıcının kimliğini güvenilen sunucu oturumundan al. Kullanıcının serbestçe gönderdiği müşteri adını yetki kanıtı sayma. Hatalı site ile doğru kullanıcı birleşimini de reddet.
-- [ ] **12.1.2 · Rolleri eşleştir**  
+- [x] **12.1.2 · Rolleri eşleştir** · 19 Aralık · `identity.TASKS`, `policy.py store bind`, `review.py feedback bind` · P1 kapandı · Windows doğrulaması bekliyor · İkinci kişi denemesi R4'te  
   Reviewer, operator, auditor ve admin rollerini görevlerle karşılaştır. İnceleyici rapor özetini görsün, yönetim işlemi yapamasın. İkinci kişinin ayrı hesabını ve erişim kaldırma senaryosunu planla.
 - [ ] **12.1.3 · Anahtar değişimini dene**  
   Gizli değerleri çalışma dizininden ayır. Anahtar sürümünü kaydet, geçici kasada yeniden şifrelemeyi dene. Yarım kalan değişim ve eski anahtarın iptali için kurtarma adımlarını belgeye ekle.

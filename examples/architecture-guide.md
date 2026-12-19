@@ -132,6 +132,16 @@ python policy.py store lab-local/policy-store history
 python policy.py store lab-local/policy-store export --out active.json
 ```
 
+Yukarıdaki adlı kullanım, kuruluşa bağlanmamış depo içindir; adlar doğrulanmaz. Şirket kullanımında depo bir kez kuruluşa bağlanır. Sonra taslak, onay, yayın ve geri alma imzalı oturumla yapılır; `--author`, `--actor` ve `--approvers` kullanılmaz:
+
+```powershell
+python policy.py store lab-local/policy-store bind acme platform          # yönetici, ARCHGUARD_ISSUER_KEY ile
+$env:ARCHGUARD_SESSION = "<geliştiricinin oturumu>"; python policy.py store lab-local/policy-store draft org.json
+$env:ARCHGUARD_SESSION = "<mimarın oturumu>";       python policy.py store lab-local/policy-store approve 1
+```
+
+Kimin neyi yapabileceği ve oturum kurulumu: [Roller ve görevler](security.md#roles).
+
 Taslağı hazırlayan kişi kendi taslağını onaylayamaz. Yürürlüğe yalnızca onaylı
 sürüm alınabilir. Taslak, hazırlandığı andaki yürürlükteki sürümü temel olarak
 kaydeder. Bu temel artık güncel değilse yayın reddedilir ve taslağın güncel
@@ -289,6 +299,8 @@ gösterilir.
 python review.py feedback add --store lab-local/feedback.jsonl --finding A-1234567890 --verdict false-alarm --reason "Yalnız test ortamında çağrılıyor" --reviewer ayse --review-by 2027-01-31
 python review.py rapor.json --repo . --feedback lab-local/feedback.jsonl --html-out lab-local/Review.html
 ```
+
+Kayıt `python review.py feedback bind --store lab-local/feedback.jsonl acme platform` ile bir kuruluşa bağlandıysa inceleyen oturumdan alınır; `--reviewer` kullanılmaz ([Roller ve görevler](security.md#roles)).
 
 Kararlar `false-alarm`, `expected-exception` ve `true-issue`'dur. Gerekçe, inceleyen ve
 gözden geçirme tarihi zorunludur. Tarih en fazla 180 gün sonrası olabilir. Geri bildirim

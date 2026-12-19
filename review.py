@@ -17,16 +17,20 @@ From a report written with ``--json-out`` this builds:
     python review.py lab-local/payment.json --repo . --catalog examples/services.json --html-out lab-local/Review.html
     python review.py feedback add --store lab-local/feedback.jsonl --finding A-1234567890 --verdict false-alarm \\
         --reason "..." --reviewer ayse --review-by 2027-03-01
+    python review.py feedback bind --store lab-local/feedback.jsonl CUSTOMER ORG   (then ARCHGUARD_SESSION, no --reviewer)
 """
 import argparse
 import hashlib
 import html
 import json
+import os
 import subprocess
 import sys
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+
+import identity
 
 VERDICTS = {"false-alarm": "Yanlış alarm", "expected-exception": "Beklenen istisna", "true-issue": "Gerçek hata"}
 STATUS = {"new": ("▲", "YENİ"), "existing": ("●", "MEVCUT BORÇ"), "unknown": ("◆", "TEMEL YOK")}
@@ -115,7 +119,7 @@ def load_feedback(path):
     return [json.loads(row) for row in Path(path).read_text(encoding="utf-8").splitlines() if row.strip()]
 
 
-def add_feedback(path, finding, verdict, reason, reviewer, review_by, policy=None):
+def add_feedback(path, finding, verdict, reason, reviewer, review_by, policy=None, auth=None):
     if verdict not in VERDICTS:
         raise ValueError("Karar " + ", ".join(VERDICTS) + " olmalı")
     if not reason or not reason.strip() or not reviewer or not reviewer.strip():
@@ -127,11 +131,19 @@ def add_feedback(path, finding, verdict, reason, reviewer, review_by, policy=Non
              "verdict": verdict, "reason": reason.strip(), "reviewer": reviewer.strip(), "reviewBy": review_by}
     if policy:
         entry["policy"] = policy
+    if auth:
+        entry["auth"] = auth
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "a", encoding="utf-8") as log:
         log.write(json.dumps(entry, ensure_ascii=False, sort_keys=True) + "\n")
     return entry
+
+
+def binding_path(store):
+    """A feedback log is bound to an organization by a file beside it: feedback.jsonl.identity.json."""
+    store = Path(store)
+    return store.with_name(store.name + "." + identity.BINDING)
 
 
 # --------------------------------------------------------------------------- packet
@@ -389,19 +401,50 @@ def render_html(packet):
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:2] == ["feedback", "bind"]:
+        parser = argparse.ArgumentParser(prog="review.py feedback bind")
+        parser.add_argument("--store", type=Path, required=True)
+        parser.add_argument("customer")
+        parser.add_argument("org")
+        args = parser.parse_args(argv[2:])
+        seed = os.environ.pop("ARCHGUARD_ISSUER_KEY", None)
+        try:
+            data = identity.bind(binding_path(args.store), identity.Issuer(seed).public, args.customer, args.org)
+        except (ValueError, PermissionError, ImportError) as error:
+            print(f"Hata: {error or 'python tools/project.py security çalıştırın'}", file=sys.stderr)
+            return 2
+        print(f"Geri bildirim kaydı {data['customer']}/{data['org']} kuruluşuna bağlı. "
+              "Bundan sonra geri bildirim ARCHGUARD_SESSION ister; --reviewer kullanılmaz.")
+        return 0
     if argv[:2] == ["feedback", "add"]:
         parser = argparse.ArgumentParser(prog="review.py feedback add")
         parser.add_argument("--store", type=Path, required=True)
         parser.add_argument("--finding", required=True)
         parser.add_argument("--verdict", choices=sorted(VERDICTS), required=True)
         parser.add_argument("--reason", required=True)
-        parser.add_argument("--reviewer", required=True)
+        parser.add_argument("--reviewer", help="Yalnızca bir kuruluşa bağlanmamış kayıt için")
         parser.add_argument("--review-by", required=True, help="YYYY-AA-GG")
         parser.add_argument("--policy", help="Politika özeti (isteğe bağlı)")
         args = parser.parse_args(argv[2:])
+        session = os.environ.pop("ARCHGUARD_SESSION", None)
         try:
-            entry = add_feedback(args.store, args.finding, args.verdict, args.reason, args.reviewer,
-                                 args.review_by, args.policy)
+            reviewer, auth = args.reviewer, None
+            if identity.read_binding(binding_path(args.store)) is not None:
+                if args.reviewer:
+                    raise ValueError("Kayıt bir kuruluşa bağlı: inceleyen oturumdan alınır, --reviewer kullanılmaz")
+                who = identity.authorize(binding_path(args.store), session, "review.feedback")
+                reviewer, auth = who.user, dict(auth="session", session=who.session, role=who.role)
+            elif args.reviewer:
+                print("Uyarı: geri bildirim kaydı bir kuruluşa bağlı değil; inceleyen adı doğrulanmıyor.",
+                      file=sys.stderr)
+            entry = add_feedback(args.store, args.finding, args.verdict, args.reason, reviewer,
+                                 args.review_by, args.policy, auth)
+        except identity.Denied as error:
+            print(f"Erişim reddedildi: {error}", file=sys.stderr)
+            return 2
+        except ImportError:
+            print("Kimlik doğrulaması için python tools/project.py security çalıştırın.", file=sys.stderr)
+            return 2
         except ValueError as error:
             print(f"Hata: {error}", file=sys.stderr)
             return 2

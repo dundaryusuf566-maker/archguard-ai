@@ -4,6 +4,16 @@
 
 Bu bölümdeki değişiklikler henüz bir sürüm paketine girmedi. Yeni paket, sürüm numarası verildiğinde üretilecek. O zamana kadar `release.py version` ve `package` komutları bu başlık yüzünden bilerek durur.
 
+### Aşama 12.1.2 · Roller ve görevler
+
+- **Bilinen sınır P1 kapandı.** Politika taslağı, onayı, yayını ve geri alması ile inceleme geri bildirimi artık imzalı oturuma bağlanabiliyor. `policy.py store ROOT bind MÜŞTERİ KURULUŞ` ve `review.py feedback bind --store ...` depoyu bir kez bir kuruluşa ve yayıncıya bağlar. Bağlanmış depoda kişi ve rol `ARCHGUARD_SESSION` oturumundan alınır. `--author`, `--actor`, `--approvers` ve `--reviewer` reddedilir; komut satırındaki `--approvers` listesiyle kendine onay yetkisi vermek artık mümkün değil.
+- Dört göz kuralı doğrulanmış kişilere uygulanır. Taslağı operatör veya yönetici hazırlar, yönetici onaylar ve yayınlar. Taslağı hazırlayan kişi, yönetici olsa bile kendi taslağını onaylayamaz.
+- Her kayıt kullanıcı kimliğini, rolünü ve oturum kimliğini taşır: denetim satırlarında `auth`, `session`, `role` alanları; sürüm kaydında `authorAuth` ve `approverAuth`; geri bildirimde `auth`. Bağlanmış depo, gördüğü en yeni kullanıcı dizini sürümünü saklar.
+- Rol–görev eşlemesi tek yerde tanımlı: `identity.TASKS`. Kasanın rol kümeleri artık bu tablodan türetiliyor (eski kümelerle birebir aynı olduğu testle doğrulandı). Denetçi yalnızca okur; inceleyici yalnızca rapor özetini görür ve geri bildirim verir. `python identity.py roles` tabloyu gösterir. Kılavuzdaki tablo bir testle koddan karşılaştırılır.
+- Bağlanmamış depolar eskisi gibi adla çalışır, ama her değişiklikte adın doğrulanmadığını belirten bir uyarı yazar.
+- İkinci kişinin ayrı hesabı ve erişim kaldırma senaryosu adım adım planlandı ([examples/security.md](examples/security.md#roles)). Gerçek bir ikinci kişiyle yapılacak deneme R4 olarak açık.
+- 6 yeni test eklendi.
+
 ### Aşama 12.1.1 · Kimlik sınırı
 
 - Yeni `identity.py`. Kimlik, yayıncının imzaladığı oturumdan alınır (Ed25519). Oturum müşteriyi, kuruluşu, kullanıcıyı, rastgele bir oturum kimliğini ve en fazla 12 saatlik geçerlilik süresini taşır. Rol oturumda değildir; kuruluşun imzalı kullanıcı dizininden (`directory.json`) her istekte okunur.

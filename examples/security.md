@@ -73,6 +73,61 @@ Erişimi geri verilen kullanıcı yeni oturum almalıdır; iptalden önce açıl
 
 **Bu pilotta neyin korunmadığı:** Yayıncı anahtarı ve kasa anahtarı aynı bilgisayardaysa, ikisine de erişen biri kendine oturum verebilir. Gerçek ayrım için oturumu veren tarafın, kullanıcıların erişemediği bir sunucuda çalışması gerekir. Doğrulama yalnızca açık anahtarı gerektirdiği için tasarım buna hazırdır. Ayrıntı için [Bilinen sınırlar](../docs/Bilinen-Sinirlar.md) I1 maddesine bakın.
 
+<a id="roles"></a>
+
+## 12.1.2 · Roller ve görevler
+
+Kim neyi yapabilir sorusunun tek cevabı `identity.py` içindeki `TASKS` tablosudur. Kasa, politika deposu ve inceleme geri bildirimi aynı tabloyu kullanır. Aşağıdaki tablo bir testle koddan karşılaştırılır; ikisi ayrışırsa test başarısız olur. `python identity.py roles` aynı tabloyu konsolda gösterir.
+
+| İş | İnceleyici (`reviewer`) | Operatör (`operator`) | Denetçi (`auditor`) | Yönetici (`admin`) |
+|---|---|---|---|---|
+| Rapor özetini oku | ✓ | ✓ | · | ✓ |
+| Depoları tara | · | ✓ | · | ✓ |
+| Sağlık durumunu gör | · | ✓ | ✓ | ✓ |
+| İzleme panelini üret | · | ✓ | ✓ | ✓ |
+| Denetim kaydını oku | · | · | ✓ | ✓ |
+| Raporu sil | · | · | · | ✓ |
+| Süresi dolan kayıtları temizle | · | · | · | ✓ |
+| Önbelleği temizle | · | · | · | ✓ |
+| Politika taslağı hazırla | · | ✓ | · | ✓ |
+| Politika taslağını onayla | · | · | · | ✓ |
+| Politikayı yürürlüğe al | · | · | · | ✓ |
+| Önceki politikaya dön | · | · | · | ✓ |
+| Bulguya geri bildirim ver | ✓ | ✓ | · | ✓ |
+
+Tablonun gerekçesi:
+
+- **Denetçi yalnızca okur.** Kaydı denetleyen kişi kaydı değiştiremez; tarama, silme, politika ve geri bildirim yetkisi yoktur.
+- **İnceleyici rapor özetini görür ve geri bildirim verir**, ama tarama başlatamaz ve yönetim işlemi yapamaz.
+- **Politika değişikliğinde dört göz kuralı geçerlidir.** Taslağı operatör veya yönetici hazırlar, onayı ve yayını yönetici yapar. Taslağı hazırlayan kişi, rolü yönetici olsa bile kendi taslağını onaylayamaz. Kural artık yazılan adlara değil, imzalı oturumdaki kişiye uygulanır.
+
+### Politika deposunu ve geri bildirim kaydını kuruluşa bağlama
+
+```powershell
+python policy.py store lab-local/policy-store bind acme platform
+python review.py feedback bind --store lab-local/feedback.jsonl acme platform
+```
+
+Bu iki komut, 12.1.1'deki yayıncı anahtarını (`ARCHGUARD_ISSUER_KEY`) ister ve yönetici tarafından bir kez çalıştırılır. Bağlanmış depoda:
+
+- Kişi ve rol `ARCHGUARD_SESSION` oturumundan alınır. `--author`, `--actor`, `--approvers` ve `--reviewer` seçenekleri kabul edilmez. Adla yetki verilemez.
+- Her kayıt, işlemi yapan kullanıcının kimliğini, rolünü ve oturum kimliğini taşır (`auth: session`). Bu bilgiler denetim satırlarında ve sürüm kaydındaki `authorAuth` / `approverAuth` alanlarında yer alır.
+- Rol değişikliği ve erişim kaldırma bir sonraki komutta geçerli olur. Başka bir kuruluşun oturumu reddedilir. Dizinin eski bir kopyası geri konursa o da reddedilir.
+- Bağlama değiştirilemez. Başka bir kuruluşa veya yayıncıya yeniden bağlama girişimi reddedilir.
+
+Bağlanmamış depolar eskisi gibi adla çalışır, ancak her komutta adın doğrulanmadığına dair bir uyarı yazılır.
+
+### İkinci kişi ve erişim kaldırma senaryosu
+
+Bu senaryo henüz gerçek bir ikinci kişiyle yapılmadı (bilinen sınır R4). Testler aynı adımları iki ayrı oturumla sınıyor. Gerçek denemede:
+
+1. Yönetici, ikinci kişiyi kendi kimliğiyle ekler: `python identity.py user add acme platform ikinci --role operator --name "..."`. Ortak bir hesap veya paylaşılan oturum kullanılmaz.
+2. Yönetici oturumu açar (`session issue`) ve değeri gizli değer yöneticisiyle iletir. Değer sohbete veya e-postaya yazılmaz.
+3. İkinci kişi kendi bilgisayarında bir politika taslağı hazırlar. Yönetici taslağı inceler ve onaylar. Denetçi, `audit.jsonl` dosyasında iki farklı kimliği ve oturumu görür.
+4. İkinci kişi kendi taslağını onaylamayı dener. Reddedilmelidir: hem rolü (`operator`) hem dört göz kuralı engeller.
+5. Yönetici erişimi kaldırır (`user revoke`). İkinci kişinin bir sonraki komutu reddedilmelidir (`revoked-user`). Daha önce açılmış oturumu da çalışmamalıdır.
+6. Sonuçlar ve süreler yol haritasındaki R4 maddesine yazılır. İkinci kişinin kılavuzda takıldığı yerler ayrı not edilir.
+
 <a id="health"></a>
 
 ## 11.3 · Sistem sağlığı
