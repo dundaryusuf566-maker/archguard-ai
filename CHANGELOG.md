@@ -12,7 +12,9 @@
 - Çıktılar `lab-local/release/` altına yazılır: `ArchGuard-AI-<sürüm>.zip` ve `sha256sum -c` ile denetlenebilen `.zip.sha256`. Arşivin içindeki `RELEASE-MANIFEST.json` her dosyanın SHA-256 özetini, boyutunu, commit'i ve dışarıda bırakılan dosyaları gerekçeleriyle listeler. İçerik özeti yalnızca commit'e ve izin listesine bağlıdır, bu yüzden her makinede aynı çıkar. ZIP dosyasının kendi özeti aynı makinede tekrar üretildiğinde aynıdır, ancak farklı zlib sürümleri arasında farklı olabilir.
 - `python tools/release.py verify-package <zip>` paketi yeni bir klasöre açar ve şunları yeniden denetler: SHA-256 özeti, güvenli arşiv yolları (mutlak yol, `..`, bağlantı, yinelenen ad yok), her dosyanın manifestle birebir uyuşması, sürüm tutarlılığı, yerel veri ve sır biçimli içerik olmaması, makineye özgü yol olmaması, kritik modüllerin varlığı, bütün Python dosyalarının derlenmesi ve yerel içe aktarmaların paket içinde çözülmesi, JavaScript `require`/`import` hedeflerinin bulunması ve paketlerin `package.json` içinde tanımlı olması, belge bağlantılarının paket içinde çözülmesi. Eski 0.10.0-rc.1 arşivindeki gibi eksik bir modül bu adımda yakalanır.
 - `python tools/release.py clean-check --package <zip>` temiz kurulumu commit yerine doğrulanmış paketle yapar.
-- Yol haritası PDF'i pakete girmez; `docs/plan-data.json` dosyasından `tools/render_plan.py` ile yeniden üretilir.
+- Yol haritası PDF'i pakete girer, çünkü README ona bağlantı veriyor. PDF'i yeniden üretmek için gereken `reportlab` artık `requirements-docs.txt` ile sabitlendi (`python tools/project.py docs`); daha önce sabitlenmemişti ve bunu paket doğrulaması yakaladı.
+- **Doğrulandı (19 Aralık).** Commit `de33328` için Linux'ta ve Windows'ta aynı paket üretildi: içerik özeti `f784d8091a0ccc829609ddba5fb39c0238144537511ae8232c57a67d258f3eee`, ZIP SHA-256 `383a22f6f663dffc5221a47416b08ad617dbb5d2060d6d6c514e76b7474d14bb`, 272 dosya. Windows'ta `clean-check --package` paketi doğrulayıp ondan kurulum yaptı; 235 Python testi atlanmadan geçti, Node testleri, demolar ve doğruluk ölçümü de geçti. Bu özetler bilinen sınır O5 için ikinci kayıttır.
+- 7 yeni test eklendi.
 
 ### Aşama 12.0.3
 
