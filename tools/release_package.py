@@ -388,6 +388,20 @@ def js_imports(folder, files):
     return problems
 
 
+def critical_list(root):
+    """The critical files a package declares for itself, so an older package is held to its own list."""
+    source = root / "tools" / "release_package.py"
+    try:
+        for node in ast.parse(source.read_text(encoding="utf-8")).body:
+            if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == "CRITICAL" for t in node.targets):
+                value = ast.literal_eval(node.value)
+                if isinstance(value, tuple) and all(isinstance(item, str) for item in value):
+                    return value, "paketin kendi listesi"
+    except (OSError, SyntaxError, ValueError):
+        pass
+    return CRITICAL, "bu sürümün listesi"
+
+
 def verify(zip_path, keep=None):
     zip_path = Path(zip_path)
     checks = []
@@ -462,7 +476,9 @@ def verify(zip_path, keep=None):
         if manifest.get("version") != versions(root)["package.json"]:
             problems.append(f"manifest sürümü {manifest.get('version')!r} ≠ package.json")
         check("sürüm tutarlılığı", problems, manifest.get("version"))
-        check("kritik modüller", [f"eksik: {name}" for name in CRITICAL if name not in listed], f"{len(CRITICAL)} dosya")
+        critical, origin = critical_list(root)
+        check("kritik modüller", [f"eksik: {name}" for name in critical if name not in listed],
+              f"{len(critical)} dosya · {origin}")
         check("Python içe aktarmaları", python_imports(root, present),
               f"{sum(n.endswith('.py') and not n.startswith(SAMPLES) for n in present)} dosya derlendi; "
               "examples/ taranan örnek kaynaktır, çalıştırılmaz")

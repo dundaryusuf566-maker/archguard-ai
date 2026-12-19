@@ -183,6 +183,7 @@ class PackageTest(unittest.TestCase):
         zip_path.write_bytes(original)
         self.rewrite(zip_path, drop_module)
         self.assertEqual(self.failed(zip_path), {"kritik modüller", "Python içe aktarmaları"})
+        self.assertEqual(rp.critical_list(self.repo)[1], "bu sürümün listesi", "no tools/release_package.py here")
 
         def broken_link(entries):
             entries[prefix + "docs/guide.md"] = b"[Yok](missing.md)\n"
@@ -202,6 +203,15 @@ class PackageTest(unittest.TestCase):
         self.rewrite(zip_path, escape)
         self.assertIn("arşiv yapısı", self.failed(zip_path))
         self.assertFalse((zip_path.parent.parent / "evil.py").exists())
+
+    def test_a_package_is_held_to_its_own_critical_list(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tools").mkdir()
+            (root / "tools" / "release_package.py").write_text('CRITICAL = ("README.md", "old.py")\n')
+            self.assertEqual(rp.critical_list(root), (("README.md", "old.py"), "paketin kendi listesi"))
+            (root / "tools" / "release_package.py").write_text("CRITICAL = compute()\n")
+            self.assertEqual(rp.critical_list(root)[1], "bu sürümün listesi")
 
     def test_js_imports(self):
         with tempfile.TemporaryDirectory() as tmp:
