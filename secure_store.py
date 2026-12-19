@@ -37,8 +37,45 @@ def secret(value):
     return bytes.fromhex(value)
 
 
+class WrongKey(PermissionError):
+    """The key does not open this vault; the message says which key version the vault expects."""
+
+
+class RekeyRefused(ValueError):
+    pass
+
+
+DB = "vault.sqlite"
+ROTATING = "vault.rotating.sqlite"
+MARKER = "vault.rotation.json"
+RETIRED = "vault-key{}.retired.sqlite"
+
+
+def recover(folder):
+    """Finish or discard a key change that stopped half way. Only renames and removes files, needs no key.
+
+    The new copy is renamed into place only after it was fully written and verified, and the
+    marker is written between those two points, so every interruption leaves one complete vault.
+    """
+    db, rotating, marker = folder / DB, folder / ROTATING, folder / MARKER
+    notes = []
+    if marker.is_file():
+        state = json.loads(marker.read_bytes())
+        if not db.exists() and rotating.is_file():
+            os.replace(rotating, db)  # stopped between the two renames: the verified copy goes live
+            notes.append(f"anahtar değişimi tamamlandı (sürüm {state['to']})")
+        elif rotating.is_file():
+            rotating.unlink()  # stopped before the old file was moved: the old key stays in force
+            notes.append(f"yarım kalan anahtar değişimi geri alındı (sürüm {state['from']} geçerli)")
+        marker.unlink()
+    elif rotating.is_file():
+        rotating.unlink()  # stopped before verification finished
+        notes.append("doğrulanmamış anahtar değişimi kopyası silindi")
+    return notes
+
+
 class Vault:
-    def __init__(self, home, customer, org, master, clock=time.time):
+    def __init__(self, home, customer, org, master, clock=time.time, db_name=DB):
         sys.path.insert(0, str(ROOT / ".ci-bin/security"))
         try:
             from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -51,11 +88,12 @@ class Vault:
         self.folder = home.resolve() / customer / org
         if self.folder.resolve(strict=True) != self.folder:
             raise PermissionError()
+        self.recovered = recover(self.folder) if db_name == DB else []
         self.clock = clock
         self.scope = hashlib.sha256(encode([customer, org])).hexdigest()
         self.key = hmac.digest(secret(master), b"archguard-v1/" + self.scope.encode(), "sha256")
         self.cipher = AESGCM(hmac.digest(self.key, b"storage", "sha256"))
-        db = self.folder / "vault.sqlite"
+        db = self.folder / db_name
         if db.resolve() != db:
             raise PermissionError()
         self.db = sqlite3.connect(db, timeout=15)
@@ -64,15 +102,50 @@ class Vault:
             self.db.execute("""CREATE TABLE IF NOT EXISTS data(
                 kind TEXT, id TEXT, expires INTEGER NOT NULL, payload BLOB NOT NULL,
                 PRIMARY KEY(kind,id))""")
+            columns = [row[1] for row in self.db.execute("PRAGMA table_info(data)")]
+            if "fmt" not in columns:
+                # Rows written before 12.1.3 bind their item name into the authentication data (fmt 1).
+                self.db.execute("ALTER TABLE data ADD COLUMN fmt INTEGER NOT NULL DEFAULT 1")
+            self.db.execute("CREATE TABLE IF NOT EXISTS meta(name TEXT PRIMARY KEY, value TEXT NOT NULL)")
             with self.db:
                 self.db.execute("BEGIN IMMEDIATE")
-                if self.read("check", "v1") is None:
+                meta = dict(self.db.execute("SELECT name, value FROM meta"))
+                if meta:
+                    self.version = int(meta["keyVersion"])
+                    if not hmac.compare_digest(meta["keyCheck"], self.key_check()):
+                        raise WrongKey(self.wrong_key_message())
+                elif self.read("check", "v1") is None:
                     if self.db.execute("SELECT 1 FROM data LIMIT 1").fetchone():
-                        raise PermissionError()
+                        raise WrongKey("Bu anahtar kasayı açmıyor")
+                    self.version = 1
                     self.write("check", "v1", True)
+                    self.set_meta()
+                else:
+                    self.version = 1  # a vault from before key versions: its key is version 1
+                    self.set_meta()
         except Exception:
             self.db.close()
             raise
+
+    def key_check(self):
+        return hmac.digest(self.key, b"key-check", "sha256").hex()[:32]
+
+    def set_meta(self):
+        self.db.executemany("INSERT OR REPLACE INTO meta VALUES(?,?)",
+                            [("keyVersion", str(self.version)), ("keyCheck", self.key_check())])
+
+    def wrong_key_message(self):
+        expected = dict(self.db.execute("SELECT name, value FROM meta"))["keyVersion"]
+        for retired in sorted(self.folder.glob("vault-key*.retired.sqlite")):
+            try:
+                with contextlib.closing(sqlite3.connect(f"file:{retired.as_posix()}?mode=ro", uri=True)) as old:
+                    stored = dict(old.execute("SELECT name, value FROM meta"))
+            except sqlite3.Error:
+                continue
+            if stored.get("keyCheck") == self.key_check():
+                return (f"Bu anahtar iptal edildi (sürüm {stored['keyVersion']}); kasa şimdi anahtar sürümü "
+                        f"{expected} ile açılıyor")
+        return f"Bu anahtar kasayı açmıyor; kasa anahtar sürümü {expected} bekliyor"
 
     def file(self, name):
         path = self.folder / name
@@ -87,24 +160,41 @@ class Vault:
         return item if kind in ("audit", "check") else self.tag(kind, item)
 
     def read(self, kind, item):
-        row = self.db.execute("SELECT expires,payload FROM data WHERE kind=? AND id=?",
-                              (kind, self.index(kind, item))).fetchone()
+        index = self.index(kind, item)
+        row = self.db.execute("SELECT expires,payload,fmt FROM data WHERE kind=? AND id=?", (kind, index)).fetchone()
         if row is None:
             return None
-        expiry, blob = row
-        plain = self.cipher.decrypt(blob[:12], blob[12:], encode([self.scope, kind, item, expiry]))
+        expiry, blob, fmt = row
+        if fmt == 1:
+            plain = self.cipher.decrypt(blob[:12], blob[12:], encode([self.scope, kind, item, expiry]))
+        else:
+            stored, plain = self.open_row(kind, index, expiry, blob)
+            if stored != item:
+                raise PermissionError()
+            plain = encode(plain)
         if kind == "check" or expiry > self.clock():
             return json.loads(plain)
 
-    def write(self, kind, item, value):
-        expiry = 0 if kind == "check" else int(self.clock()) + TTL[kind]
-        nonce = secrets.token_bytes(12)
-        blob = nonce + self.cipher.encrypt(nonce, encode(value), encode([self.scope, kind, item, expiry]))
-        self.db.execute("INSERT OR REPLACE INTO data VALUES(?,?,?,?)",
-                        (kind, self.index(kind, item), expiry, blob))
+    def open_row(self, kind, index, expiry, blob):
+        """Decrypt a fmt 2 row by its index alone: (item, value). Key rotation needs exactly this."""
+        item, value = json.loads(self.cipher.decrypt(blob[:12], blob[12:],
+                                                     encode(["v2", self.scope, self.version, kind, index, expiry])))
+        return item, value
 
-    def log(self, actor, action, status, item, metrics=None, auth=None, reason=None):
+    def write(self, kind, item, value, expiry=None):
+        if expiry is None:
+            expiry = 0 if kind == "check" else int(self.clock()) + TTL[kind]
+        index = self.index(kind, item)
+        nonce = secrets.token_bytes(12)
+        blob = nonce + self.cipher.encrypt(nonce, encode([item, value]),
+                                           encode(["v2", self.scope, self.version, kind, index, expiry]))
+        self.db.execute("INSERT OR REPLACE INTO data(kind,id,expires,payload,fmt) VALUES(?,?,?,?,2)",
+                        (kind, index, expiry, blob))
+
+    def log(self, actor, action, status, item, metrics=None, auth=None, reason=None, details=None):
         event = dict(at=int(self.clock()), actor=actor, action=action, status=status, report=item)
+        if details:
+            event["details"] = details
         if auth:
             event["auth"] = auth
         if reason:
@@ -139,20 +229,132 @@ class Vault:
             if record is not None:
                 yield record
 
-    def enroll(self, public_hex):
-        """Pin the session issuer's public key. After this, only signed sessions open the vault."""
+    def enroll(self, public_hex, replace=False):
+        """Pin the session issuer's public key. After this, only signed sessions open the vault.
+
+        ``replace`` moves the vault to a new issuer key. The organization's directory must already be
+        signed by the new key, so the change cannot lock everyone out; sessions of the old key stop at once.
+        """
         if not isinstance(public_hex, str) or not re.fullmatch("[0-9a-f]{64}", public_hex):
             raise PermissionError()
         with self.db:
             self.db.execute("BEGIN IMMEDIATE")
             pinned = self.read("check", "issuer")
-            if pinned not in (None, public_hex):
-                raise PermissionError("Kasa başka bir yayıncıya bağlı; anahtar değişimi ayrı bir işlemdir")
+            if pinned not in (None, public_hex) and not replace:
+                raise PermissionError("Kasa başka bir yayıncıya bağlı; değiştirmek için enroll --replace")
             if pinned is None:
                 self.write("check", "issuer", public_hex)
                 self.write("check", "directory-serial", 0)
                 self.log(None, "enroll", "ok", None, auth="issuer")
-        return {"issuer": identity.key_id(public_hex), "enrolled": pinned is None}
+            elif pinned != public_hex:
+                signed = json.loads(self.file(identity.DIRECTORY).read_bytes(),
+                                    object_pairs_hook=archguard.unique_keys)
+                body = identity.open_directory(signed, public_hex, self.customer, self.org,
+                                               self.read("check", "directory-serial") or 0)
+                self.write("check", "issuer", public_hex)
+                self.log(None, "enroll", "ok", None, auth="issuer",
+                         details=dict(replaced=identity.key_id(pinned), issuer=identity.key_id(public_hex),
+                                      directorySerial=body["serial"]))
+        return {"issuer": identity.key_id(public_hex), "enrolled": pinned != public_hex}
+
+    # ------------------------------------------------------------------ key change (12.1.3)
+
+    def rekey(self, new_master, drop_legacy=False, fail_at=None):
+        """Re-encrypt every live row under a new master key, in a separate file, then switch over.
+
+        1. Hold an exclusive lock and decrypt every row with the current key.
+        2. Write all rows, re-encrypted and re-indexed, into vault.rotating.sqlite (key version +1).
+        3. Re-open that copy with the new key and compare every row with the original.
+        4. Write vault.rotation.json, move the old file aside as vault-keyN.retired.sqlite and
+           move the verified copy into place. ``recover`` finishes or undoes steps 4 after a crash.
+        Until ``retire_keys`` deletes the retired copy, the old key still opens that copy (not the vault).
+        ``fail_at`` names a step at which to stop, for interruption tests.
+        """
+        secret(new_master)
+        now = int(self.clock())
+        rows, dropped, unreadable = [], 0, []
+        self.db.execute("BEGIN EXCLUSIVE")
+        try:
+            for kind, index, expiry, blob, fmt in self.db.execute(
+                    "SELECT kind,id,expires,payload,fmt FROM data ORDER BY rowid"):
+                if kind != "check" and expiry <= now:
+                    dropped += 1  # expired rows are not carried over
+                    continue
+                if fmt == 2:
+                    item, value = self.open_row(kind, index, expiry, blob)
+                elif kind in ("audit", "check"):
+                    item = index
+                    value = json.loads(self.cipher.decrypt(blob[:12], blob[12:],
+                                                           encode([self.scope, kind, item, expiry])))
+                else:
+                    unreadable.append((kind, expiry))
+                    continue
+                rows.append((kind, item, value, expiry))
+            if unreadable and not drop_legacy:
+                latest = time.strftime("%Y-%m-%d", time.gmtime(max(expiry for _, expiry in unreadable)))
+                raise RekeyRefused(
+                    f"{len(unreadable)} kayıt 12.1.3 öncesi biçimde ve adı bilinmeden yeniden şifrelenemez "
+                    f"(türler: {', '.join(sorted({k for k, _ in unreadable}))}; en geç {latest} tarihinde süresi "
+                    "dolar). Bekleyin veya --drop-legacy ile bu kayıtları bırakarak değiştirin.")
+            rotating = self.folder / ROTATING
+            for leftover in (rotating, self.folder / MARKER):
+                leftover.unlink(missing_ok=True)
+            fresh = Vault(self.folder.parent.parent, self.customer, self.org, new_master, self.clock, ROTATING)
+            try:
+                if hmac.compare_digest(fresh.key_check(), self.key_check()):
+                    raise RekeyRefused("Yeni anahtar eskisiyle aynı")
+                with fresh.db:
+                    fresh.db.execute("BEGIN IMMEDIATE")
+                    fresh.db.execute("DELETE FROM data")
+                    fresh.version = self.version + 1
+                    fresh.set_meta()
+                    for kind, item, value, expiry in rows:
+                        fresh.write(kind, item, value, expiry)
+                    fresh.log(None, "rekey", "ok", None, auth="master-key",
+                              details=dict(fromVersion=self.version, toVersion=fresh.version, rows=len(rows),
+                                           expiredDropped=dropped, legacyDropped=len(unreadable)))
+                if fail_at == "copy":
+                    raise RuntimeError("test: stopped after writing the copy")
+                for kind, item, value, expiry in rows:  # verify every row through the normal read path
+                    if kind != "check" and expiry <= fresh.clock():
+                        continue
+                    if fresh.read(kind, item) != value:
+                        raise RuntimeError(f"Doğrulama başarısız: {kind}")
+                count = fresh.db.execute("SELECT COUNT(*) FROM data").fetchone()[0]
+                if count != len(rows) + 1:
+                    raise RuntimeError("Doğrulama başarısız: kayıt sayısı")
+            finally:
+                fresh.db.close()
+            marker = self.folder / MARKER
+            marker.write_text(json.dumps({"from": self.version, "to": self.version + 1}), encoding="utf-8")
+            self.db.rollback()
+            self.db.close()
+            retired = self.folder / RETIRED.format(self.version)
+            os.replace(self.folder / DB, retired)
+            if fail_at == "swap":
+                raise RuntimeError("test: stopped between the two renames")
+            os.replace(rotating, self.folder / DB)
+            marker.unlink()
+        except BaseException:
+            with contextlib.suppress(sqlite3.ProgrammingError):
+                if self.db.in_transaction:
+                    self.db.rollback()
+            if fail_at is None and (self.folder / DB).exists():
+                for leftover in (self.folder / ROTATING, self.folder / MARKER):
+                    leftover.unlink(missing_ok=True)
+            raise
+        return {"from": self.version, "to": self.version + 1, "rows": len(rows), "expiredDropped": dropped,
+                "legacyDropped": len(unreadable), "retired": retired.name}
+
+    def retire_keys(self):
+        """Delete retired copies: after this an old key opens nothing in this folder."""
+        removed = []
+        for path in sorted(self.folder.glob("vault-key*.retired.sqlite")):
+            path.unlink()
+            removed.append(path.name)
+        with self.db:
+            self.log(None, "retire-key", "ok", None, auth="master-key")
+        return {"removed": removed, "keyVersion": self.version}
 
     def principal(self, token):
         """(actor, role, auth) for a credential: a signed session once enrolled, else a legacy token."""
@@ -267,9 +469,14 @@ def main(argv):
     parser = argparse.ArgumentParser(prog="archguard.py secure")
     parser.add_argument("customer")
     parser.add_argument("org")
-    parser.add_argument("action", choices=sorted(ROLES["admin"] | {"enroll"}))
+    parser.add_argument("action", choices=sorted(ROLES["admin"] | {"enroll", "rekey", "retire-key"}))
     parser.add_argument("report", nargs="?")
+    parser.add_argument("--drop-legacy", action="store_true",
+                        help="rekey: 12.1.3 öncesi biçimdeki, adı bilinmeyen kayıtları bırak")
+    parser.add_argument("--replace", action="store_true",
+                        help="enroll: yayıncı anahtarını değiştir (dizin önce yeni anahtarla imzalanmış olmalı)")
     args = parser.parse_args(argv)
+    new_master = os.environ.pop("ARCHGUARD_NEW_VAULT_KEY", None)
     master = os.environ.pop("ARCHGUARD_VAULT_KEY", None)
     token = os.environ.pop("ARCHGUARD_ACCESS_TOKEN", None)
     session = os.environ.pop("ARCHGUARD_SESSION", None)
@@ -277,8 +484,16 @@ def main(argv):
     try:
         vault = Vault(HOME, args.customer, args.org, master)
         with contextlib.closing(vault.db):
+            for note in vault.recovered:
+                print(f"Not: {note}", file=sys.stderr)
             if args.action == "enroll":
-                result = vault.enroll(identity.Issuer(seed).public)
+                result = vault.enroll(identity.Issuer(seed).public, replace=args.replace)
+            elif args.action == "rekey":
+                result = vault.rekey(new_master, drop_legacy=args.drop_legacy)
+                print("Yeni anahtar devrede. Eski anahtar yalnızca iptal edilen kopyayı açar; yeni anahtarı gizli değer "
+                      "yöneticisine kaydettikten sonra 'retire-key' ile kopyayı silin.", file=sys.stderr)
+            elif args.action == "retire-key":
+                result = vault.retire_keys()
             else:
                 result = vault.execute(session or token, args.action, args.report)
         if args.action == "panel":
@@ -294,6 +509,8 @@ def main(argv):
         print("Kasa bağımlılıkları için python tools/project.py security çalıştırın.", file=sys.stderr)
     except identity.Denied as exc:
         print(f"Erişim reddedildi: {exc}", file=sys.stderr)
+    except (WrongKey, RekeyRefused) as exc:
+        print(str(exc) or "Bu anahtar kasayı açmıyor", file=sys.stderr)
     except Exception:
         print("Kasa işlemi tamamlanamadı. Erişim ve yapılandırmayı kontrol edin.", file=sys.stderr)
     return 2

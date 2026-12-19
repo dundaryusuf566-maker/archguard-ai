@@ -406,10 +406,17 @@ def main(argv=None):
         parser.add_argument("--store", type=Path, required=True)
         parser.add_argument("customer")
         parser.add_argument("org")
+        parser.add_argument("--replace", action="store_true",
+                            help="Yayıncı anahtarı değişti: ARCHGUARD_PREVIOUS_ISSUER_KEY eski, ARCHGUARD_ISSUER_KEY yeni")
         args = parser.parse_args(argv[2:])
         seed = os.environ.pop("ARCHGUARD_ISSUER_KEY", None)
+        previous = os.environ.pop("ARCHGUARD_PREVIOUS_ISSUER_KEY", None)
         try:
-            data = identity.bind(binding_path(args.store), identity.Issuer(seed).public, args.customer, args.org)
+            if args.replace:
+                data = identity.rebind(binding_path(args.store), identity.Issuer(previous).public,
+                                       identity.Issuer(seed).public)
+            else:
+                data = identity.bind(binding_path(args.store), identity.Issuer(seed).public, args.customer, args.org)
         except (ValueError, PermissionError, ImportError) as error:
             print(f"Hata: {error or 'python tools/project.py security çalıştırın'}", file=sys.stderr)
             return 2

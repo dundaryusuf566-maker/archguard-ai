@@ -167,9 +167,11 @@ def report(strict=False):
     finally:
         sys.path.remove(str(ROOT))
     problems = consistency()
-    failed = failed or bool(problems)
+    import hygiene
+    secrets_found = [dict(file=name, kind=label) for name, label in hygiene.stray_secrets(ROOT)]
+    failed = failed or bool(problems) or bool(secrets_found)
     return {"tools": rows, "parsers": optional, "browser": browser, "browserSource": source,
-            "lockProblems": problems, "ok": not failed, "strict": strict}
+            "lockProblems": problems, "straySecrets": secrets_found, "ok": not failed, "strict": strict}
 
 
 def lines(result):
@@ -194,6 +196,13 @@ def lines(result):
             yield f"  ✗ {problem}"
     else:
         yield "  ✓ requirements*.txt tam sürüme sabit, üç npm kilidi package.json ile tutarlı, Forge nodejs22.x"
+    yield "Gizli değerler"
+    if result["straySecrets"]:
+        for item in result["straySecrets"]:
+            yield f"  ✗ {item['file']}: {item['kind']} · dosyadan silin, gizli değer yöneticisine veya ortama taşıyın"
+            yield "      ve değeri değiştirin (kasa: rekey, yayıncı: rotate-issuer); dosyaya yazılmış değer sızmış sayılır"
+    else:
+        yield "  ✓ Çalışma klasöründe anahtar, erişim veya oturum değeri yok"
     yield "Sonuç · " + ("hazır" if result["ok"] else "eksik var" + (" (--strict)" if result["strict"] else ""))
 
 

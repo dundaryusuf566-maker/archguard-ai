@@ -121,13 +121,32 @@ def sessions(home):
     reasons = [e.get("reason") for e in events if e["status"] == "denied"]
     if actors != ["ayse", "bora"] or reasons != ["session-required", "revoked-user"]:
         raise RuntimeError(f"Unexpected audit: {actors} {reasons}")
+    # 12.1.3: change the vault key through a verified copy, then retire the old one
+    new_master = secrets.token_hex(32)
+    os.environ.update(ARCHGUARD_VAULT_KEY=master, ARCHGUARD_NEW_VAULT_KEY=new_master)
+    with redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO()):
+        if ss.main(["demo", "alpha", "rekey"]) != 0:
+            raise RuntimeError("rekey failed")
+    rotation = json.loads(out.getvalue())
+    old_key = call("alpha", tokens["alpha"]["can"], "audit", expected=2)
+    master = new_master
+    after = call("alpha", tokens["alpha"]["ayse"], "summary", scan["report"])
+    os.environ["ARCHGUARD_VAULT_KEY"] = master
+    with redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO()):
+        ss.main(["demo", "alpha", "retire-key"])
+    retired = json.loads(out.getvalue())["removed"]
+    if "iptal edildi" not in old_key or after["report"] != scan["report"] or len(retired) != 1:
+        raise RuntimeError(f"Unexpected key change: {old_key} {retired}")
     return dict(mode="signed-sessions", users=users, wrongSiteRead="refused (wrong-organization)",
+                keyRotation=dict(fromVersion=rotation["from"], toVersion=rotation["to"], rows=rotation["rows"],
+                                 oldKey="refused (retired)", reportAfter="readable", retiredCopies=len(retired)),
                 otherOrgReport="unavailable", legacyTokenAfterEnroll="refused", revokedUserNextRequest="refused",
                 auditActors=actors, auditDenials=reasons)
 
 
 if __name__ == "__main__":
-    for name in ("ARCHGUARD_VAULT_KEY", "ARCHGUARD_ACCESS_TOKEN", "ARCHGUARD_SESSION", "ARCHGUARD_ISSUER_KEY"):
+    for name in ("ARCHGUARD_VAULT_KEY", "ARCHGUARD_ACCESS_TOKEN", "ARCHGUARD_SESSION", "ARCHGUARD_ISSUER_KEY",
+                 "ARCHGUARD_NEW_VAULT_KEY"):
         os.environ.pop(name, None)
     with tempfile.TemporaryDirectory() as tmp:
         evidence = demo(Path(tmp))

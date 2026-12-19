@@ -24,6 +24,7 @@ Administration (all need ``ARCHGUARD_ISSUER_KEY``; nothing secret is written to 
     python identity.py session revoke CUSTOMER ORG SESSION_ID
     python identity.py show CUSTOMER ORG
     python identity.py roles
+    python identity.py rotate-issuer CUSTOMER ORG     (ARCHGUARD_ISSUER_KEY old, ARCHGUARD_NEW_ISSUER_KEY new)
 
 Stores outside the vault (policy history, review feedback) are pinned to an organization and
 issuer with a binding file (``identity.json``); after that their commands take the actor from
@@ -261,6 +262,19 @@ def _write_binding(path, data):
     partial.replace(path)
 
 
+def rebind(path, previous_public, public_hex):
+    """Move a bound store to a new issuer key. Only the holder of the previous key may do this."""
+    path = Path(path)
+    current = read_binding(path)
+    if current is None:
+        raise ValueError("Depo bir kuruluşa bağlı değil")
+    if current["issuer"] != previous_public:
+        raise ValueError("Önceki yayıncı anahtarı bu depoyu bağlayan anahtar değil")
+    data = dict(current, issuer=public_hex)
+    _write_binding(path, data)
+    return data
+
+
 def bind(path, public_hex, customer, org):
     """Pin a store to one organization and issuer. After this its commands need a session."""
     path = Path(path)
@@ -367,13 +381,15 @@ def main(argv=None, now=None):
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("public-key", help="Yayıncı açık anahtarını yazdır (kasaya kayıt için)")
     commands.add_parser("roles", help="Rol ve iş eşlemesini göster")
+    rotate = commands.add_parser("rotate-issuer",
+                                 help="Dizini yeni yayıncı anahtarıyla yeniden imzala (ARCHGUARD_NEW_ISSUER_KEY)")
     init = commands.add_parser("init", help="Kuruluş için boş, imzalı kullanıcı dizini oluştur")
     show = commands.add_parser("show", help="Dizindeki kullanıcıları göster")
     user = commands.add_parser("user", help="Kullanıcı ekle, rolünü değiştir, erişimini kaldır veya geri ver")
     user.add_argument("action", choices=("add", "role", "revoke", "restore"))
     session = commands.add_parser("session", help="Oturum aç veya iptal et")
     session.add_argument("action", choices=("issue", "revoke"))
-    for command in (init, show, user, session):
+    for command in (init, show, user, session, rotate):
         command.add_argument("customer")
         command.add_argument("org")
     user.add_argument("user")
@@ -387,6 +403,7 @@ def main(argv=None, now=None):
         return 0
     now = int(time.time() if now is None else now)
     seed = os.environ.pop("ARCHGUARD_ISSUER_KEY", None)
+    new_seed = os.environ.pop("ARCHGUARD_NEW_ISSUER_KEY", None)
     try:
         issuer = Issuer(seed)
     except ImportError:
@@ -408,6 +425,15 @@ def main(argv=None, now=None):
             print(f"Kasayı bu yayıncıya bağlayın: python archguard.py secure {args.customer} {args.org} enroll")
             return 0
         body = load(HOME, issuer, args.customer, args.org)
+        if args.command == "rotate-issuer":
+            successor = Issuer(new_seed)
+            if successor.public == issuer.public:
+                raise ValueError("Yeni yayıncı anahtarı eskisiyle aynı")
+            body = save(HOME, successor, body, now)
+            print(f"Dizin yeni yayıncıyla imzalandı · {args.customer}/{args.org} · yayıncı {key_id(successor.public)} · "
+                  f"sürüm {body['serial']}. Eski anahtarın oturumları kasa yeni anahtara bağlandığı anda geçersiz olur: "
+                  f"python archguard.py secure {args.customer} {args.org} enroll --replace")
+            return 0
         if args.command == "show":
             print(f"{args.customer}/{args.org} · dizin sürümü {body['serial']} · yayıncı {body['issuer']}")
             for name, row in sorted(body["users"].items()):
@@ -434,7 +460,7 @@ def main(argv=None, now=None):
         body = save(HOME, issuer, dict(body, revokedSessions=dict(body["revokedSessions"], **{args.subject: now})), now)
         print(f"Oturum iptal edildi · dizin sürümü {body['serial']}")
         return 0
-    except (ValueError, FileNotFoundError, Denied) as error:
+    except (ValueError, FileNotFoundError, PermissionError) as error:
         print(error, file=sys.stderr)
         return 2
 

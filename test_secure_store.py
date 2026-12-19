@@ -97,7 +97,7 @@ class SecureTests(unittest.TestCase):
 
     def test_wrong_key_and_tampering(self):
         from cryptography.exceptions import InvalidTag
-        with self.assertRaises(InvalidTag):
+        with self.assertRaises(ss.WrongKey):
             ss.Vault(self.home, "one", "alpha", secrets.token_hex(32))
         self.v.execute(self.tokens["admin"], "audit")
         with self.v.db:

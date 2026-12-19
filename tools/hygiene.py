@@ -1,4 +1,5 @@
 """Detect common accidentally committed files and credential shapes without logging values."""
+import os
 import re
 from pathlib import Path
 import subprocess
@@ -12,6 +13,39 @@ PATTERNS = {
     "credential assignment": rb"""(?i)\b(?:[A-Z0-9_]*API_TOKEN|[A-Z0-9_]*API_KEY|[A-Z0-9_]*PASSWORD|CLIENT_SECRET)\s*[:=]\s*["'][^"'\r\n]{16,}["']""",
     "url credentials": rb"(?i)(?:https?|postgres(?:ql)?|mysql)://[^\s/:@]+:[^\s/@]+@",
 }
+
+
+# Secrets must live in a secret manager or the environment, never in files of the working folder
+# (12.1.3). These shapes are what our own keys and sessions look like when pasted into a file.
+PLACEMENT = {
+    "ArchGuard anahtarı": rb"ARCHGUARD_(?:NEW_)?(?:PREVIOUS_)?(?:VAULT|ISSUER)_KEY\s*[:=]\s*[\"']?[0-9a-f]{64}",
+    "erişim değeri": rb"ARCHGUARD_ACCESS_TOKEN\s*[:=]\s*[\"']?[0-9a-f]{64}",
+    "oturum değeri": rb"ags1\.[A-Za-z0-9_-]{40,}\.[A-Za-z0-9_-]{40,}",
+}
+PLACEMENT_SKIP = {".git", "node_modules", ".ci-bin", "__pycache__", ".venv"}
+
+
+def stray_secrets(root, limit=4_000_000):
+    """(relative path, label) for every file under ``root`` that holds a key or session value. No values."""
+    found = []
+    paths = []
+    for folder, dirs, files in os.walk(root):
+        dirs[:] = sorted(d for d in dirs if d not in PLACEMENT_SKIP)  # never descend into tool folders
+        paths += [Path(folder) / name for name in files]
+    for path in sorted(paths):
+        relative = path.relative_to(root)
+        if path.suffix == ".sqlite" or path.is_symlink() or not path.is_file():
+            continue
+        try:
+            if path.stat().st_size > limit:
+                continue
+            content = path.read_bytes()
+        except OSError:
+            continue
+        for label, pattern in PLACEMENT.items():
+            if re.search(pattern, content):
+                found.append((relative.as_posix(), label))
+    return found
 
 
 def findings(path, content):

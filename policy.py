@@ -767,6 +767,8 @@ def main(argv=None):
     tie = actions.add_parser("bind", help="Depoyu bir kuruluşa bağla; sonra kişi ve rol oturumdan alınır")
     tie.add_argument("customer")
     tie.add_argument("org")
+    tie.add_argument("--replace", action="store_true",
+                     help="Yayıncı anahtarı değişti: ARCHGUARD_PREVIOUS_ISSUER_KEY eski, ARCHGUARD_ISSUER_KEY yeni")
     draft = actions.add_parser("draft")
     draft.add_argument("policy", type=Path)
     draft.add_argument("--author", help="Yalnızca bağlanmamış depo")
@@ -852,7 +854,11 @@ def _store_for(args):
     session = os.environ.pop("ARCHGUARD_SESSION", None)
     if args.action == "bind":
         seed = os.environ.pop("ARCHGUARD_ISSUER_KEY", None)
-        data = identity.bind(binding, identity.Issuer(seed).public, args.customer, args.org)
+        previous = os.environ.pop("ARCHGUARD_PREVIOUS_ISSUER_KEY", None)
+        if args.replace:
+            data = identity.rebind(binding, identity.Issuer(previous).public, identity.Issuer(seed).public)
+        else:
+            data = identity.bind(binding, identity.Issuer(seed).public, args.customer, args.org)
         print(f"Politika deposu {data['customer']}/{data['org']} kuruluşuna bağlı · yayıncı "
               f"{identity.key_id(data['issuer'])}. Bundan sonra değişiklikler ARCHGUARD_SESSION ister.")
         return None, None

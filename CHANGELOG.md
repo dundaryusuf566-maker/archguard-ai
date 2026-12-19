@@ -4,6 +4,20 @@
 
 Bu bölümdeki değişiklikler henüz bir sürüm paketine girmedi. Yeni paket, sürüm numarası verildiğinde üretilecek. O zamana kadar `release.py version` ve `package` komutları bu başlık yüzünden bilerek durur.
 
+### Aşama 12.1.3 · Anahtar değişimi
+
+- **Kasa anahtarı değiştirilebiliyor.** `archguard.py secure … rekey` komutu, `ARCHGUARD_VAULT_KEY` (eski) ve `ARCHGUARD_NEW_VAULT_KEY` (yeni) anahtarlarını kullanır. Süresi dolmamış her kaydı ayrı bir dosyaya yeni anahtarla yazar. Kopyadaki her kaydı yeni anahtarla okuyup asıllarıyla karşılaştırır. Doğrulama geçerse kopyayı devreye alır. Eski dosya `vault-keyN.retired.sqlite` adıyla kenara alınır. `retire-key` bu kopyayı siler; bundan sonra eski anahtar hiçbir şeyi açmaz.
+- **Anahtar sürümleri:** Kasa anahtar sürümünü ve anahtarın parmak izini saklar. Yanlış anahtar, şifre çözme hatası yerine açık bir mesajla reddedilir: hangi sürümün beklendiği ya da kullanılan anahtarın iptal edildiği söylenir.
+- **Kayıt biçimi:** Yeni kayıtlar, çözülmek için kayıt adının bilinmesine gerek olmayan bir biçimle yazılıyor (`fmt 2`). Anahtar sürümü ve kayıt dizini, doğrulanan ek veriye dahil. Eski biçimdeki kayıtlar okunmaya devam ediyor. Eski biçimde süresi dolmamış rapor ya da önbellek kaydı varsa değişim, en geç ne zaman süresinin dolacağını yazarak duruyor; `--drop-legacy` bu kayıtları bırakarak değiştiriyor.
+- **Yarım kalan değişim:** Kasa her açılışta, anahtar gerektirmeden, yarım kalmış bir değişimi tamamlıyor ya da geri alıyor ve sonucu `Not:` satırıyla bildiriyor. Kopya ancak tamamen yazılıp doğrulandıktan sonra devreye girdiği için her kesinti tam açılabilen tek bir kasa bırakıyor. Dört kesinti noktası testlerde bilerek yaratılıyor. Yeni anahtar kaybolursa uygulanacak elle geri dönüş adımı kılavuzda yazılı ve test ediliyor.
+- **Yayıncı anahtarı değiştirilebiliyor:**
+  - `identity.py rotate-issuer` dizini yeni anahtarla yeniden imzalıyor.
+  - `secure … enroll --replace` kasayı yeni anahtara geçiriyor, ancak dizin o anahtarla imzalanmışsa; böylece kimse dışarıda kalmıyor. Geçişle birlikte eski anahtarın bütün oturumları reddediliyor.
+  - `policy.py store … bind --replace` ve `review.py feedback bind --replace` yalnızca eski anahtarın sahibi tarafından çalıştırılabiliyor.
+- **Gizli değerler çalışma klasöründe durmuyor:** `doctor` çalışma klasöründeki dosyalarda kasa anahtarı, yayıncı anahtarı, erişim değeri ve oturum değeri biçimlerini arıyor. Bulursa yalnızca dosya adını yazıyor ve sonucu başarısız sayıyor. Bu bilgisayardaki proje klasöründe hiçbiri bulunmadı.
+- `tools/security_demo.py` kasa anahtarını değiştiriyor, eski anahtarın reddedildiğini, raporun yeni anahtarla okunduğunu ve eski kopyanın silindiğini gösteriyor (`keyRotation`).
+- Kılavuz: [examples/security.md](examples/security.md#keys). 10 yeni test eklendi.
+
 ### Aşama 12.1.2 · Roller ve görevler
 
 - **Bilinen sınır P1 kapandı.** Politika taslağı, onayı, yayını ve geri alması ile inceleme geri bildirimi artık imzalı oturuma bağlanabiliyor. `policy.py store ROOT bind MÜŞTERİ KURULUŞ` ve `review.py feedback bind --store ...` depoyu bir kez bir kuruluşa ve yayıncıya bağlar. Bağlanmış depoda kişi ve rol `ARCHGUARD_SESSION` oturumundan alınır. `--author`, `--actor`, `--approvers` ve `--reviewer` reddedilir; komut satırındaki `--approvers` listesiyle kendine onay yetkisi vermek artık mümkün değil.

@@ -128,6 +128,75 @@ Bu senaryo henüz gerçek bir ikinci kişiyle yapılmadı (bilinen sınır R4). 
 5. Yönetici erişimi kaldırır (`user revoke`). İkinci kişinin bir sonraki komutu reddedilmelidir (`revoked-user`). Daha önce açılmış oturumu da çalışmamalıdır.
 6. Sonuçlar ve süreler yol haritasındaki R4 maddesine yazılır. İkinci kişinin kılavuzda takıldığı yerler ayrı not edilir.
 
+<a id="keys"></a>
+
+## 12.1.3 · Anahtar değişimi ve kurtarma
+
+İki tür anahtar vardır ve ikisi de değiştirilebilir:
+
+- **Kasa anahtarı** (`ARCHGUARD_VAULT_KEY`): kasadaki raporları, önbelleği ve denetim kaydını şifreler. Kasa her anahtar sürümünü ve anahtarın parmak izini saklar. Yanlış anahtarla açılmaz ve hangi sürümü beklediğini söyler.
+- **Yayıncı anahtarı** (`ARCHGUARD_ISSUER_KEY`): oturumları ve kullanıcı dizinini imzalar.
+
+**Gizli değerler dosyada durmaz.** Anahtarlar, erişim değerleri ve oturumlar yalnızca gizli değer yöneticisinde veya ortam değişkeninde tutulur. `python tools/project.py doctor` çalışma klasöründeki her dosyayı bu değerlerin biçimine göre tarar. Bulduğu dosyanın adını yazar, değerin kendisini yazmaz, ve sonucu başarısız sayar. Dosyaya yazılmış bir değer sızmış kabul edilir ve değiştirilmelidir.
+
+### Kasa anahtarını değiştirme
+
+1. Yeni anahtarı üretin ve **önce** gizli değer yöneticisine kaydedin. Anahtar değişimi bittikten sonra eski anahtar kasayı açmaz.
+2. Kasayı kullanan başka işlem olmadığından emin olun. Değişim kasayı kısa süre kilitler.
+3. Değişimi çalıştırın:
+
+```powershell
+$env:ARCHGUARD_VAULT_KEY = "<eski anahtar>"; $env:ARCHGUARD_NEW_VAULT_KEY = "<yeni anahtar>"
+python archguard.py secure acme platform rekey
+```
+
+4. Yeni anahtarla bir okuma yapın (örneğin `health`). Ardından eski kopyayı silin:
+
+```powershell
+$env:ARCHGUARD_VAULT_KEY = "<yeni anahtar>"
+python archguard.py secure acme platform retire-key
+```
+
+Değişim şu sırayla ilerler. Süresi dolmamış her kayıt eski anahtarla çözülür ve `vault.rotating.sqlite` adlı ayrı bir dosyaya yeni anahtarla yazılır. Bu kopyadaki her kayıt yeni anahtarla tek tek okunup asıllarıyla karşılaştırılır. Doğrulama geçerse eski dosya `vault-key1.retired.sqlite` adıyla kenara alınır ve kopya yerine konur. Süresi dolmuş kayıtlar yeni kasaya taşınmaz. Değişim denetim kaydına `rekey` olarak yazılır.
+
+`retire-key` çalışana kadar eski anahtar yalnızca kenara alınan kopyayı açar, kasayı açmaz. `retire-key` bu kopyayı siler. Bundan sonra eski anahtar bu klasörde hiçbir şeyi açmaz. Eski anahtarla açma denemesi "Bu anahtar iptal edildi" ya da "kasa anahtar sürümü N bekliyor" mesajıyla reddedilir.
+
+12.1.3'ten önce yazılmış rapor ve önbellek kayıtları, kayıt adı bilinmeden yeniden şifrelenemez. Bu kayıtlar okunmaya devam eder. Böyle kayıt varsa değişim, en geç ne zaman süresinin dolacağını yazarak durur. Ya o tarihi beklersiniz ya da `--drop-legacy` ile bu kayıtları bırakarak değişimi yaparsınız. Önbellek kayıtları 1 gün, raporlar 30 gün yaşar; raporlar yeni bir taramayla yeniden üretilir.
+
+### Yarım kalan değişim
+
+Kasa her açılışta, anahtar gerektirmeden yarım kalmış bir değişim olup olmadığına bakar ve sonucu `Not:` satırıyla bildirir:
+
+| Kesildiği yer | Kasa ne yapar | Geçerli anahtar |
+|---|---|---|
+| Kopya yazılırken veya doğrulanırken | Kopyayı siler | Eski |
+| Doğrulamadan sonra, eski dosya kenara alınmadan | Kopyayı siler | Eski |
+| İki ad değişikliği arasında | Doğrulanmış kopyayı yerine koyar | Yeni |
+| Bittikten sonra | İşaret dosyasını temizler | Yeni |
+
+Kopya ancak tamamen yazılıp doğrulandıktan sonra devreye alınır. Bu yüzden her kesinti tam açılabilen tek bir kasa bırakır. Bu dört durum testlerde bilerek yaratılan kesintilerle sınanır.
+
+**Yeni anahtar kaybolduysa** (değişimden sonra, `retire-key` çalışmadan önce):
+
+1. `vault.sqlite` dosyasının adını `vault-key2.abandoned.sqlite` yapın.
+2. `vault-key1.retired.sqlite` dosyasının adını `vault.sqlite` yapın.
+
+Kasa eski anahtarla açılır. Değişimden sonra yazılan kayıtlar kaybolur. Eski anahtar sızdığı için değiştirildiyse, yeni bir anahtarla değişimi hemen tekrarlayın. `retire-key` çalıştıktan sonra bu geri dönüş yolu yoktur; bu nedenle yeni anahtar o adımdan önce kaydedilmelidir.
+
+### Yayıncı anahtarını değiştirme
+
+```powershell
+$env:ARCHGUARD_ISSUER_KEY = "<eski>"; $env:ARCHGUARD_NEW_ISSUER_KEY = "<yeni>"
+python identity.py rotate-issuer acme platform              # dizin yeni anahtarla imzalanır
+$env:ARCHGUARD_ISSUER_KEY = "<yeni>"
+python archguard.py secure acme platform enroll --replace   # kasa yeni anahtara geçer
+$env:ARCHGUARD_PREVIOUS_ISSUER_KEY = "<eski>"
+python policy.py store lab-local/policy-store bind acme platform --replace
+python review.py feedback bind --store lab-local/feedback.jsonl acme platform --replace
+```
+
+Kasa yeni anahtara ancak dizin o anahtarla imzalanmışsa geçer; böylece kimse dışarıda kalmaz. Geçtiği anda eski anahtarla imzalanmış bütün oturumlar reddedilir, bu yüzden kullanıcılara yeni oturum verilmelidir. Bağlanmış politika deposu ve geri bildirim kaydı yalnızca eski anahtarın sahibi tarafından taşınabilir.
+
 <a id="health"></a>
 
 ## 11.3 · Sistem sağlığı
