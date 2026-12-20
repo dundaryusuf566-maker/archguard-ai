@@ -1,6 +1,6 @@
 # ArchGuard AI · Bilinen sınırlar
 
-Son güncelleme: 20 Aralık 2026 · 14.0 sonrası
+Son güncelleme: 20 Aralık 2026 · 15.0 ara durum
 
 Bu liste, ArchGuard'ın bugün yapamadığı veya yalnızca kısmen yaptığı işleri toplar. Her satırda etki, şimdilik uygulanan güvenli davranış ve sınırın ele alınacağı aşama yazılıdır. Bir sınır kapandığında satırı silmeyin. Satırı "Kapandı" bölümüne taşıyıp commit'i ekleyin.
 
@@ -53,6 +53,15 @@ Bu liste, ArchGuard'ın bugün yapamadığı veya yalnızca kısmen yaptığı i
 | E1 | Elle başlangıç ölçümü yerel örneklerle yapılıyor ve bu örnekler proje boyunca birçok kez görüldü. Araç yalnızca pilot içinde önceden çalıştırılan senaryoyu "önceden görülmüş" diye işaretleyebilir. | Elle inceleme süresi ve kaçırılan servis sayısı gerçek bir ekibin ilk karşılaşmasını temsil etmez. | Raporda işaretleniyor; ölçüm önce elle, sonra araçla alınmalı. 20 Aralık ölçümü önceden görülmüştü ve yanıt kılavuzdaki örnekle aynıydı; elle inceleme süresi (233 sn) ve kaçırılan servis sayısı kanıt olarak kullanılmamalı. | İkinci turda, inceleyenin görmediği gerçek bir değişiklikle. |
 | E2 | Senaryolardaki beklenen çıktılar örneklerin nasıl kurulduğundan gelir. Yanlış alarm oranı bu beklentilere göre hesaplanır. | %0 yanlış alarm, gerçek bir depoda da %0 olacağı anlamına gelmez. | Raporda hesaplama dayanağı yazılı. | Salt okunur denemede gerçek PR'larla. |
 | E3 | İkinci üye ve canlı test yok. | Bağımsız inceleme ve canlı davranış kanıtlanmadı. | Raporda ikisi de "beklemede"; salt okunur deneme ve yazma yetkisi kapıları açılmaz. | İkinci üye hazır olduğunda ve canlı deneme açıkça onaylandığında. |
+
+## Pazara açılım
+
+| # | Sınır | Etkisi | Şimdilik | Ele alınacağı yer |
+|---|---|---|---|---|
+| G1 | GitHub iş akışları (`archguard.yml`, `ci.yml`) GitHub'da hiç çalışmadı. GitLab akışı yalnızca sahte sağlayıcıyla denendi; GitLab projesi yok. GitHub depo kimliği API'den okundu, iş akışında doğrulanmadı. | İlk gerçek çalıştırmada ortam farkından doğan hata çıkabilir. | Yorum ve kod tarama yazması varsayılan kapalı; yanlış depo kimliği yalnızca yorumun atlanmasına yol açar. 18 olaylı prova. | İlk push sonrası CI sonucu; PR yorumu için ayrı onayla tek test PR'ı. |
+| D5 | Python modülleri bir paket klasörüne taşınmadı; `pyproject.toml` kökteki 44 modülü tek tek listeler. Yalnızca kaynak klasöründen düzenlenebilir kurulum (`pip install -e .`) ve Docker desteklenir. | Ortak bir Python ortamına kurulursa `policy`, `review` gibi adlar başka paketlerle çakışabilir; tekerlek (wheel) örnekleri, Go aracını ve Node paketlerini içermez. | `pipx install --editable .` veya Docker önerilir; listeyi kökteki modüllerle karşılaştıran test var. | Modüllerin `archguard` paketine taşınması (ayrı, büyük değişiklik). |
+| D6 | Docker temel imajları sürüm etiketiyle sabitlendi, özetle (digest) değil. İmaj bu ortamda derlenemedi (Docker Hub'a erişim yok). | Aynı etiket zamanla farklı içerik verebilir; imajın derlendiği henüz kanıtlanmadı. | İlk derleme GitHub CI'daki `image` işinde. | İlk başarılı derlemeden sonra özet sabitlemesi. |
+| L1 | İngilizce yalnızca SARIF iletileri, PR/MR yorum çerçevesi, `archguard` yardımı, README, kurulum ve politika kılavuzunda var. Diğer komut çıktıları, PR yorumundaki rapor satırları, HTML raporlar, panel, Forge ve Jira uygulamaları ve diğer kılavuzlar Türkçe. | Türkçe bilmeyen bir ekip çıktının bir kısmını okuyamaz. | Kataloglar eşit anahtarlarla testte; kapsam README.en.md'de tabloyla yazılı. | Modül modül çeviri anahtarlarına geçiş. |
 
 ## İnceleme ve düzeltme
 

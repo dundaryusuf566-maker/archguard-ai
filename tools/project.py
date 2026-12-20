@@ -220,6 +220,7 @@ def main():
     checking.add_argument("--allow-skip", action="append", default=[], metavar="TEXT",
                           help="With --strict, accept skips whose reason contains TEXT")
     commands.add_parser("perf", help="Install the local process sampler")
+    commands.add_parser("sarif", help="Install the SARIF 2.1.0 schema validator")
     commands.add_parser("docs", help="Install the roadmap PDF renderer (reportlab) under .ci-bin")
     scale = commands.add_parser("scale", help="Run isolated large and mixed Git workloads")
     scale.add_argument("--services", type=int, default=5000)
@@ -265,6 +266,9 @@ def main():
     elif options.action == "perf":
         run(PYTHON, "-m", "pip", "install", "--disable-pip-version-check", "--only-binary=:all:",
             "--no-deps", "--upgrade", "--target", ".ci-bin/perf", "psutil==7.2.2")
+    elif options.action == "sarif":
+        run(PYTHON, "-m", "pip", "install", "--disable-pip-version-check", "--only-binary=:all:",
+            "--no-deps", "--upgrade", "--target", ".ci-bin/sarif", "-r", "requirements-sarif.txt")
     elif options.action == "scale":
         if not 2 <= options.services <= 5000 or not 6 <= options.mixed <= 5000:
             parser.error("--services 2–5000, --mixed 6–5000")

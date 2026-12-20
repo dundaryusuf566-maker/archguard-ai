@@ -1,5 +1,20 @@
 # Değişiklik günlüğü
 
+## Yayımlanmamış · 0.13.0-rc.1 sonrası
+
+### Aşama 15.0 · Pazara açılım (15.0.1–15.0.4 ve lisans)
+
+- **Lisans:** Apache-2.0 seçildi; `LICENSE`, `NOTICE`, `package.json` ve `pyproject.toml` lisans alanı eklendi.
+- **15.0.1 GitHub ve GitLab:**
+  - `.github/workflows/archguard.yml` PR'ları denetliyor. Analiz aracı, politika ve katalog hedef commit'ten alınıyor; aksiyonlar tam commit kimliğiyle sabitlendi. PR yorumu (`ARCHGUARD_COMMENT=1`) ve kod tarama yüklemesi (`ARCHGUARD_SARIF=1`) varsayılan olarak kapalı ve çatal PR'larda çalışmıyor.
+  - Yeni `pr_review.py` GitHub ve GitLab için ortak akış: depo kimliği ve adı birlikte allowlist'te olmalı (`examples/review-targets.json`), commit kimlikleri tam olmalı, webhook imzası (GitHub HMAC, GitLab belirteci) doğrulanıyor. PR başına tek yorum; yinelenen, sırası karışmış, eski head/base, kapalı ve çatal PR olayları hiçbir şey değiştirmiyor; bozuk rapor geçti sayılmıyor. Başkasının yazdığı işaretli yorum dikkate alınmıyor.
+  - `examples/gitlab-ci.yml` aynı akışı GitLab MR'ları için kuruyor (Code Quality raporu ve tek MR notu).
+  - `python tools/pr_rehearsal.py` 18 olayı sahte sağlayıcıyla tekrarlıyor; gönderilen 0.
+- **15.0.2 Paket ve konteyner:** `pyproject.toml` ve tek `archguard` komutu (`pip install -e .`). Komut mevcut betikleri aynı argümanlarla çalıştırıyor. `Dockerfile` altı dilin ayrıştırıcılarını içeren Linux imajını tanımlıyor. `.github/workflows/ci.yml` Windows ve Linux'ta tam kurulum ve katı test, ayrıca imaj derlemesi ve duman testi yapıyor. Sürüm denetimi `pyproject.toml` dosyasını da kapsıyor (`0.13.0rc1`).
+- **15.0.3 SARIF:** `--sarif-out` ve `python sarif.py` bulguları SARIF 2.1.0 olarak yazıyor: kural kimliği, önem ve gerekçe v1 politikadan; konum, alanı okuyan ya da bağlantıyı kuran satır. Kararlı parmak izleri var. Çıktı resmi SARIF 2.1.0 şemasıyla (`tools/schemas/`) doğrulanıyor (`python tools/project.py sarif`). `--gitlab` aynı sonuçları GitLab Code Quality biçiminde yazıyor.
+- **15.0.4 İngilizce:** `i18n.py` ve `locales/tr.json`, `locales/en.json`. SARIF iletileri, PR/MR yorumu çerçevesi ve `archguard` yardımı iki dilde (`ARCHGUARD_LANG=en`). Eksik anahtar ya da yer tutucu farkı test hatası. İngilizce README (`README.en.md`), kurulum ve politika kılavuzu (`docs/en/`). Diğer komut çıktıları, HTML raporlar, panel ve Atlassian uygulamaları henüz yalnızca Türkçe (L1).
+- 26 yeni test (`test_sarif.py`, `test_pr_review.py`, `test_packaging.py`, `test_i18n.py`).
+
 ## 0.13.0-rc.1 · Yerel sürüm adayı · 20 Aralık 2026
 
 0.12.0-rc.1'den bu yana yapılan aşamalar (12.1–14.0) bu sürüm adayında toplandı. Kimlik ve anahtar yönetimi, saklama, PR doğrulaması, Jira kayıtları, Confluence kararları, operasyon ve pilot araçları yerelde doğrulandı; canlı Atlassian akışları bu sürümde yeniden denenmedi. Aday dağıtılmadı, etiketlenmedi ve uzak depoya gönderilmedi. Yayın öncesi doğrulama, sürüm kaydı ve karar `tools/release_candidate.py` ile yapılır. Bilinen sınırlar [docs/Bilinen-Sinirlar.md](docs/Bilinen-Sinirlar.md) dosyasında listeleniyor.

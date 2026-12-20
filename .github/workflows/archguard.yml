@@ -1,0 +1,95 @@
+# 15.0.1 · ArchGuard PR denetimi (GitHub Actions)
+#
+# Güven sınırı: analiz aracı, politikası ve servis kataloğu PR'ın hedef commit'inden (base) alınır;
+# PR'daki kopyaları sonuca karar vermez. PR'dan yalnızca incelenen kaynaklar, iki sabit commit
+# üzerinden okunur. Aksiyonlar tam commit kimliğiyle sabitlendi.
+#
+# Yazma varsayılan olarak kapalı. Depo değişkenleri (Settings → Variables):
+#   ARCHGUARD_COMMENT=1  PR'a tek yorum yazar ve günceller
+#   ARCHGUARD_SARIF=1    sonucu GitHub code scanning'e yükler
+# İkisi de yalnızca aynı depodan açılan PR'larda çalışır; çatal (fork) PR'larda yazma izni yoktur.
+name: ArchGuard PR denetimi
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: archguard-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: write
+      security-events: write
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.5"
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Güvenilen analiz aracını hedef commit'ten kur
+        run: |
+          TRUSTED="$RUNNER_TEMP/archguard"
+          mkdir -p "$TRUSTED/.ci-bin"
+          git archive "$BASE_SHA" | tar -x -C "$TRUSTED"
+          (cd "$TRUSTED" && CGO_ENABLED=0 GOTOOLCHAIN=local go build -trimpath -o .ci-bin/archguard-go go-producer/main.go)
+          (cd "$TRUSTED" && npm ci --ignore-scripts --no-audit --no-fund)
+          echo "TRUSTED=$TRUSTED" >> "$GITHUB_ENV"
+      - name: Mimari ve sözleşme denetimi
+        id: analysis
+        run: |
+          status=0
+          python "$TRUSTED/archguard.py" pr \
+            --base "$BASE_SHA" --head "$HEAD_SHA" \
+            --contracts "${ARCHGUARD_CONTRACTS:-contracts}" \
+            --consumers "${ARCHGUARD_CONSUMERS:-examples/consumers}" \
+            --producers "${ARCHGUARD_PRODUCERS:-examples/producers}" \
+            --architecture "$TRUSTED/${ARCHGUARD_POLICY:-examples/policies/organization.json}" \
+            --catalog "$TRUSTED/${ARCHGUARD_CATALOG:-examples/services.json}" \
+            --json-out archguard.json --sarif-out archguard.sarif || status=$?
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          if [ "$status" -gt 1 ]; then exit "$status"; fi
+      - name: Kod taramasına yükle
+        if: always() && env.SAME_REPO == 'true' && vars.ARCHGUARD_SARIF == '1' && hashFiles('archguard.sarif') != ''
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: archguard.sarif
+          category: archguard
+      - name: PR yorumu
+        if: always() && env.SAME_REPO == 'true' && steps.analysis.outcome != 'skipped'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ARCHGUARD_COMMENT: ${{ vars.ARCHGUARD_COMMENT }}
+        run: python "$TRUSTED/pr_review.py" github --event "$GITHUB_EVENT_PATH" --report archguard.json --run "$GITHUB_RUN_ID" --targets "$TRUSTED/examples/review-targets.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: archguard-report
+          path: |
+            archguard.json
+            archguard.sarif
+          if-no-files-found: ignore
+      - name: Sonuç
+        run: exit "${{ steps.analysis.outputs.status }}"

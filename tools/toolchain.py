@@ -39,6 +39,7 @@ PARSERS = {
     "migrate": ("Altı dilli geçiş ayrıştırıcıları", "python tools/project.py migrate"),
     "security": ("Şifreli kasa (cryptography)", "python tools/project.py security"),
     "perf": ("Kaynak ölçümü (psutil)", "python tools/project.py perf"),
+    "sarif": ("SARIF şema doğrulaması (jsonschema)", "python tools/project.py sarif"),
 }
 
 
@@ -97,7 +98,7 @@ def parsers():
             except (ValueError, ImportError, OSError):
                 checks[name] = False
         import importlib.util
-        for name, module in (("security", "cryptography"), ("perf", "psutil")):
+        for name, module in (("security", "cryptography"), ("perf", "psutil"), ("sarif", "jsonschema")):
             folder = str(ROOT / ".ci-bin" / name)
             sys.path.insert(0, folder)
             try:

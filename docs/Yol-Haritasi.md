@@ -297,15 +297,15 @@ ArchGuard’ı Atlassian kullanmayan şirketlerin de kurup değerlendirebileceğ
 **Ön koşul** · 14.0 kabulü ve ayrı kapsam kararı  
 **İlgili dosyalar** · archguard.py · publish_report.py · dashboard.js · tools/project.py · README.md
 
-- [ ] **15.0.1 · GitHub ve GitLab adaptörü**  
+- [x] **15.0.1 · GitHub ve GitLab adaptörü** · 20 Aralık · `archguard.yml`, `pr_review.py`, `examples/gitlab-ci.yml`, 18 olaylı prova · yalnızca yerel; GitHub'da çalışmadı (G1)  
   dundaryusuf566-maker hesabında özel bir test deposu planla. PR olayını imza, depo kimliği ve commit ile doğrula. Tek yorum güncelleme ve yinelenen olay testlerini Bitbucket akışından taşı. GitLab birleştirme isteklerini aynı arayüze bağla. Depo oluşturma ve push ayrı onay ister.
-- [ ] **15.0.2 · Standart paket ve konteyner**  
+- [x] **15.0.2 · Standart paket ve konteyner** · 20 Aralık · `pyproject.toml`, `archguard` komutu, `Dockerfile`, `ci.yml` (Windows + Linux) · modüller kökte kaldı (D5), imaj henüz derlenmedi (D6)  
   Kök modülleri archguard paketine taşı. pyproject.toml ve tek archguard komutu ekle. Go ve diğer ayrıştırıcıları içeren, sürümü sabit bir Linux Docker imajı üret. CI’ı Windows ve Linux’ta çalıştır; atlanan testi başarısız say.
-- [ ] **15.0.3 · SARIF ve kod tarama**  
+- [x] **15.0.3 · SARIF ve kod tarama** · 20 Aralık · `sarif.py`, `--sarif-out`, resmi şemayla doğrulama, GitLab Code Quality  
   Bulguları SARIF 2.1.0 biçiminde yaz. Kural kimliği, önem derecesi, dosya ve satırı v1 politikadan al. GitHub code scanning ve GitLab raporlarında örnek bir ihlalin göründüğünü yerel şema doğrulamasıyla kanıtla.
-- [ ] **15.0.4 · İngilizce arayüz ve belgeler**  
+- [ ] **15.0.4 · İngilizce arayüz ve belgeler** · kısmen: katalog altyapısı, SARIF, PR yorumu çerçevesi, komut yardımı, README/kurulum/politika kılavuzu · kalanlar L1  
   Panel, komut satırı ve hata iletilerini çeviri anahtarlarına taşı. Türkçe varsayılan, İngilizce eşdeğer olsun. README, kurulum ve politika kılavuzunu çevir. Eksik çeviri anahtarını test hatası say.
-- [ ] **15.0.5 · Lisans ve dış doğrulama**  
+- [ ] **15.0.5 · Lisans ve dış doğrulama** · lisans: Apache-2.0 eklendi (20 Aralık) · SBOM, veri işleme açıklaması ve dış değerlendirme bekliyor  
   Lisans modelini seç ve LICENSE ekle. Üçüncü parti bağımlılıklar için SBOM ve lisans listesi üret. Veri işleme açıklamasını yaz. En az bir dış şirketle izinli veya sentetik bir depoda salt okunur değerlendirme yap ve sonucu kaydet.
 
 **Kabul ölçütü** · Temiz Linux makinesinde tek komutla kurulum ve demo çalışır. Örnek ihlal kod tarama raporunda görünür. Arayüz iki dilde eksiksizdir. Paket lisans ve SBOM içerir. Dış değerlendirme yapılmadıysa sürüm kaydında beklemede görünür.

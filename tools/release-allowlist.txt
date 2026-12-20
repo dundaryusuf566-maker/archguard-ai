@@ -8,6 +8,8 @@
 
 # Belgeler
 + README.md
++ LICENSE
++ NOTICE
 + CHANGELOG.md
 + docs/*.md
 + docs/plan-data.json

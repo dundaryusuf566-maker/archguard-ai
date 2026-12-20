@@ -399,6 +399,7 @@ def main():
     parser.add_argument("--events-config", type=Path,
                         help="Go, Python ve TypeScript için olay SDK yapılandırması (varsayılan: ARCHGUARD_EVENTS_CONFIG)")
     parser.add_argument("--json-out", type=Path, help="JSON raporunun yazılacağı dosya")
+    parser.add_argument("--sarif-out", type=Path, help="SARIF 2.1.0 kod tarama raporunun yazılacağı dosya")
     parser.add_argument("--html-out", type=Path, help="Çevrimdışı etkileşimli etki haritası")
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--adr", type=Path, help="Denetim kaydı içeren yerel karar belgesi")
@@ -471,6 +472,9 @@ def main():
             write_map(args.html_out, report, catalog)
         if args.json_out:
             args.json_out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+        if args.sarif_out:
+            import sarif
+            sarif.write(report, args.sarif_out, Path.cwd())
         return status
     except (OSError, ValueError) as error:
         print(error, file=sys.stderr)

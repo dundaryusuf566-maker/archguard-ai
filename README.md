@@ -4,7 +4,7 @@
 
 ArchGuard AI, altı dilin kaynaklarını AST üzerinden tarar. Olay, HTTP ve modül bağımlılıklarını servis kataloğuyla eşleştirir. Katman ihlallerini, yasak bağlantıları ve döngüleri raporlar. Zorunlu sözleşme alanlarındaki değişiklikler ayrı değerlendirilir. Yerel pilot için Atlassian hesabı, Forge CLI veya ödeme bilgisi gerekmez.
 
-**Sürüm** · `0.13.0-rc.1` · Yerel sürüm adayı · [Değişiklikler](CHANGELOG.md)
+**Sürüm** · `0.13.0-rc.1` · Yerel sürüm adayı · [Değişiklikler](CHANGELOG.md) · [English](README.en.md) · Lisans: [Apache-2.0](LICENSE)
 
 ## Projenin durumu ve yol haritası
 

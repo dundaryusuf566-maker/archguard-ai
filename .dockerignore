@@ -1,0 +1,10 @@
+.git
+lab-local
+.ci-bin
+node_modules
+**/node_modules
+**/__pycache__
+*.egg-info
+build
+dist
+output

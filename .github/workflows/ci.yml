@@ -1,0 +1,84 @@
+# 15.0.2 · Windows ve Linux'ta tam test; Linux imajının derlenmesi ve duman testi.
+# Atlanan test başarısız sayılır (check --strict). Hiçbir şey yayımlanmaz ve hiçbir yere yazılmaz.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.5"
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Kurulum
+        shell: bash
+        run: |
+          git config --global user.name "ArchGuard CI"
+          git config --global user.email "ci@archguard.invalid"
+          python tools/project.py setup --apps
+          for part in security csharp rust api migrate sarif perf; do python tools/project.py "$part"; done
+      - name: Katı test
+        shell: bash
+        run: python tools/project.py check --strict
+      - name: Tek komut
+        shell: bash
+        run: |
+          python -m pip install --no-deps -e .
+          archguard version
+          archguard check examples/published.json examples/proposed.json --consumers examples/consumers --producers examples/producers --sarif-out archguard.sarif || test $? -eq 1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: check-${{ matrix.os }}
+          path: |
+            lab-local/check.json
+            lab-local/strict-tests.json
+          if-no-files-found: ignore
+
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: İmajı derle
+        run: docker build -t archguard-ai:ci .
+      - name: Duman testi
+        run: |
+          docker run --rm archguard-ai:ci version
+          docker run --rm -v "$PWD:/work" archguard-ai:ci check examples/published.json examples/proposed.json \
+            --consumers examples/consumers --producers examples/producers --sarif-out archguard.sarif || test $? -eq 1
+          test -s archguard.sarif

@@ -1,6 +1,7 @@
 {
   "name": "archguard-ai",
   "version": "0.13.0-rc.1",
+  "license": "Apache-2.0",
   "private": true,
   "scripts": {
     "test": "node --test test_automation.cjs jira-graph/test/adr.test.cjs jira-graph/test/alerts.test.cjs jira-graph/test/graph.test.cjs forge/test/review.test.cjs forge/test/events.test.cjs jira-graph/test/records.test.cjs",

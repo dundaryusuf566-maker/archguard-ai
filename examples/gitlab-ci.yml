@@ -1,0 +1,35 @@
+# 15.0.1 · ArchGuard birleştirme isteği denetimi (GitLab CI örneği)
+#
+# Bu dosyayı GitLab'da projenin köküne .gitlab-ci.yml olarak koyun. Analiz aracı, politikası ve
+# kataloğu MR'ın hedef commit'inden alınır; MR'daki kopyaları sonuca karar vermez.
+# Code Quality raporu MR ekranında görünür. MR notu yalnızca ARCHGUARD_COMMENT=1 ve
+# ARCHGUARD_GITLAB_TOKEN (api kapsamlı proje erişim belirteci, maskeli ve korumalı) tanımlıysa yazılır.
+# examples/review-targets.json içinde GitLab proje kimliği ve yolu tanımlı olmalı.
+archguard:
+  image: python:3.13-bookworm
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  variables:
+    GIT_DEPTH: "0"
+  before_script:
+    - apt-get update && apt-get install -y --no-install-recommends golang-go nodejs npm
+  script:
+    - TRUSTED="$(mktemp -d)/archguard"
+    - mkdir -p "$TRUSTED/.ci-bin"
+    - git archive "$CI_MERGE_REQUEST_DIFF_BASE_SHA" | tar -x -C "$TRUSTED"
+    - (cd "$TRUSTED" && CGO_ENABLED=0 go build -trimpath -o .ci-bin/archguard-go go-producer/main.go)
+    - (cd "$TRUSTED" && npm ci --ignore-scripts --no-audit --no-fund)
+    - status=0
+    - python "$TRUSTED/archguard.py" pr --base "$CI_MERGE_REQUEST_DIFF_BASE_SHA" --head "$CI_COMMIT_SHA"
+        --consumers "${ARCHGUARD_CONSUMERS:-examples/consumers}" --producers "${ARCHGUARD_PRODUCERS:-examples/producers}"
+        --architecture "$TRUSTED/${ARCHGUARD_POLICY:-examples/policies/organization.json}"
+        --catalog "$TRUSTED/${ARCHGUARD_CATALOG:-examples/services.json}"
+        --json-out archguard.json --sarif-out archguard.sarif || status=$?
+    - python "$TRUSTED/sarif.py" archguard.json archguard.sarif --gitlab gl-code-quality.json || true
+    - python "$TRUSTED/pr_review.py" gitlab --report archguard.json --run "$CI_PIPELINE_ID" --targets "$TRUSTED/examples/review-targets.json" || true
+    - exit "$status"
+  artifacts:
+    when: always
+    paths: [archguard.json, archguard.sarif]
+    reports:
+      codequality: gl-code-quality.json

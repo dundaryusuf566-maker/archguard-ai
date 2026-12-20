@@ -80,6 +80,24 @@ def sha256(data):
 
 # ---------------------------------------------------------------- version
 
+PYPROJECT_LINE = re.compile(r'^version = "([^"]+)"$', re.M)
+
+
+def pep440(version):
+    """0.13.0-rc.1 -> 0.13.0rc1 (the form Python packaging requires)."""
+    match = re.fullmatch(r"(\d+\.\d+\.\d+)(?:-(alpha|beta|rc)\.(\d+))?", version)
+    if not match:
+        raise ValueError(f"PEP 440 karşılığı yok: {version}")
+    return match[1] + ({"alpha": "a", "beta": "b", "rc": "rc"}[match[2]] + match[3] if match[2] else "")
+
+
+def from_pep440(text):
+    match = re.fullmatch(r"(\d+\.\d+\.\d+)(?:(a|b|rc)(\d+))?", text)
+    if not match:
+        return text
+    return match[1] + (f"-{dict(a='alpha', b='beta', rc='rc')[match[2]]}.{match[3]}" if match[2] else "")
+
+
 def versions(root):
     """Every place that carries the release number, as {place: value or None}."""
     found = {}
@@ -94,6 +112,9 @@ def versions(root):
         found["package-lock.json packages['']"] = lock.get("packages", {}).get("", {}).get("version")
     except (OSError, ValueError):
         found["package-lock.json"] = found["package-lock.json packages['']"] = None
+    if (root / "pyproject.toml").is_file():  # optional: older trees have none
+        match = PYPROJECT_LINE.search((root / "pyproject.toml").read_text(encoding="utf-8"))
+        found["pyproject.toml"] = from_pep440(match.group(1)) if match else None
     try:
         match = README_LINE.search((root / "README.md").read_text(encoding="utf-8"))
         found["README.md"] = match.group(1) if match else None
@@ -138,6 +159,10 @@ def set_version(root, new):
     if not README_LINE.search(raw):
         raise ValueError("README.md içinde '**Sürüm** · `...`' satırı yok")
     readme.write_bytes(README_LINE.sub(f"**Sürüm** · `{new}`", raw, count=1).encode("utf-8"))
+    project = root / "pyproject.toml"
+    if project.is_file():
+        raw = project.read_bytes().decode("utf-8")
+        project.write_bytes(PYPROJECT_LINE.sub(f'version = "{pep440(new)}"', raw, count=1).encode("utf-8"))
 
 
 # ---------------------------------------------------------------- allowlist

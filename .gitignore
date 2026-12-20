@@ -20,3 +20,6 @@ coverage/
 /archguard.json
 /services.local.json
 /.npmrc
+*.egg-info/
+build/
+dist/
