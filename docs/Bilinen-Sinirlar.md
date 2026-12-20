@@ -50,7 +50,7 @@ Bu liste, ArchGuard'ın bugün yapamadığı veya yalnızca kısmen yaptığı i
 
 | # | Sınır | Etkisi | Şimdilik | Ele alınacağı yer |
 |---|---|---|---|---|
-| E1 | Elle başlangıç ölçümü yerel örneklerle yapılıyor ve bu örnekler proje boyunca birçok kez görüldü. Araç yalnızca pilot içinde önceden çalıştırılan senaryoyu "önceden görülmüş" diye işaretleyebilir. | Elle inceleme süresi ve kaçırılan servis sayısı gerçek bir ekibin ilk karşılaşmasını temsil etmez. | Raporda işaretleniyor; ölçüm önce elle, sonra araçla alınmalı. | İkinci turda, inceleyenin görmediği gerçek bir değişiklikle. |
+| E1 | Elle başlangıç ölçümü yerel örneklerle yapılıyor ve bu örnekler proje boyunca birçok kez görüldü. Araç yalnızca pilot içinde önceden çalıştırılan senaryoyu "önceden görülmüş" diye işaretleyebilir. | Elle inceleme süresi ve kaçırılan servis sayısı gerçek bir ekibin ilk karşılaşmasını temsil etmez. | Raporda işaretleniyor; ölçüm önce elle, sonra araçla alınmalı. 20 Aralık ölçümü önceden görülmüştü ve yanıt kılavuzdaki örnekle aynıydı; elle inceleme süresi (233 sn) ve kaçırılan servis sayısı kanıt olarak kullanılmamalı. | İkinci turda, inceleyenin görmediği gerçek bir değişiklikle. |
 | E2 | Senaryolardaki beklenen çıktılar örneklerin nasıl kurulduğundan gelir. Yanlış alarm oranı bu beklentilere göre hesaplanır. | %0 yanlış alarm, gerçek bir depoda da %0 olacağı anlamına gelmez. | Raporda hesaplama dayanağı yazılı. | Salt okunur denemede gerçek PR'larla. |
 | E3 | İkinci üye ve canlı test yok. | Bağımsız inceleme ve canlı davranış kanıtlanmadı. | Raporda ikisi de "beklemede"; salt okunur deneme ve yazma yetkisi kapıları açılmaz. | İkinci üye hazır olduğunda ve canlı deneme açıkça onaylandığında. |
 

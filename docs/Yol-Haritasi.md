@@ -258,17 +258,17 @@ Tek kişiyle yerel kabul testi yap. İkinci üye hazır olduğunda bağımsız b
 
 - [x] **13.1.1 · Pilot kapsamını yaz** · 20 Aralık · `examples/pilot-scope.json`, `pilot.py scope init|check`; yerel aşamada canlı işlem reddedilir · sorumlu adı senin girişin  
   Bir test deposu, bir karar, bir takım ve bir sorumlu seç. İzin verilen işlemleri ve bitiş koşulunu yaz. İlk turda sadece yerel örnekleri ve önizlemeleri kullan.
-- [ ] **13.1.2 · Başlangıç ölçümü al** · araç hazır (`pilot.py baseline start|answer`, `compare`); elle ölçüm bekliyor · Sınır: E1  
+- [x] **13.1.2 · Başlangıç ölçümü al** · 20 Aralık · currency: 233 sn, billing + invoice, ekip doğru; ledger, reporting, notifications kaçırıldı · ölçüm önceden görülmüş ve yanıt kılavuzdaki örnekle aynı, kör ölçüm sayılmaz · Sınır: E1  
   Aynı değişikliği önce elle incele. Etkilenen servisleri, doğru ekibi bulma süresini ve kaçırılan bağlantıları kaydet. Ardından araçla aynı işi yaparak sonuçları karşılaştır.
 - [x] **13.1.3 · Senaryoları çalıştır** · 20 Aralık · `pilot.py run`: 5 senaryo, ağ engeli altında; ağ girişimi = durdurma nedeni · Sınır: E2  
   currency kaybı, temiz PR, katman ihlali, eksik ekip ve hizmet kesintisini tekrarla. Her biri için beklenen çıktı, gerçek çıktı, süre ve gözlem kaydet. Beklenmeyen dış yazmayı durdurma nedeni say.
 - [ ] **13.1.4 · İkinci üyeyi dahil et** · beklemede: ikinci üye yok; `pilot.py member add|done` hazır · Sınır: E3  
   Ayrı kullanıcıya ilk olarak inceleme yetkisi ver. Kurulumu kılavuzla tekrarlamasını ve bir uyarıyı açıklamasını iste. Katılmadıysa bağımsız inceleme maddesini açık bırak.
-- [ ] **13.1.5 · Pilot kararını kaydet** · araç hazır (`pilot.py issue`, `decide`, `report`); karar bekliyor  
+- [x] **13.1.5 · Pilot kararını kaydet** · 20 Aralık · yerel kabul: kabul (Yusuf Dundar, ilk tur, yalnızca yerel örnekler) · salt okunur deneme: beklemede · yazma yetkisi: verilmedi  
   Yanlış alarm oranını, doğrulanmış etkiyi ve zaman farkını raporla. Kalan kritik sorunları sahipleriyle listele. Yerel kabul, salt okunur deneme ve yazma yetkisini ayrı ayrı değerlendir.
 
 **Kabul ölçütü** · Kullanıcı her örnekte neden ve etkiyi açıklayabilir. Yanlış takım veya yetkisiz işlem yoktur. İkinci göz ve canlı test yapılmadıysa raporda beklemede görünür.  
-**Durum (20 Aralık)** · Araçlar hazır; beş senaryo yerelde geçiyor (yanlış takım yok, ağ girişimi yok) ve raporda ikinci göz ile canlı test "beklemede". Elle başlangıç ölçümü, sorumlu adı ve yerel kabul kararı proje sahibinin adımları. Windows'ta (20 Aralık): katı test 316/316, beş senaryo geçti, ağ girişimi 0; başlangıç ölçümü yanıtlanmadan senaryolar çalıştı, bu yüzden currency ölçümü "önceden görülmüş" sayılacak (E1).
+**Durum (20 Aralık)** · Araçlar hazır; beş senaryo yerelde geçiyor (yanlış takım yok, ağ girişimi yok) ve raporda ikinci göz ile canlı test "beklemede". Elle başlangıç ölçümü, sorumlu adı ve yerel kabul kararı proje sahibinin adımları. Windows'ta (20 Aralık): katı test 316/316, beş senaryo geçti, ağ girişimi 0; başlangıç ölçümü yanıtlanmadan senaryolar çalıştı, bu yüzden currency ölçümü "önceden görülmüş" sayıldı (E1). Yerel kabul verildi; ikinci göz (13.1.4) ve canlı test raporda beklemede. 13.1 ilk turu kapandı; 13.1.4 açık.
 
 ## 14.0 · Sürüm kararı ve kontrollü yayın
 
