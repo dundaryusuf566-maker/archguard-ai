@@ -3,7 +3,7 @@
   "version": "0.12.0-rc.1",
   "private": true,
   "scripts": {
-    "test": "node --test test_automation.cjs jira-graph/test/adr.test.cjs jira-graph/test/alerts.test.cjs jira-graph/test/graph.test.cjs forge/test/review.test.cjs",
+    "test": "node --test test_automation.cjs jira-graph/test/adr.test.cjs jira-graph/test/alerts.test.cjs jira-graph/test/graph.test.cjs forge/test/review.test.cjs forge/test/events.test.cjs",
     "benchmark": "node benchmark_dashboard.cjs"
   },
   "dependencies": {

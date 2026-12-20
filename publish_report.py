@@ -3,6 +3,7 @@
 import http.client
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -60,12 +61,43 @@ def summary(findings, review=None, architecture=None):
     return text if len(text) <= 1800 else text[:1750] + "\nDevamı JSON raporunda."
 
 
+HEX40 = re.compile(r"[0-9a-f]{40}")
+
+
+def validate_report(report):
+    """A missing or damaged report is never published as a pass (12.2.3)."""
+    if not isinstance(report, dict):
+        raise ValueError("Rapor bir JSON nesnesi değil")
+    if report.get("result") not in ("PASSED", "FAILED"):
+        raise ValueError("Rapor sonucu PASSED veya FAILED değil")
+    for key in ("base", "head"):
+        if not isinstance(report.get(key), str) or not HEX40.fullmatch(report[key]):
+            raise ValueError(f"Rapordaki {key} commit kimliği geçersiz")
+    if not isinstance(report.get("findings"), list):
+        raise ValueError("Rapordaki bulgu listesi eksik")
+    policy = report.get("policy")
+    if not isinstance(policy, dict) or not policy.get("id") or not str(policy.get("digest", "")).startswith("sha256:"):
+        raise ValueError("Raporda karar veren mimari politika kimliği yok")
+    if report["result"] == "PASSED" and report["findings"]:
+        raise ValueError("Bulgusu olan rapor geçti olarak işaretlenmiş")
+    return report
+
+
+def policy_line(policy):
+    version = f" · sürüm {policy['version']}" if "version" in policy else ""
+    return f"Politika · {policy['id']}{version} · {policy['digest'][:19]}"
+
+
 def report_payload(report, repo, build, pr):
+    validate_report(report)
     return {
         "title": f"ArchGuard AI · PR #{pr}", "report_type": "TEST", "reporter": "ArchGuard AI",
         "result": report["result"],
-        "details": (f"AG87 {report['base']} {report['head']}\n"
-                    + summary(report["findings"], report.get("review"), report.get("architecture"))),
+        "details": (f"AG87 {report['base']} {report['head']}\n" + policy_line(report["policy"]) + "\n"
+                    # the policy line is the second line; drop the architecture summary's own copy
+                    + "\n".join(line for line in summary(report["findings"], report.get("review"),
+                                                          report.get("architecture")).splitlines()
+                                 if not line.startswith("Politika ·"))),
         "link": f"https://bitbucket.org/{repo}/pipelines/results/{build}",
     }
 
@@ -92,4 +124,10 @@ def publish(report, env):
 
 
 if __name__ == "__main__":
-    publish(json.loads(Path(sys.argv[1]).read_text(encoding="utf-8")), os.environ)
+    try:
+        document = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+        validate_report(document)
+    except (OSError, ValueError) as error:
+        print(f"Rapor yayımlanmadı: {error}", file=sys.stderr)
+        sys.exit(2)
+    publish(document, os.environ)

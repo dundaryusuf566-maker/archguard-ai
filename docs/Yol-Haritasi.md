@@ -172,18 +172,19 @@ PR açılışı, güncelleme ve düzeltme olaylarının doğru commit ile eşle�
 **Ön koşul** · 12.0 ve 12.1  
 **İlgili dosyalar** · bitbucket-pipelines.yml · forge/manifest.yml · publish_report.py
 
-- [ ] **12.2.1 · Tetikleyicileri incele**  
+- [x] **12.2.1 · Tetikleyicileri incele** · 20 Aralık · `forge/src/allowlist.js`, [PR-Dogrulama](PR-Dogrulama.md) §1  
   Pilot derleme filtresini, kuyruk tüketicisini ve Code Insights ayarlarını çıkar. 5–9 numaralı derlemelere ilişkin mevcut sınırlamayı yeni PR’lar için otomatik olarak kaldırma. İzin listesini test verisine taşı.
-- [ ] **12.2.2 · Olayı doğrula**  
+- [x] **12.2.2 · Olayı doğrula** · 20 Aralık · neden kodlarıyla atlama, `forge/test/events.test.cjs`  
   Depo kimliği, PR numarası, kaynak ve hedef commit ile derleme kimliğini eşleştir. Eski, yinelenen ve sırası değişmiş olayları oynat. Kapanan PR için işlem üretme.
-- [ ] **12.2.3 · Raporu bağla**  
+- [x] **12.2.3 · Raporu bağla** · 20 Aralık · `policy` alanı, `publish_report.validate_report`, güvenilen kodla PR adımı, `tools/pipeline_sim.py` 5/5 · Sınır: B1  
   Analizi iki sabit Git sürümünde çalıştır. Mimari politika sürümünü PR sonucuna ekle. Eksik veya bozuk raporu geçer sayma. PR içinden değiştirilebilen betiklere yazma yetkisi verme.
-- [ ] **12.2.4 · Yorumu prova et**  
+- [x] **12.2.4 · Yorumu prova et** · 20 Aralık · `node forge/test/rehearsal.cjs` · 13 olay, 3 yorum, 0 gönderim  
   İlk olayda tek yorum taslağı üret. Yeni commit geldiğinde aynı yorumu güncelle. Düzeltme doğrulanınca metni kapat. Gerçek bildirim göndermeden istek sayısını ve hedefi kaydet.
-- [ ] **12.2.5 · Sınırlı canlı sınama planla**  
+- [x] **12.2.5 · Sınırlı canlı sınama planla** · 20 Aralık · plan [PR-Dogrulama](PR-Dogrulama.md) §5 · canlı deneme yapılmadı, onay bekliyor · Sınır: B2  
   Mevcut site, belirlenmiş test PR’ı ve açık onay olmadan ilerleme. Önce yetki, etkin kurulum ve tüketim kanıtını incele. Beklenmeyen yazmada tetikleyiciyi durduracak sorumluyu belirle.
 
-**Kabul ölçütü** · Yerelde yinelenen olay ek yorum üretmez. Eski commit güncel raporu ezmez. Canlı teslimat kanıtlanmazsa durumu yalnızca yerel doğrulama olarak işaretle.
+**Kabul ölçütü** · Yerelde yinelenen olay ek yorum üretmez. Eski commit güncel raporu ezmez. Canlı teslimat kanıtlanmazsa durumu yalnızca yerel doğrulama olarak işaretle.  
+**Durum (20 Aralık)** · Yerel ölçütler karşılandı (prova ve testler). Canlı teslimat kanıtlanmadı: **yalnızca yerel doğrulama**. Windows doğrulaması bekliyor.
 
 ## 12.3 · Teamwork Graph ve Jira etkisi
 

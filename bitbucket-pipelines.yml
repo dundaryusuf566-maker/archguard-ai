@@ -11,8 +11,17 @@ definitions:
         script:
           - mkdir -p .ci-bin
           - CGO_ENABLED=0 GOTOOLCHAIN=local go build -trimpath -o .ci-bin/archguard-go go-producer/main.go
+          # 12.2.3: in a pull request the verdict comes from the destination branch's analyzer, which the
+          # PR cannot change; build that one too, from the destination commit's sources.
+          - |
+            if [ -n "${BITBUCKET_PR_DESTINATION_COMMIT:-}" ]; then
+              trusted="$(mktemp -d)"
+              git archive "$BITBUCKET_PR_DESTINATION_COMMIT" go-producer | tar -x -C "$trusted"
+              CGO_ENABLED=0 GOTOOLCHAIN=local go build -trimpath -o .ci-bin/archguard-go-trusted "$trusted/go-producer/main.go"
+            fi
         artifacts:
           - .ci-bin/archguard-go
+          - .ci-bin/archguard-go-trusted
     - step: &quality
         name: Kaynak denetimi ve yerel testler
         script:
@@ -36,9 +45,17 @@ pipelines:
       - step:
           name: ArchGuard mimari sözleşme denetimi
           script:
-            - npm ci --ignore-scripts --no-audit --no-fund
-            - chmod +x .ci-bin/archguard-go
+            # 12.2.3: the analyzer, its dependencies, the architecture policy and the service catalog come
+            # from the destination commit (TRUSTED); the PR's own copies of them decide nothing. Only the
+            # sources under review come from the PR, and only through the two pinned Git revisions.
             - |
+              TRUSTED="$(mktemp -d)/archguard"
+              mkdir -p "$TRUSTED"
+              git archive "$BITBUCKET_PR_DESTINATION_COMMIT" | tar -x -C "$TRUSTED"
+              mkdir -p "$TRUSTED/.ci-bin"
+              cp .ci-bin/archguard-go-trusted "$TRUSTED/.ci-bin/archguard-go"
+              chmod +x "$TRUSTED/.ci-bin/archguard-go"
+              (cd "$TRUSTED" && npm ci --ignore-scripts --no-audit --no-fund)
               status=0
               set --
               if [ -n "${ARCHGUARD_PYTHON_ROOT:-}" ]; then
@@ -48,29 +65,29 @@ pipelines:
                 set -- "$@" --java-root "$ARCHGUARD_JAVA_ROOT"
               fi
               if [ -n "${ARCHGUARD_CSHARP_ROOT:-}" ]; then
-                python3 tools/project.py csharp
+                python3 "$TRUSTED/tools/project.py" csharp
                 set -- "$@" --csharp-root "$ARCHGUARD_CSHARP_ROOT"
               fi
               if [ -n "${ARCHGUARD_RUST_ROOT:-}" ]; then
-                python3 tools/project.py rust
+                python3 "$TRUSTED/tools/project.py" rust
                 set -- "$@" --rust-root "$ARCHGUARD_RUST_ROOT"
               fi
               if [ -n "${ARCHGUARD_API_ROOT:-}" ]; then
-                python3 tools/project.py api
+                python3 "$TRUSTED/tools/project.py" api
                 set -- "$@" --api-root "$ARCHGUARD_API_ROOT"
               fi
-              python3 archguard.py pr "$@" \
+              python3 "$TRUSTED/archguard.py" pr "$@" \
                 --base "$BITBUCKET_PR_DESTINATION_COMMIT" \
                 --head "$BITBUCKET_COMMIT" \
                 --contracts "${ARCHGUARD_CONTRACTS:-contracts}" \
                 --consumers "${ARCHGUARD_CONSUMERS:-examples/consumers}" \
                 --producers "${ARCHGUARD_PRODUCERS:-examples/producers}" \
-                --architecture "${ARCHGUARD_POLICY:-examples/architecture.json}" \
-                --catalog "${ARCHGUARD_CATALOG:-examples/services.json}" \
+                --architecture "$TRUSTED/${ARCHGUARD_POLICY:-examples/architecture.json}" \
+                --catalog "$TRUSTED/${ARCHGUARD_CATALOG:-examples/services.json}" \
                 --json-out archguard.json || status=$?
               if [ "$status" -gt 1 ]; then exit "$status"; fi
               if [ "${ARCHGUARD_PUBLISH_REPORT:-0}" = 1 ]; then
-                python3 publish_report.py archguard.json || exit 2
+                python3 "$TRUSTED/publish_report.py" archguard.json || exit 2
               fi
               exit "$status"
           artifacts:

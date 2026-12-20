@@ -95,11 +95,14 @@ test('committed Go + TS sources through mocked Bitbucket and Jira, duplicate and
     if (!fs.existsSync(output)) analyze(job,{python,gitDir:mirror,catalog:path.join(__dirname,'examples/services.json'),output});
     const script = 'import json,sys;from publish_report import report_payload; r=json.load(open(sys.argv[1],encoding="utf8"));p=r["pullRequest"];print(json.dumps(report_payload(r,p["repo"],p["build"],p["number"])))';
     const payload = JSON.parse(execFileSync(python,['-c',script,output],{cwd:__dirname,encoding:'utf8'}));
+    const list={repository:'archguard-ai-pilot/archguard-ai',repositoryUuid:'{pilot}',builds:{min:12,max:13},
+      pipelineFile:'bitbucket-pipelines.yml'};
     if (build >= 12) await publishReview({repo:'{pilot}',hash,build},{
-      report:()=>payload, pull:()=>({state:'OPEN',source:{repository:{uuid:'{pilot}'},commit:{hash}}}),
+      report:()=>payload, file:()=>'image: x\n',
+      pull:()=>({state:'OPEN',source:{repository:{uuid:'{pilot}'},commit:{hash}},destination:{commit:{hash:base}}}),
       create:(pr,raw)=>{comments.push(raw);return {id:1};},
       update:(pr,id,raw)=>{assert.equal(id,1);comments.push(raw);return {id};}
-    },storage);
+    },storage,list);
     return processBuild(selectBuild(pullIdentity(pull(job)),[payload]),{...ctx,...extra});
   };
   const preview=await run(head,10,'FAILED',{apply:false});

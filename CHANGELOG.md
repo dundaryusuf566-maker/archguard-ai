@@ -4,6 +4,23 @@
 
 Bu bölümdeki değişiklikler henüz bir sürüm paketine girmedi. Yeni paket, sürüm numarası verildiğinde üretilecek. O zamana kadar `release.py version` ve `package` komutları bu başlık yüzünden bilerek durur.
 
+### Aşama 12.2 · Bitbucket ve Forge PR doğrulaması (yalnızca yerel)
+
+- **12.2.1 Tetikleyiciler:** Pilot değerleri (depo adı ve kimliği, pilot dalı, 5–9 derleme aralığı) işleyicilerin içinden `forge/src/allowlist.js` dosyasına taşındı. Manifest filtresi bu değerleri tekrarlıyor; bir test ikisinin ayrışmadığını ve işleyicide pilot değeri kalmadığını denetliyor. Aralık yeni PR'lar için kendiliğinden genişlemiyor. Tetikleyici, kuyruk ve Code Insights envanteri [docs/PR-Dogrulama.md](docs/PR-Dogrulama.md) belgesinde.
+- **12.2.2 Olay doğrulama:** Kabul edilen olayda depo kimliği, derleme numarası, PR numarası, kaynak ve hedef commit birbirini tutmalı. Tutmayan olay nedeniyle atlanıyor: başka depo, izin listesi dışı, kapalı PR, çatal, eski kaynak commit, eski hedef commit, yinelenen ya da sırası değişmiş derleme. Atlanan olay yazma isteği üretmiyor.
+- **12.2.3 Raporun bağlanması:**
+  - Her PR sonucu artık kararı veren mimari politikanın kimliğini taşıyor (`policy`).
+  - `publish_report.py` politikası olmayan, sonucu belirsiz olan, commit kimliği bozuk olan ya da bulgusu olduğu hâlde "geçti" diyen raporu yayımlamıyor (çıkış 2).
+  - PR pipeline'ında analiz aracı, Go motoru, bağımlılıklar, politika ve katalog artık hedef dalın commit'inden alınıyor; PR'ın kendi kopyaları karar vermiyor. `tools/pipeline_sim.py` bunu kötü niyetli bir PR'la sınıyor: zorunlu alanı kaldıran, `archguard.py`'yi her zaman geçecek biçimde değiştiren ve politikayı boşaltan PR yine `FAILED` alıyor. Bulut ortamında 5/5 geçti.
+  - PR denetim hattı dosyasını değiştiriyorsa Forge sonucu otomatik kabul etmiyor.
+- **12.2.4 Yorum provası:** `node forge/test/rehearsal.cjs` 13 olayı sahte bir istemciyle oynatıyor ve hiçbir şey göndermiyor.
+  - İlk olayda tek yorum oluşuyor; yeni commit aynı yorumu güncelliyor; düzeltmede yorum "Çözüldü" olarak kapanıyor.
+  - Yinelenen ve eski olaylar hiçbir şey yazmıyor.
+  - Eksik rapor önceki sonucu "Sonuç doğrulanamadı" yapıyor; asla "geçti" saymıyor.
+  - 39 istek hedefleriyle kaydediliyor (`lab-local/pr-rehearsal.json`), gönderilen istek 0.
+- **12.2.5 Canlı sınama planı:** Ön koşullar (mevcut site, belirlenmiş tek test PR'ı, açık onay), denemeden önce toplanacak kanıt, durdurma sorumlusu ve yolu, başarı ölçütü belgede. Canlı deneme yapılmadı. Forge'daki kurulu uygulama hâlâ önceki kodu çalıştırıyor; yeniden yükleme de aynı onaya bağlı.
+- 9 yeni test eklendi (5 Python, 4 Node).
+
 ### Aşama 12.1.4 · Saklama ve silme
 
 - Yeni `retention.py` ve [examples/retention.json](examples/retention.json). ArchGuard'ın bıraktığı her dosya türünün bir sorumlu rolü ve bir saklama süresi var. Şifreli kasa, eski kasa kopyaları, düz HTML ve JSON raporlar, yama önizlemeleri (kaynak kod içerir), test tarayıcısı profilleri (çerez içerebilir), aktarım kopyaları, sistemin geçici klasöründeki `archguard-*` kopyaları, sürüm paketleri ve günlükler ayrı kurallara bağlı. Politika geçmişi, geri bildirim, silme kaydı, yedekler ve kimlik dosyaları süresiz tutuluyor. CI çıktıları harici olarak işaretli; Bitbucket kendi süresiyle siliyor.

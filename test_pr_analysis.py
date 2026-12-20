@@ -63,6 +63,9 @@ class PullRequestTest(unittest.TestCase):
         self.assertEqual(issue["impact"]["degree"], {"notifications": 1})
         self.assertEqual(report["architecture"]["introduced"], [])
         self.assertEqual(report["result"], "FAILED")
+        # 12.2.3: the result names the policy that decided it
+        self.assertEqual((report["policy"]["id"], report["policy"]["schema"]), ("architecture.json", "legacy"))
+        self.assertRegex(report["policy"]["digest"], "^sha256:[0-9a-f]{64}$")
 
     def test_rust_pr_uses_committed_sources_and_workspace(self):
         from rust_analysis import parser

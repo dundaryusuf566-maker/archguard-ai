@@ -242,6 +242,15 @@ def extra_roots(args):
     return dict(python_root=args.python_root, java_root=args.java_root, csharp_root=args.csharp_root, rust_root=args.rust_root)
 
 
+def policy_identity(policy, path):
+    """Which architecture policy decided this result (12.2.3): the versioned stamp, or a digest of a legacy file."""
+    if erosion.policies.is_versioned(policy):
+        return erosion.policies.stamp(policy)
+    canonical = json.dumps(policy, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    import hashlib
+    return {"id": Path(path).name, "schema": "legacy", "digest": "sha256:" + hashlib.sha256(canonical).hexdigest()}
+
+
 def check_architecture(args, report):
     from api_analysis import Inventory, SUFFIXES
     from api_links import breaking, links
@@ -250,6 +259,7 @@ def check_architecture(args, report):
         raise ValueError("Mimari analiz için en az bir kaynak dizini gerekli")
     policy = json.loads(args.architecture.read_text(encoding="utf-8-sig"), object_pairs_hook=unique_keys)
     erosion.validate(policy)
+    report["policy"] = policy_identity(policy, args.architecture)
     old = new = before = None
     if "ancestor" in report:
         repo = git(args.repo, "rev-parse", "--absolute-git-dir").decode().strip()

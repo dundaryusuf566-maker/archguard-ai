@@ -3,11 +3,13 @@ import { Queue } from '@forge/events';
 import { kvs } from '@forge/kvs';
 import { buildInfo, publishReview } from './review';
 import { reserve } from './budget';
+import { pilot, allowedBuild } from './allowlist';
 
 const queue = new Queue({ key: 'archguard-reviews' });
 
 export async function receive(event) {
-  if (event.push?.ref === 'pilot/currency-contract' && /^[a-f0-9]{40}$/.test(event.push.after)) {
+  if (event.push?.ref === pilot.pushBranch && event.repository?.uuid === pilot.repositoryUuid &&
+      /^[a-f0-9]{40}$/.test(event.push.after)) {
     console.info('Checking pilot push', event.push.after.slice(0, 12));
     await queue.push({ body: { workspace: event.workspace.uuid, repo: event.repository.uuid,
       hash: event.push.after, attempt: 1 }, delayInSeconds: 60, concurrency: { key: 'reviews', limit: 1 } });
@@ -20,7 +22,7 @@ export async function receive(event) {
   }
 }
 
-async function request(path, method = 'GET', raw) {
+async function request(path, method = 'GET', raw, text = false) {
   const options = { method };
   if (raw) {
     options.headers = { 'Content-Type': 'application/json' };
@@ -29,7 +31,7 @@ async function request(path, method = 'GET', raw) {
   const response = await api.asApp().requestBitbucket(path, options);
   if (response.status === 404 && method !== 'POST') return null;
   if (!response.ok) throw new Error('Bitbucket ' + method + ' HTTP ' + response.status);
-  return response.json();
+  return text ? response.text() : response.json();
 }
 
 export async function review({ body }) {
@@ -43,7 +45,7 @@ export async function review({ body }) {
     const response = await request(route`/2.0/repositories/${workspace}/${repo}/commit/${hash}/statuses`);
     const pipeline = response?.values.find(s => s.key === 'prs:**:main');
     const number = /^https:\/\/bitbucket\.org\/archguard-ai-pilot\/archguard-ai\/pipelines\/results\/(\d+)\/?$/.exec(pipeline?.url);
-    if (number && (+number[1] < 5 || +number[1] > 9)) return;
+    if (number && !allowedBuild(+number[1])) return;
     if (!number || !['FAILED', 'SUCCESSFUL'].includes(pipeline.state)) {
       if (body.attempt < 4) await queue.push({ body: { ...body, attempt: body.attempt + 1 },
         delayInSeconds: 60, concurrency: { key: 'reviews', limit: 1 } });
@@ -56,7 +58,10 @@ export async function review({ body }) {
     pull: pr => request(route`/2.0/repositories/${workspace}/${repo}/pullrequests/${pr}`),
     create: (pr, raw) => request(route`/2.0/repositories/${workspace}/${repo}/pullrequests/${pr}/comments`, 'POST', raw),
     update: (pr, id, raw) => request(route`/2.0/repositories/${workspace}/${repo}/pullrequests/${pr}/comments/${id}`, 'PUT', raw),
+    pullsForCommit: async () => ((await request(route`/2.0/repositories/${workspace}/${repo}/commit/${hash}/pullrequests`))
+      ?.values || []).map(pull => pull.id),
+    file: (commit, path) => request(route`/2.0/repositories/${workspace}/${repo}/src/${commit}/${path}`, 'GET', null, true),
   };
-  await publishReview({ ...body, build }, client, kvs);
-  console.info('Review processed', build);
+  const outcome = await publishReview({ ...body, build }, client, kvs);
+  console.info('Review processed', build, outcome.action, outcome.reason);
 }
