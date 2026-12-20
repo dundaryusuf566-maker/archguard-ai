@@ -45,7 +45,8 @@ def summary(findings, review=None, architecture=None):
         if decision.get("source") == "confluence":
             lines.append(f"Confluence · sürüm {decision['version']} · {decision['url']}")
         elif decision.get("source") == "synced":
-            lines.append(f"Confluence · yerel kopya · sürüm {decision['version']}")
+            stale = " · son eşitleme başarısız" if decision.get("stale") else ""
+            lines.append(f"Confluence · yerel kopya · sürüm {decision['version']}{stale}")
         elif decision.get("source") in ("snapshot", "local"):
             lines.append("Karar kaynağı · yerel kopya")
         for role, key in (("Üretici", "producers"), ("Tüketici", "consumers")):

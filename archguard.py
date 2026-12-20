@@ -12,7 +12,7 @@ import erosion
 import events_config
 from reliability import command_timeout
 from blast_radius import analyze_impact, event_graph
-from adr import fetch_decision, parse_decision, read_snapshot
+from adr import describe, fetch_decision, parse_decision, read_snapshot
 from ownership import alert_plan, load_catalog, review_lines, review_plan
 from repair import plan
 from python_analysis import scan_python
@@ -426,6 +426,9 @@ def main():
             path = args.adr or Path(__file__).with_name("examples") / "ADR-017.md"
             decision = parse_decision(path.read_text(encoding="utf-8-sig"))
             decision["source"] = "local" if args.adr else "snapshot"
+        decision["sourceLabel"] = describe(decision)
+        if decision.get("stale"):
+            print("Uyarı · " + decision["sourceLabel"])
         # Keep credentials out of Git and analyzer subprocesses.
         os.environ.pop("CONFLUENCE_API_TOKEN", None)
         os.environ.pop("CONFLUENCE_EMAIL", None)

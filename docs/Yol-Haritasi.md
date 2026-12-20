@@ -212,20 +212,21 @@ Koddan çıkarılan servis ilişkilerini, doğrulanmış takım sahipliğini ve 
 ADR belgesinden çıkarılan kuralı onaylanabilir bir taslak olarak hazırla. Canlı Rovo erişimi yokken aynı akışı yerel karar kopyasıyla sürdür.
 
 **Ön koşul** · 11.5 ve 12.1  
-**İlgili dosyalar** · adr.py · sync_adr.py · rovo_adr.py · examples/rovo-guide.md
+**İlgili dosyalar** · adr.py · sync_adr.py · rovo_adr.py · examples/rovo-guide.md · examples/adr-eval.json · examples/rovo-readiness.example.json
 
-- [ ] **12.4.1 · Kaynağı sınırla**  
+- [x] **12.4.1 · Kaynağı sınırla** · 20 Aralık · tek site/alan/sayfa/başlık denetimi (`check_scope`), `python adr.py sources`, raporda kaynak etiketi  
   İzin verilen alanı, ADR-017 sayfasını ve beklenen şema sürümünü tanımla. Yerel Markdown kopyasını, eşitlenmiş anlık görüntüyü ve canlı okunmuş sayfayı farklı kaynaklar olarak göster.
-- [ ] **12.4.2 · Sürümü doğrula**  
+- [x] **12.4.2 · Sürümü doğrula** · 20 Aralık · `syncedAt`, başarısız eşitleme işareti, eski kopya raporda “güncel olmayabilir”  
   Sayfa kimliğini, sürümü ve kural özetini kontrol et. Eski sürümde veya aynı sürümde değişen içerikte işlem dursun. Eşitleme hatasından sonra önceki kopyayı güncel diye sunma.
-- [ ] **12.4.3 · Taslağı değerlendir**  
+- [x] **12.4.3 · Taslağı değerlendir** · 20 Aralık · `rovo_adr.py evaluate` (10 durum), kanıt paragrafı, önerilen etki, belirsizlik · Sınır: C1  
   Açık karar metni, belirsiz zorunluluk, çelişkili cümle ve ilgisiz talimat örneklerini dene. Ajan çıktısında kanıt paragrafı, önerilen etki ve belirsizlik bilgisi ara. Kaynak kodunu göndermeden çalış.
-- [ ] **12.4.4 · İnsan onayını bağla**  
+- [x] **12.4.4 · İnsan onayını bağla** · 20 Aralık · inceleme kaydı, açık kuralla karşılaştırma, `--owner-approved-by`, iki kurallı benzetim, kaynaklı pilot dosyası  
   Taslağı 11.5 simülasyonuna aktar. Çıkarılan kural ile açık ARCHGUARD_RULE satırını karşılaştır. Fark varsa karar sahibinden onay iste. Rovo çıktısını kendiliğinden yürürlüğe alma.
-- [ ] **12.4.5 · Erişim engelini yönet**  
+- [x] **12.4.5 · Erişim engelini yönet** · 20 Aralık · `python rovo_adr.py readiness`; bilgi eksik → canlı aşama bekliyor · Sınır: C2  
   Yalnız mevcut sitede Rovo erişimi, kredi durumu ve kapsam doğrulanırsa tek örnek deneme için izin al. Bilgi eksikse canlı aşamayı beklet. İkinci site veya ücretli deneme açma.
 
-**Kabul ölçütü** · Belirsiz belge kural etkinleştirmez. Onaylanan kararın kaynağı ve sürümü izlenebilir. Çevrimdışı yol çalışır. Canlı ajan sonucu ayrıca kaydedilmeden doğrulanmış sayılmaz.
+**Kabul ölçütü** · Belirsiz belge kural etkinleştirmez. Onaylanan kararın kaynağı ve sürümü izlenebilir. Çevrimdışı yol çalışır. Canlı ajan sonucu ayrıca kaydedilmeden doğrulanmış sayılmaz.  
+**Durum (20 Aralık)** · Dört ölçüt de yerelde testle gösterildi. Rovo hazırlık bilgisi doldurulmadığı için canlı deneme bekletiliyor: **yalnızca yerel doğrulama**. Windows doğrulaması bekliyor.
 
 ## 13.0 · Operasyon ve dayanıklılık
 

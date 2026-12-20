@@ -1,0 +1,10 @@
+{
+ "_not": "Örnek şablon. lab-local/rovo-readiness.json olarak kopyalayın; yalnızca doğrulanmış bilgileri true yapın.",
+ "site": "archguard-ai-lab.atlassian.net",
+ "rovoEnabled": null,
+ "creditsChecked": null,
+ "scopes": [],
+ "paidTrial": false,
+ "singleTrial": null,
+ "approvedBy": ""
+}

@@ -12,7 +12,7 @@
    "patterns": ["lab-local/private/**"]},
   {"name": "records", "label": "Politika geçmişi ve geri bildirim kaydı", "owner": "auditor", "keep": true,
    "patterns": ["lab-local/policy-store/**", "lab-local/feedback.jsonl", "lab-local/feedback.jsonl.*",
-                "lab-local/retention-log.jsonl"],
+                "lab-local/retention-log.jsonl", "lab-local/rovo-log.jsonl"],
    "how": "Denetim kanıtıdır; silinmez. Arşivlenmesi 13.0.4 yedek planındadır."},
   {"name": "backups", "label": "Kaynak yedekleri", "owner": "admin", "keep": true,
    "patterns": ["lab-local/backups/**"]},

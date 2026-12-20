@@ -16,7 +16,8 @@ LINE = next(line for line in DOCUMENT.splitlines() if line.startswith("ARCHGUARD
 
 def page():
     storage = "<p>§3</p><p><strong>ARCHGUARD_RULE</strong> " + escape(LINE.split(" ", 1)[1]) + "</p>"
-    return {"id": "65676", "status": "current", "version": {"number": 4},
+    return {"id": "65676", "status": "current", "version": {"number": 4}, "title": "ADR-017 · Ödeme olayları",
+            "_links": {"webui": "/spaces/AA/pages/65676/ADR-017"},
             "body": {"storage": {"value": storage}}}
 
 

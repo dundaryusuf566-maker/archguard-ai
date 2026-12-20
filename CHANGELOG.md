@@ -4,6 +4,20 @@
 
 Bu bölümdeki değişiklikler henüz bir sürüm paketine girmedi. Yeni paket, sürüm numarası verildiğinde üretilecek. O zamana kadar `release.py version` ve `package` komutları bu başlık yüzünden bilerek durur.
 
+### Aşama 12.4 · Confluence kararları ve Rovo (yalnızca yerel)
+
+- **12.4.1 Kaynak sınırı:** Okunan sayfa tek siteye, `AA` alanına, 65676 numaralı sayfaya ve `ADR-017` başlığına bağlı. Kimliği tutsa bile başka alandan ya da başka başlıkla gelen sayfa reddediliyor. Kural şeması sürümü sabit (`RULE_SCHEMA = 1`). Analiz raporu kararın hangi kaynaktan geldiğini yazıyor: yerel Markdown kopyası, eşitlenmiş Confluence kopyası ya da canlı sayfa (`sourceLabel`). `python adr.py sources [--live]` kaynakları ve kural özetlerini yan yana gösteriyor.
+- **12.4.2 Sürüm:** Eşitlenmiş kopya ne zaman eşitlendiğini (`syncedAt`) taşıyor. Eşitleme başarısız olursa `ADR-017.sync-failed.json` işareti yazılıyor. Bu işaret varken kopya kullanılmaya devam ediyor ama rapor, analiz çıktısı ve PR yorumu onu "son eşitleme başarısız; güncel olmayabilir" diye gösteriyor. Sonraki başarılı eşitleme işareti kaldırıyor. Eski sürüm ve aynı sürümde değişen kural daha önce olduğu gibi reddediliyor.
+- **12.4.3 Taslak değerlendirmesi:** `review` artık bir karar veriyor: önerilebilir, insan incelemesi ya da reddedildi. Yanıtla birlikte kanıt paragrafı, önerilen etki ve belirsizlik listesi gösteriliyor. Belirsizlik, bölümdeki çekinceli zorunluluk ("önerilir", "gerekirse"), çelişki ya da istisna ("kaldırılabilir") ve ilgisiz talimat ("yok say", bağlantı) cümleleri için aranıyor. `examples/adr-eval.json` 10 durumluk çevrimdışı değerlendirme kümesi; `python rovo_adr.py evaluate` sonucu `lab-local/rovo-eval.json` dosyasına yazıyor. Rovo'ya giden paketin kod ve hazır kural satırı içermediği testle denetleniyor.
+- **12.4.4 İnsan onayı:**
+  - Her inceleme taslağın SHA-256 özetiyle `lab-local/rovo-log.jsonl` dosyasına kaydediliyor. Yalnızca kaydı "önerilebilir" olan taslak onaylanabiliyor.
+  - Taslak, açık `ARCHGUARD_RULE` satırıyla karşılaştırılıyor (varsayılan: eşitlenmiş kopya, yoksa yerel Markdown; `--explicit` ile başka dosya). Fark varsa onay için karar sahibinin adı gerekiyor (`--owner-approved-by`).
+  - İki kural da `examples/published.json → proposed.json` örneğinde çalıştırılıp bulgular yan yana gösteriliyor.
+  - Onaylanan pilot dosyası kaynak sayfayı, sürümü, taslak özetini ve karşılaştırma sonucunu başlığında taşıyor. Dosya yürürlüğe girmiyor; yalnızca `--adr` ile kullanılıyor.
+  - Rovo kayıt dosyası saklama planında denetim kaydı sayılıyor ve silinmiyor.
+- **12.4.5 Erişim:** `python rovo_adr.py readiness` canlı deneme için gereken bilgileri denetliyor: mevcut site, Rovo erişimi, kredi durumu, okuma kapsamı, ücretli deneme açılmayacağı, tek deneme sınırı ve proje sahibinin onayı. Bilgi `lab-local/rovo-readiness.json` dosyasında tutuluyor (şablon: `examples/rovo-readiness.example.json`). Eksik bilgi varsa canlı aşama bekletiliyor (çıkış 1). Şu an bekletiliyor.
+- 13 yeni test eklendi (`test_adr_governance.py`).
+
 ### Aşama 12.3 · Teamwork Graph ve Jira etkisi (yalnızca yerel)
 
 - **12.3.1 Katalog:** Servis kataloğunda benzersiz `id` ve `repository` alanları var; örnek katalog güncellendi. Sahibi olmayan servis `"team": null` ile yazılıyor, incelenecekler listesine giriyor ve hiçbir uyarı almıyor. Gerçek ekip kimlikleri paylaşılan kataloktan ayrıldı: yerel `lab-local/team-ids.json` dosyasında tutuluyor (`load_catalog(..., team_ids)`, `prepare_alerts.py --team-ids`). `python catalog.py check` paylaşılan katalogda ekip kimliği, yinelenen kimlik ya da eksik alan bulursa bunları bildiriyor.

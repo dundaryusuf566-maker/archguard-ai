@@ -1,6 +1,6 @@
 # ArchGuard AI · Bilinen sınırlar
 
-Son güncelleme: 18 Aralık 2026 · 12.0.3 sonrası
+Son güncelleme: 20 Aralık 2026 · 12.4 sonrası
 
 Bu liste, ArchGuard'ın bugün yapamadığı veya yalnızca kısmen yaptığı işleri toplar. Her satırda etki, şimdilik uygulanan güvenli davranış ve sınırın ele alınacağı aşama yazılıdır. Bir sınır kapandığında satırı silmeyin. Satırı "Kapandı" bölümüne taşıyıp commit'i ekleyin.
 
@@ -28,6 +28,14 @@ Bu liste, ArchGuard'ın bugün yapamadığı veya yalnızca kısmen yaptığı i
 | B2 | PR doğrulaması yalnızca yerelde sınandı. Sitedeki Forge uygulaması 12.2 öncesi kodu çalıştırıyor. | Canlı davranış kanıtlanmadı. | Durum "yalnızca yerel doğrulama" olarak işaretli. | 12.2.5 planı: açık onayla tek test PR'ı. |
 | J1 | Ortak kayıt defteri tek süreç içindedir. Otomasyon tek kilit dosyasıyla çalıştığı için iki otomasyon süreci aynı anda çalışamaz. Ancak Jira sayfasındaki iki ayrı sekme ya da otomasyon ile sayfanın aynı anda gönderimi, dizin gecikirse aynı ekip için ikinci kayıt açabilir. | Nadir yinelenen kart. | Kararlı `ag-rec-…` etiketi ikinci kaydın elle bulunmasını kolaylaştırır; belgede "aynı PR'ı birden çok yerden göndermeyin" uyarısı var. | 13.0: Forge depolamasında paylaşılan kilit. |
 | J2 | Yeni kart, KAN projesinin bildirim şemasına göre bildirim gönderir; araç bunu kapatamaz. Graph ve Jira akışları 12.3'te yalnızca yerelde sınandı; canlı sitede 15 Aralık'taki 3.0.0 denemesinden sonra yeniden çalıştırılmadı. | Bildirim alıcıları proje ayarına bağlı; canlı davranış yeniden kanıtlanmadı. | Kart oluşturma için ayrı "bildirim" onayı; durum "yalnızca yerel doğrulama". | Canlı deneme 12.2.5 planıyla birlikte, açık onayla. |
+
+## Kararlar ve Rovo
+
+| # | Sınır | Etkisi | Şimdilik | Ele alınacağı yer |
+|---|---|---|---|---|
+| C1 | Taslak değerlendirmesi kelime kalıplarına dayanır ("önerilir", "kaldırılabilir", "yok say" gibi). Türkçe ve tek karar (ADR-017 §3) için yazıldı; başka biçimde yazılmış bir çekince ya da talimat kaçabilir. | "Önerilebilir" sonucu metnin doğru yorumlandığının kanıtı değildir. | Onay her zaman bir kişi ister; açık kuraldan farklı taslakta karar sahibinin adı zorunlu. 10 durumluk değerlendirme kümesi. | Yeni karar ve dil eklendikçe değerlendirme kümesi büyütülecek. |
+| C2 | Rovo ile canlı deneme yapılmadı. Rovo erişimi, kredi durumu ve kapsam doğrulanmadı; hazırlık dosyası boş. Değerlendirme yerel taslaklarla yapıldı. | Gerçek ajan yanıtlarının bu kontrollerden nasıl geçtiği bilinmiyor. | `rovo_adr.py readiness` canlı aşamayı bekletiyor. Durum "yalnızca yerel doğrulama". | Bilgiler doğrulanıp açık onay verilirse tek örnek deneme. |
+| C3 | İnceleme kaydı (`rovo-log.jsonl`) yerel ve imzasız bir dosyadır. Dosyaya yazabilen biri onay için gereken kaydı elle ekleyebilir. | Kayıt hile karşısında kanıt sayılmaz; yalnızca yanlışlıkla atlanan incelemeyi önler. | Pilot dosyası taslak özetini taşıdığı için onaydan sonra taslak değiştirilemez. | 13.0 denetim izi işiyle (imzalı kayıt). |
 
 ## İnceleme ve düzeltme
 
