@@ -12,7 +12,7 @@ Bu belge uzak depoya gönderme (push) ve etiketleme kararını hazırlar. Karar�
 
 ## Verilen kararlar (20 Aralık 2026)
 
-- **Hedef:** GitHub (`dundaryusuf566-maker/archguard-ai`). Depo görünürlüğü (özel / herkese açık) proje sahibinin ayrıca seçeceği konu.
+- **Hedef:** GitHub, **herkese açık** depo (`dundaryusuf566-maker/archguard-ai`); depoyu proje sahibi açar ve gönderimi kendi bilgisayarından yapar. Bilinerek kabul edilenler: lisans henüz yok (15.0.4; lisanssız kod herkese açık olsa da kullanım hakkı vermez) ve belgelerde laboratuvar Atlassian site adları geçiyor (O6; sır değil, geçmişte de var). Geçmiş taraması (`history-check`) sır biçimli içerik bulmadı.
 - **Commit yazarı:** Geçmiş olduğu gibi bırakıldı; commit kimlikleri ve sürüm kaydı geçerli kalır. Eski yer tutucu kimlikler `.mailmap` ile Yusuf Dündar'a eşlendi. Bu depoda sonraki commit'ler `Yusuf Dündar <237301549+dundaryusuf566-maker@users.noreply.github.com>` kimliğiyle yapılır (GitHub'ın gizli e-posta adresi).
 - **Etiket:** `v0.13.0-rc.1` açıklamalı etiketi paketlenen commit'e (`cf900a7`) kondu. Mesajında içerik özeti, ZIP SHA-256, sürüm kaydı özeti ve karar var. Etiket imzasız (O5).
 - **Dal:** `release/11.4-sources` → GitHub `main`.
