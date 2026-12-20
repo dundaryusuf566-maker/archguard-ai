@@ -17,6 +17,7 @@
 - **14.0.4 Kademeli dağıtım:** [docs/Kademeli-Dagitim.md](docs/Kademeli-Dagitim.md) her basamak için hedef, izin, maliyet, başarı ölçütü, geri dönüş ve onay durumunu yazıyor: yerel → depo → salt okunur → tek hedefli yazma → Rovo → ikinci ekip. Hiçbir basamak çalıştırılmadı.
 - **14.0.5 Karar:** `python tools/release_candidate.py decide` yerel araç, bulut entegrasyonları ve GitHub desteği için ayrı kararları kayıt özetine bağlayıp imzalar. Bu karar etiket, push, dağıtım veya duyuru yapmaz. [docs/Yayin-Karari.md](docs/Yayin-Karari.md) 0.13.0-rc.1 için güncellendi.
 - 6 yeni test eklendi (`test_release_candidate.py`).
+- Windows'ta (20 Aralık): katı test 323/323, yayın öncesi doğrulama 9/9 (`cf900a7`). Karar: yerel araç yayınla, bulut entegrasyonları ve GitHub desteği bekle. Geçmiş yeniden yazılmadı; yer tutucu kimlikler `.mailmap` ile eşlendi. `v0.13.0-rc.1` etiketi paketlenen commit'e kondu.
 
 ### Aşama 13.1 · Sınırlı ekip pilotu (araçlar; insan adımları bekliyor)
 

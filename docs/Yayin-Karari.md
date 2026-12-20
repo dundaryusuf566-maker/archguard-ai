@@ -10,7 +10,15 @@ Bu belge uzak depoya gönderme (push) ve etiketleme kararını hazırlar. Karar�
 - Kayıtlı uzak depo yalnızca Bitbucket: `archguard-ai-pilot/archguard-ai` (`origin`). GitHub'da depo yok.
 - `python tools/release.py history-check` gönderilecek bütün geçmişi tarar. Bulduğu tek sorun, eski bir testteki sahte değerdi. Bu değer incelendi ve [tools/history-exemptions.txt](../tools/history-exemptions.txt) dosyasında gerekçesiyle kayıtlı. Gerçek bir sır bulunmadı.
 
-## Senin vermen gereken kararlar
+## Verilen kararlar (20 Aralık 2026)
+
+- **Hedef:** GitHub (`dundaryusuf566-maker/archguard-ai`). Depo görünürlüğü (özel / herkese açık) proje sahibinin ayrıca seçeceği konu.
+- **Commit yazarı:** Geçmiş olduğu gibi bırakıldı; commit kimlikleri ve sürüm kaydı geçerli kalır. Eski yer tutucu kimlikler `.mailmap` ile Yusuf Dündar'a eşlendi. Bu depoda sonraki commit'ler `Yusuf Dündar <237301549+dundaryusuf566-maker@users.noreply.github.com>` kimliğiyle yapılır (GitHub'ın gizli e-posta adresi).
+- **Etiket:** `v0.13.0-rc.1` açıklamalı etiketi paketlenen commit'e (`cf900a7`) kondu. Mesajında içerik özeti, ZIP SHA-256, sürüm kaydı özeti ve karar var. Etiket imzasız (O5).
+- **Dal:** `release/11.4-sources` → GitHub `main`.
+- **Yerel sürüm kararı:** yerel araç yayınla · bulut entegrasyonları bekle · GitHub desteği bekle (sürüm kaydı özeti `ec3484ab…`).
+
+## Seçenekler (12.0.5'te hazırlanan)
 
 ### 1. Nereye gönderilecek?
 

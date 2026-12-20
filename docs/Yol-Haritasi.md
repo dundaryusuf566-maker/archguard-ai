@@ -277,15 +277,15 @@ Tek kişiyle yerel kabul testi yap. İkinci üye hazır olduğunda bağımsız b
 **Ön koşul** · 13.1 kabulü  
 **İlgili dosyalar** · CHANGELOG.md · README.md · examples/readiness.md · tools/release_candidate.py · docs/Destek.md · docs/Demo-PR.md · docs/Kademeli-Dagitim.md · docs/Yayin-Karari.md
 
-- [ ] **14.0.1 · Sürüm adayını dondur** · araç hazır: sürüm `0.13.0-rc.1`, `release_candidate.py record` · Windows'ta kayıt bekliyor  
+- [x] **14.0.1 · Sürüm adayını dondur** · 20 Aralık · `0.13.0-rc.1` · `cf900a7` · ZIP SHA-256 `d5eb522b…` · kayıt özeti `ec3484ab…` · etiket `v0.13.0-rc.1`  
   İncelenmiş commit, bağımlılık kilitleri, test özeti, paket özeti ve bilinen sınırlamaları tek sürüm kaydında topla. Eski yerel ZIP ile yeni adayı karıştırma.
-- [ ] **14.0.2 · Yayın öncesini doğrula** · araç hazır: `release_candidate.py preflight` (9 adım) · Windows'ta çalıştırma bekliyor  
+- [x] **14.0.2 · Yayın öncesini doğrula** · 20 Aralık · Windows'ta 9/9: paket, doğrulama, paketten temiz kurulum (284 sn), hazırlık, ölçek, yetki iptali, kesinti, yedek, 0.12.0-rc.1'e geri dönüş  
   Temiz makinede kurulum, hazırlık, ölçek, yetki iptali, kesinti ve sürüm geri alma testlerini tekrarla. Kritik hata veya eksik onay varsa yalnızca doğrulanmış yerel kapsamı değerlendir.
 - [x] **14.0.3 · Destek belgelerini tamamla** · 20 Aralık · `docs/Destek.md`, `docs/Demo-PR.md`, README durumu · ekran görüntüsü eklenmedi; kural belgede  
   Kurulum, veri akışı, erişim iptali, kayıt silme, hata giderme ve iletişim sorumlusunu yaz. Ekran görüntülerinde yalnız sentetik veri kullan. Demo için kısa bir PR hikâyesi hazırla.
 - [x] **14.0.4 · Kademeli dağıtımı planla** · 20 Aralık · `docs/Kademeli-Dagitim.md` (6 basamak, hiçbiri çalıştırılmadı)  
   Mevcut test ortamı dışında kurulum yapmadan önce hedef, izinler, maliyet ve geri alma adımlarını yeniden onaylat. Önce okuma, ardından tek hedefli yazma denemesi planla. Başarısızsa önceki sürüme dön.
-- [ ] **14.0.5 · Kapanış ve sonraki kapsam** · araç hazır: `release_candidate.py decide` · proje sahibinin kararı bekliyor  
+- [x] **14.0.5 · Kapanış ve sonraki kapsam** · 20 Aralık · yerel araç: yayınla · bulut entegrasyonları: bekle · GitHub desteği: bekle (15.0) · imza Yusuf Dündar · GitHub'a gönderim ayrı adım  
   Yetkili kişi sürüm kararını imzalasın. GitHub adaptörü seçilirse ayrı olay doğrulaması, izinler, PR eşlemesi ve yinelenen olay testleri aç. Genel dağıtımı ayrıca değerlendir.
 
 **Kabul ölçütü** · Yayın kararı hangi özelliklerin doğrulandığını tek tek gösterir. Etiket, push, Forge dağıtımı ve dış duyuru yalnızca ilgili onay sonrasında yapılır.
