@@ -275,17 +275,17 @@ Tek kişiyle yerel kabul testi yap. İkinci üye hazır olduğunda bağımsız b
 İlk kurumsal sürümün kapsamını kanıtlarla belirle. Yerel araç, bulut entegrasyonları ve isteğe bağlı GitHub desteği için ayrı yayın kararı ver.
 
 **Ön koşul** · 13.1 kabulü  
-**İlgili dosyalar** · CHANGELOG.md · README.md · examples/readiness.md
+**İlgili dosyalar** · CHANGELOG.md · README.md · examples/readiness.md · tools/release_candidate.py · docs/Destek.md · docs/Demo-PR.md · docs/Kademeli-Dagitim.md · docs/Yayin-Karari.md
 
-- [ ] **14.0.1 · Sürüm adayını dondur**  
+- [ ] **14.0.1 · Sürüm adayını dondur** · araç hazır: sürüm `0.13.0-rc.1`, `release_candidate.py record` · Windows'ta kayıt bekliyor  
   İncelenmiş commit, bağımlılık kilitleri, test özeti, paket özeti ve bilinen sınırlamaları tek sürüm kaydında topla. Eski yerel ZIP ile yeni adayı karıştırma.
-- [ ] **14.0.2 · Yayın öncesini doğrula**  
+- [ ] **14.0.2 · Yayın öncesini doğrula** · araç hazır: `release_candidate.py preflight` (9 adım) · Windows'ta çalıştırma bekliyor  
   Temiz makinede kurulum, hazırlık, ölçek, yetki iptali, kesinti ve sürüm geri alma testlerini tekrarla. Kritik hata veya eksik onay varsa yalnızca doğrulanmış yerel kapsamı değerlendir.
-- [ ] **14.0.3 · Destek belgelerini tamamla**  
+- [x] **14.0.3 · Destek belgelerini tamamla** · 20 Aralık · `docs/Destek.md`, `docs/Demo-PR.md`, README durumu · ekran görüntüsü eklenmedi; kural belgede  
   Kurulum, veri akışı, erişim iptali, kayıt silme, hata giderme ve iletişim sorumlusunu yaz. Ekran görüntülerinde yalnız sentetik veri kullan. Demo için kısa bir PR hikâyesi hazırla.
-- [ ] **14.0.4 · Kademeli dağıtımı planla**  
+- [x] **14.0.4 · Kademeli dağıtımı planla** · 20 Aralık · `docs/Kademeli-Dagitim.md` (6 basamak, hiçbiri çalıştırılmadı)  
   Mevcut test ortamı dışında kurulum yapmadan önce hedef, izinler, maliyet ve geri alma adımlarını yeniden onaylat. Önce okuma, ardından tek hedefli yazma denemesi planla. Başarısızsa önceki sürüme dön.
-- [ ] **14.0.5 · Kapanış ve sonraki kapsam**  
+- [ ] **14.0.5 · Kapanış ve sonraki kapsam** · araç hazır: `release_candidate.py decide` · proje sahibinin kararı bekliyor  
   Yetkili kişi sürüm kararını imzalasın. GitHub adaptörü seçilirse ayrı olay doğrulaması, izinler, PR eşlemesi ve yinelenen olay testleri aç. Genel dağıtımı ayrıca değerlendir.
 
 **Kabul ölçütü** · Yayın kararı hangi özelliklerin doğrulandığını tek tek gösterir. Etiket, push, Forge dağıtımı ve dış duyuru yalnızca ilgili onay sonrasında yapılır.

@@ -4,27 +4,24 @@
 
 ArchGuard AI, altı dilin kaynaklarını AST üzerinden tarar. Olay, HTTP ve modül bağımlılıklarını servis kataloğuyla eşleştirir. Katman ihlallerini, yasak bağlantıları ve döngüleri raporlar. Zorunlu sözleşme alanlarındaki değişiklikler ayrı değerlendirilir. Yerel pilot için Atlassian hesabı, Forge CLI veya ödeme bilgisi gerekmez.
 
-**Sürüm** · `0.12.0-rc.1` · Yerel sürüm adayı · [Değişiklikler](CHANGELOG.md)
+**Sürüm** · `0.13.0-rc.1` · Yerel sürüm adayı · [Değişiklikler](CHANGELOG.md)
 
 ## Projenin durumu ve yol haritası
 
-**16 Aralık 2026 · Aşama 11.4** — Yerel pilotta korumalı tarama, sağlık paneli ve kesinti sonrası kurtarma çalışıyor. Son tam yerel kontrolde 134 Python ve 22 Node.js testi geçti. Bunlar belirli bir çalışma kopyasının sonuçlarıdır. Canlı olay teslimi, şirket genelinde çok kullanıcılı erişim ve üretim dağıtımı ayrıca doğrulanmalı.
+**20 Aralık 2026 · Sürüm adayı 0.13.0-rc.1** — 11.5'ten 13.1'in ilk turuna kadar aşamalar yerelde tamamlandı ve Windows'ta doğrulandı (son katı test: 316 Python testi, atlanan yok; 32 Node testi). Pilotun ilk turunda yerel kabul verildi. İkinci üyenin bağımsız incelemesi ve canlı Atlassian denemeleri bekliyor. Bunlar yapılmadan salt okunur deneme ve yazma yetkisi açılmaz. ArchGuard'ın bugün yapamadıkları [bilinen sınırlar listesinde](docs/Bilinen-Sinirlar.md).
 
-**[17 sayfalık uygulama ve teslim planı (PDF)](output/pdf/ArchGuard-AI-Yol-Haritasi.pdf)** · [Düzenlenebilir görev listesi](docs/Yol-Haritasi.md) · [Yerel kasa ve işletim kılavuzu](examples/security.md)
+**[Uygulama ve teslim planı (PDF)](output/pdf/ArchGuard-AI-Yol-Haritasi.pdf)** · [Düzenlenebilir görev listesi](docs/Yol-Haritasi.md) · [Destek kılavuzu](docs/Destek.md) · [Olay kılavuzu](docs/Olay-Kilavuzu.md) · [Demo PR hikâyesi](docs/Demo-PR.md)
 
-| Planlanan aşama | Çıktı |
+| Aşama | Durum |
 | --- | --- |
-| ~~11.5~~ | Tamamlandı: sürümlü politika, kapsam kuralları, onaylı geçmiş, etki önizlemesi, süreli istisna ve geri alma |
-| ~~11.6~~ | Tamamlandı: altı dilde etiketli doğruluk ölçümü, kapsam durumları, etki zinciri testleri ve kalite eşiği |
-| ~~11.7~~ | Tamamlandı: inceleme paketi, kanıt, geri bildirim, erişilebilir sayfa, testli düzeltme. İkinci kişi testi bekliyor. |
-| **12.0** | Taşınabilir kurulum ve sürüm paketi (sıradaki) |
-| 12.0–12.1 | Taşınabilir kaynak paketi, kimlik ve veri yaşam döngüsü |
-| 12.2–12.4 | Bitbucket PR, Graph ve Jira ekip eşlemesi, Confluence ve Rovo kararları |
-| 13.0–13.1 | Kesinti ve yedek provası, sınırlı ekip pilotu |
-| 14.0 | Kabul kanıtları, sürüm kararı ve kontrollü yayın |
+| 11.5–11.7 | Sürümlü politika, altı dilde doğruluk ölçümü, inceleme paketi ve düzeltme |
+| 12.0–12.1 | Sürüm paketi, kimlik, anahtar yönetimi, saklama ve kuruluş yalıtımı |
+| 12.2–12.4 | Bitbucket PR doğrulaması, Graph ve Jira kayıtları, Confluence ve Rovo kararları (yalnızca yerel) |
+| 13.0–13.1 | Kuyruk, kota, yedek ve olay provası; pilotun ilk turu (yerel kabul) |
+| **14.0** | Sürüm adayı, yayın öncesi doğrulama, sürüm kaydı ve karar (sıradaki adımlar sende) |
 | 15.0 | GitHub/GitLab, Linux paketi ve Docker, SARIF, İngilizce, lisans ve dış doğrulama |
 
-Sürümlü politika şeması, kapsam birleştirme ve onaylı sürüm geçmişi [mimari kılavuzunda](examples/architecture-guide.md#sürümlü-politikalar) anlatılıyor. Etki önizlemesi, süreli istisnalar ve geri alma da aynı bölümde. [Doğruluk ölçümü ve kapsam](examples/architecture-guide.md#doğruluk-ölçümü-ve-kapsam) 11.6 ile eklendi. [Geliştirici incelemesi](examples/architecture-guide.md#geliştirici-incelemesi) 11.7 ile eklendi. Sıradaki aşama 12.0. ArchGuard'ın bugün yapamadıkları [bilinen sınırlar listesinde](docs/Bilinen-Sinirlar.md). 11.5 sonrasındaki sıra öneridir. Görev listesindeki aşamalar yayın veya dış sistemlerde işlem onayı vermez.
+Görev listesindeki aşamalar yayın veya dış sistemlerde işlem onayı vermez. Etiket, push, Forge dağıtımı ve duyuru ayrı onay ister ([kademeli dağıtım planı](docs/Kademeli-Dagitim.md)).
 
 ## Hesaplar ve bağlantılar
 

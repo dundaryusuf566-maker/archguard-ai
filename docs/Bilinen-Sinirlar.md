@@ -1,6 +1,6 @@
 # ArchGuard AI · Bilinen sınırlar
 
-Son güncelleme: 20 Aralık 2026 · 13.1 sonrası
+Son güncelleme: 20 Aralık 2026 · 14.0 sonrası
 
 Bu liste, ArchGuard'ın bugün yapamadığı veya yalnızca kısmen yaptığı işleri toplar. Her satırda etki, şimdilik uygulanan güvenli davranış ve sınırın ele alınacağı aşama yazılıdır. Bir sınır kapandığında satırı silmeyin. Satırı "Kapandı" bölümüne taşıyıp commit'i ekleyin.
 
@@ -72,6 +72,7 @@ Bu liste, ArchGuard'ın bugün yapamadığı veya yalnızca kısmen yaptığı i
 | O6 | Paket devir paketidir: yol haritası (`docs/Yol-Haritasi.md`, PDF) laboratuvar site adlarını, Bitbucket deposunu ve GitHub hesap adını içerir. Parola, belirteç veya e-posta içermez. | Bu paket müşteriye olduğu gibi verilmemeli. | `tools/release-allowlist.txt` ekip içi devir için hazırlandı. | 15.0 ürün paketi için ayrı izin listesi. |
 | O7 | Devir provasındaki ağ engeli Python ve Node süreçlerini kapsar. Go analiz aracı sarılmaz; yalnızca yerel dosya okuduğu için ağa ihtiyacı yoktur. Kurulum adımı (Go derlemesi, `npm ci`) paket kayıtlarına erişebilir; analiz ve geri dönüş erişemez. | Go aracına sonradan eklenecek bir ağ çağrısı provada yakalanmaz. | Go aracı ağ bağlantısı kuran bir paket içe aktarmıyor; yalnızca `net/url` ile adres ayrıştırıyor (`net/http` adı yalnızca taranan koddaki içe aktarmaları tanımak için metin olarak geçiyor). Kod incelemesiyle korunuyor. | 13.0 işletim provası: süreç düzeyinde ağ yalıtımı (ör. ağsız kapsayıcı). |
 | O4 | Bu oturumdaki commit'ler `ArchGuard <archguard@localhost>` adıyla yapıldı. Bilgisayarda Git kullanıcı adı tanımlı değildi. | Geçmişte yazar bilgisi gerçek kişiyi göstermez. | Push yapılmadı. | Push öncesi `git config user.name` ayarı ve gerekirse yazar düzeltmesi. |
+| O8 | Sürüm kararındaki imza, kayıt özetine bağlı bir ad ve zamandır; kriptografik imza değildir. Kayıt `lab-local/` içinde yerel bir dosyadır. | Kayda yazabilen biri kararı değiştirebilir; özet değişikliği ancak kayıt yeniden okunduğunda fark edilir. | Karar kayıt özetine bağlı; değiştirilmiş kayıtta yeni karar reddedilir. Etiket mesajı özetleri ikinci kez saklar. | İmzalı etiket ve paket (O5) ile birlikte. |
 
 ## Kapandı
 

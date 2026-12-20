@@ -1,8 +1,22 @@
 # Değişiklik günlüğü
 
-## Yayımlanmamış · 0.12.0-rc.1 sonrası
+## 0.13.0-rc.1 · Yerel sürüm adayı · 20 Aralık 2026
 
-Bu bölümdeki değişiklikler henüz bir sürüm paketine girmedi. Yeni paket, sürüm numarası verildiğinde üretilecek. O zamana kadar `release.py version` ve `package` komutları bu başlık yüzünden bilerek durur.
+0.12.0-rc.1'den bu yana yapılan aşamalar (12.1–14.0) bu sürüm adayında toplandı. Kimlik ve anahtar yönetimi, saklama, PR doğrulaması, Jira kayıtları, Confluence kararları, operasyon ve pilot araçları yerelde doğrulandı; canlı Atlassian akışları bu sürümde yeniden denenmedi. Aday dağıtılmadı, etiketlenmedi ve uzak depoya gönderilmedi. Yayın öncesi doğrulama, sürüm kaydı ve karar `tools/release_candidate.py` ile yapılır. Bilinen sınırlar [docs/Bilinen-Sinirlar.md](docs/Bilinen-Sinirlar.md) dosyasında listeleniyor.
+
+### Aşama 14.0 · Sürüm kararı ve kontrollü yayın (hazırlık)
+
+- **14.0.1 Sürüm adayı:** Sürüm `0.13.0-rc.1` olarak yazıldı (package.json, package-lock.json, README, bu başlık). `python tools/release_candidate.py record`, adayı `lab-local/release/0.13.0-rc.1/record.json` ve `record.md` dosyalarında dondurur. Kayıtta şunlar var: commit, bağımlılık kilitlerinin özetleri, temiz kurulum ve katı test özeti, ZIP SHA-256 ve içerik özeti, yayın öncesi sonuçları, provalar, pilot kapıları, özellik başına yerel ve canlı durum ve açık bilinen sınırlar. Manifesti başka bir sürüm ya da commit gösteren paket reddedilir. Klasördeki diğer ZIP'ler "bu adaya ait değil" diye listelenir.
+- **14.0.2 Yayın öncesi:** `python tools/release_candidate.py preflight` temiz çalışma kopyasında sırayla şunları yapar:
+  - paketi üretir ve doğrular;
+  - paketten temiz kurulum yapar ve katı testleri çalıştırır;
+  - hazırlık, ölçek ve süre, yetki iptali, kesinti senaryoları ile yedek ve geri yükleme adımlarını çalıştırır;
+  - önceki paketle (`0.12.0-rc.1`, `8a28aec`) sürüm geri alma provası yapar.
+  Bir adım başarısızsa sonuç "yalnızca doğrulanmış yerel kapsam" olur ve yerel araç için "yayınla" kararı verilemez.
+- **14.0.3 Destek:** [docs/Destek.md](docs/Destek.md) iletişim sorumlusunu, kurulumu, veri akışını, erişim iptalini, kayıt silmeyi ve hata gidermeyi tek yerde topluyor. [docs/Demo-PR.md](docs/Demo-PR.md) beş dakikalık gösterim içindir. README'deki durum bölümü güncellendi.
+- **14.0.4 Kademeli dağıtım:** [docs/Kademeli-Dagitim.md](docs/Kademeli-Dagitim.md) her basamak için hedef, izin, maliyet, başarı ölçütü, geri dönüş ve onay durumunu yazıyor: yerel → depo → salt okunur → tek hedefli yazma → Rovo → ikinci ekip. Hiçbir basamak çalıştırılmadı.
+- **14.0.5 Karar:** `python tools/release_candidate.py decide` yerel araç, bulut entegrasyonları ve GitHub desteği için ayrı kararları kayıt özetine bağlayıp imzalar. Bu karar etiket, push, dağıtım veya duyuru yapmaz. [docs/Yayin-Karari.md](docs/Yayin-Karari.md) 0.13.0-rc.1 için güncellendi.
+- 6 yeni test eklendi (`test_release_candidate.py`).
 
 ### Aşama 13.1 · Sınırlı ekip pilotu (araçlar; insan adımları bekliyor)
 

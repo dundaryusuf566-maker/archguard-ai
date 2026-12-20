@@ -1,12 +1,12 @@
-# ArchGuard AI · Yayın kararı (12.0.5)
+# ArchGuard AI · Yayın kararı (12.0.5, 14.0'da güncellendi)
 
 Bu belge uzak depoya gönderme (push) ve etiketleme kararını hazırlar. Kararı proje sahibi verir. Bu belgeyi hazırlayan çalışma hiçbir şey göndermedi ve etiket oluşturmadı.
 
 ## Şu anki durum
 
-- Sürüm adayı: `0.12.0-rc.1`. Paket, Linux ve Windows'ta aynı içerik özetiyle üretildi ve paketten yapılan temiz kurulum testleri atlanmadan geçti (ayrıntı: [CHANGELOG](../CHANGELOG.md)).
+- Sürüm adayı: `0.13.0-rc.1` (önceki aday `0.12.0-rc.1`, `8a28aec`). Yayın öncesi doğrulama, sürüm kaydı ve karar `python tools/release_candidate.py preflight | record | decide` ile yapılır; kayıt `lab-local/release/0.13.0-rc.1/record.md` dosyasına yazılır. Önceki paket devir provası için `lab-local/release/previous/` klasöründe; daha eski `de33328` paketi `lab-local/release/archive/` altına taşındı ve bu adaya ait değildir.
 - Devir provası (`python tools/release.py handover`) iki paketi yan yana kurar. Örnek PR analizini ağ ve bulut erişimi kapalıyken çalıştırır. Ardından yeni sürüme geçer ve önceki sürüme geri döner. Sonuç aşağıdaki "Prova kaydı" bölümüne yazılır.
-- Yerel dal `release/11.4-sources`: 34 commit. Bunların 12'si (`pilot/currency-contract`) Bitbucket'ta zaten var. Kalan 22 commit hiçbir yere gönderilmedi.
+- Yerel dal `release/11.4-sources`. 12 commit (`pilot/currency-contract`) Bitbucket'ta zaten var; geri kalanı hiçbir yere gönderilmedi (20 Aralık 14.0 öncesi: 44 commit). Güncel sayı: `git rev-list --count origin/pilot/currency-contract..HEAD`.
 - Kayıtlı uzak depo yalnızca Bitbucket: `archguard-ai-pilot/archguard-ai` (`origin`). GitHub'da depo yok.
 - `python tools/release.py history-check` gönderilecek bütün geçmişi tarar. Bulduğu tek sorun, eski bir testteki sahte değerdi. Bu değer incelendi ve [tools/history-exemptions.txt](../tools/history-exemptions.txt) dosyasında gerekçesiyle kayıtlı. Gerçek bir sır bulunmadı.
 
@@ -24,14 +24,14 @@ Depoyu oluşturmak, GitHub hesabında senin onayınla yapılacak ayrı bir işle
 
 ### 2. Commit yazarı (bilinen sınır O4)
 
-Bütün commit'ler yer tutucu kimlikle yapıldı: 22 commit `ArchGuard <archguard@localhost>`, 12 commit `ArchGuard <pilot@archguard.invalid>`. GitHub bunları hiçbir hesaba bağlamaz.
+Bütün commit'ler yer tutucu kimlikle yapıldı: gönderilmemiş commit'ler `ArchGuard <archguard@localhost>`, Bitbucket'taki 12 commit `ArchGuard <pilot@archguard.invalid>`. GitHub bunları hiçbir hesaba bağlamaz.
 
 - **Önerilen:** Geçmişi olduğu gibi bırak. Gönderimden önce `git config user.name` ve `git config user.email` ile kendi kimliğini tanımla. E-posta için GitHub'ın gizli adresini (`...@users.noreply.github.com`) kullanabilirsin; adres GitHub → Settings → Emails sayfasında yazar. Sonraki commit'ler senin adınla görünür. İstersen eski kimlikleri senin adına eşleyen bir `.mailmap` dosyası eklenir; `git log` bu eşlemeyi gösterir, GitHub göstermez.
-- **Alternatif:** Gönderilmemiş 22 commit'in yazarı yeniden yazılır. Bu durumda commit kimlikleri değişir. Belgelerde ve paket manifestinde geçen `de33328`, `a5976a3` gibi kimlikler geçersiz olur, paket yeniden üretilmelidir. Bitbucket'taki 12 commit'e dokunulmaz.
+- **Alternatif:** Gönderilmemiş commit'lerin yazarı yeniden yazılır. Bu durumda commit kimlikleri değişir. Belgelerde, sürüm kaydında ve paket manifestinde geçen commit kimlikleri geçersiz olur; paket ve sürüm kaydı yeniden üretilmelidir. Bitbucket'taki 12 commit'e dokunulmaz.
 
 ### 3. Etiket
 
-- **Önerilen:** Paketlenen commit'e açıklamalı etiket koy: `v0.12.0-rc.1`. Etiket mesajına paketin içerik özetini ve ZIP SHA-256 değerini yaz. Böylece özetler depoda da kayıtlı olur. Bu, bilinen sınır O5 için ikinci kayıttır.
+- **Önerilen:** Paketlenen commit'e açıklamalı etiket koy: `v0.13.0-rc.1`. Paketlenen commit, sürüm kaydındaki `commit` değeridir. Etiket mesajına paketin içerik özetini ve ZIP SHA-256 değerini yaz. Böylece özetler depoda da kayıtlı olur. Bu, bilinen sınır O5 için ikinci kayıttır.
 - İmzalı etiket (GPG veya SSH anahtarı) 14.0 yayın kararında. Bunun için önce imza anahtarının kurulması gerekir.
 
 ### 4. Hangi dal?
@@ -46,9 +46,8 @@ Hepsi bu bilgisayarda, ağ gerektirmeden çalışır:
 python tools/release.py inventory
 python tools/release.py history-check
 python tools/release.py version
-python tools/release.py package
-python tools/release.py verify-package lab-local/release/ArchGuard-AI-0.12.0-rc.1.zip
-python tools/release.py handover
+python tools/release_candidate.py preflight   # paketi kendisi üretir
+python tools/release_candidate.py record
 ```
 
 Ayrıca: `git status` temiz olmalı. [Bilinen sınırlar](Bilinen-Sinirlar.md) yeniden okunmalı. `lab-local/` ve `.ci-bin/` Git'e girmemiş olmalı (envanter bunu denetler).
@@ -58,12 +57,12 @@ Ayrıca: `git status` temiz olmalı. [Bilinen sınırlar](Bilinen-Sinirlar.md) y
 Bu komutlar henüz çalıştırılmadı. Depo GitHub'da oluşturulduktan sonra, senin onayınla:
 
 ```
-git config user.name "<adın>"
-git config user.email "<GitHub gizli e-postan>"
+git config user.name "Ad Soyad"
+git config user.email "GITHUB_GIZLI_EPOSTA"
 git remote add github https://github.com/dundaryusuf566-maker/archguard-ai.git
-git tag -a v0.12.0-rc.1 <paketlenen commit> -m "ArchGuard AI 0.12.0-rc.1 · içerik özeti <özet> · ZIP SHA-256 <özet>"
+git tag -a v0.13.0-rc.1 PAKETLENEN_COMMIT -m "ArchGuard AI 0.13.0-rc.1 · içerik özeti ÖZET · ZIP SHA-256 ÖZET"
 git push github release/11.4-sources:main
-git push github v0.12.0-rc.1
+git push github v0.13.0-rc.1
 ```
 
 Gönderim Atlassian sitesine, Code Insights'a veya Jira'ya hiçbir şey yazmaz. GitHub, Bitbucket Pipelines dosyasını çalıştırmaz. GitHub Actions 15.0.1'de planlandı.
