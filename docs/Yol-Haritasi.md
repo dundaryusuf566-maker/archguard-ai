@@ -226,7 +226,7 @@ ADR belgesinden çıkarılan kuralı onaylanabilir bir taslak olarak hazırla. C
   Yalnız mevcut sitede Rovo erişimi, kredi durumu ve kapsam doğrulanırsa tek örnek deneme için izin al. Bilgi eksikse canlı aşamayı beklet. İkinci site veya ücretli deneme açma.
 
 **Kabul ölçütü** · Belirsiz belge kural etkinleştirmez. Onaylanan kararın kaynağı ve sürümü izlenebilir. Çevrimdışı yol çalışır. Canlı ajan sonucu ayrıca kaydedilmeden doğrulanmış sayılmaz.  
-**Durum (20 Aralık)** · Dört ölçüt de yerelde testle gösterildi. Rovo hazırlık bilgisi doldurulmadığı için canlı deneme bekletiliyor: **yalnızca yerel doğrulama**. Windows doğrulaması bekliyor.
+**Durum (20 Aralık)** · Dört ölçüt de yerelde testle gösterildi. Rovo hazırlık bilgisi doldurulmadığı için canlı deneme bekletiliyor: **yalnızca yerel doğrulama**. Windows'ta doğrulandı: katı test 296/296, değerlendirme 10/10, hazırlık denetimi canlı aşamayı bekletti.
 
 ## 13.0 · Operasyon ve dayanıklılık
 
