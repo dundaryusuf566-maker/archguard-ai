@@ -205,7 +205,7 @@ Koddan çıkarılan servis ilişkilerini, doğrulanmış takım sahipliğini ve 
   Önceki Billing denemesini referans al. Örnek oluşturma, güncelleme ve çözüldü etiketini yerelde tekrarla. Gerçek kart, bildirim ve iş akışı geçişini ayrı onaylara bağla.
 
 **Kabul ölçütü** · Aynı ekip için tek taslak vardır. Sahibi doğrulanmayan servise gönderim yapılmaz. Örnek kaydın çözülmesi Jira iş akışı durumunu kendiliğinden değiştirmez.  
-**Durum (20 Aralık)** · Üç ölçüt de yerelde testle gösterildi. Canlı Graph ve Jira denemesi yapılmadı: **yalnızca yerel doğrulama**. Windows doğrulaması bekliyor.
+**Durum (20 Aralık)** · Üç ölçüt de yerelde testle gösterildi. Canlı Graph ve Jira denemesi yapılmadı: **yalnızca yerel doğrulama**. Windows'ta doğrulandı: katı test 284/284, KAN provası (durum To Do, geçiş 0, gönderim 0).
 
 ## 12.4 · Confluence kararları ve Rovo
 
