@@ -1,12 +1,12 @@
 {
-  "contracts":     {"team": "Ödemeler", "criticality": "important"},
-  "payments":      {"team": "Ödemeler", "criticality": "critical"},
-  "billing":       {"team": "Faturalama", "criticality": "critical"},
-  "invoice":       {"team": "Faturalama", "criticality": "important"},
-  "reporting":     {"team": "Veri", "criticality": "standard"},
-  "ledger":        {"team": "Muhasebe", "criticality": "critical"},
-  "notifications": {"team": "İletişim", "criticality": "standard"},
-  "audit":         {"team": "Veri", "criticality": "important"},
-  "archive":       {"team": "Veri", "criticality": "standard"},
-  "refunds":       {"team": "Ödemeler", "criticality": "important"}
+  "contracts":     {"id": "svc-contracts", "repository": "archguard-ai-pilot/archguard-ai", "team": "Ödemeler", "criticality": "important"},
+  "payments":      {"id": "svc-payments", "repository": "archguard-ai-pilot/archguard-ai", "team": "Ödemeler", "criticality": "critical"},
+  "billing":       {"id": "svc-billing", "repository": "archguard-ai-pilot/archguard-ai", "team": "Faturalama", "criticality": "critical"},
+  "invoice":       {"id": "svc-invoice", "repository": "archguard-ai-pilot/archguard-ai", "team": "Faturalama", "criticality": "important"},
+  "reporting":     {"id": "svc-reporting", "repository": "archguard-ai-pilot/archguard-ai", "team": "Veri", "criticality": "standard"},
+  "ledger":        {"id": "svc-ledger", "repository": "archguard-ai-pilot/archguard-ai", "team": "Muhasebe", "criticality": "critical"},
+  "notifications": {"id": "svc-notifications", "repository": "archguard-ai-pilot/archguard-ai", "team": "İletişim", "criticality": "standard"},
+  "audit":         {"id": "svc-audit", "repository": "archguard-ai-pilot/archguard-ai", "team": "Veri", "criticality": "important"},
+  "archive":       {"id": "svc-archive", "repository": "archguard-ai-pilot/archguard-ai", "team": "Veri", "criticality": "standard"},
+  "refunds":       {"id": "svc-refunds", "repository": "archguard-ai-pilot/archguard-ai", "team": "Ödemeler", "criticality": "important"}
 }

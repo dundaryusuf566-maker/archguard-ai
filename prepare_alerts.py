@@ -29,10 +29,11 @@ if __name__ == "__main__":
     parser.add_argument("report", type=Path)
     parser.add_argument("catalog", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--team-ids", type=Path, help="Yerel ekip kimliği dosyası (paylaşılan katalogda tutulmaz)")
     args = parser.parse_args()
     try:
         data = json.loads(args.report.read_text(encoding="utf-8-sig"), object_pairs_hook=unique_keys)
-        result = prepare(data, load_catalog(args.catalog))
+        result = prepare(data, load_catalog(args.catalog, args.team_ids))
         with args.output.open("x", encoding="utf-8") as output:
             json.dump(result, output, ensure_ascii=False, indent=2)
     except (ValueError, OSError, TypeError, KeyError, AttributeError) as error:

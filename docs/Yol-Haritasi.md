@@ -193,18 +193,19 @@ Koddan çıkarılan servis ilişkilerini, doğrulanmış takım sahipliğini ve 
 **Ön koşul** · 12.2  
 **İlgili dosyalar** · jira-graph/README.md · ownership.py · automation.cjs
 
-- [ ] **12.3.1 · Kataloğu doğrula**  
+- [x] **12.3.1 · Kataloğu doğrula** · 20 Aralık · `catalog.py check`, `id`/`repository`, sahipsiz servis listesi, yerel `team-ids.json`  
   Her servise benzersiz kimlik, depo, ekip ve kritiklik bağla. Gerçek takım kimliklerini örnek katalogdan ayrı sakla. Sahipsiz servisleri incelenecekler listesine al.
-- [ ] **12.3.2 · Graph eşleşmesini sına**  
+- [x] **12.3.2 · Graph eşleşmesini sına** · 20 Aralık · `jira-graph/test/records.test.cjs` (sayfalama, döngü, 403, eksik yanıt, aynı ad, yazma yok)  
   Proje ve takım sorgularında sayfalamayı ve izin hatalarını test et. Aynı adlı iki ekibi kimlikle ayır. Eksik Graph yanıtında sahipliği doğrulanmış sayma. İlişkilerin Graph’a yazıldığı varsayımını kullanma.
-- [ ] **12.3.3 · Etkiyi sınıflandır**  
+- [x] **12.3.3 · Etkiyi sınıflandır** · 20 Aralık · `impact_draft.py` · doğrudan / zincirleme / varsayımsal, döngü tekilleştirme, ekip başına tek taslak  
   Doğrudan tüketici, zincirleme etki ve varsayımsal ilişkiyi ayır. Döngüleri tekilleştir. Takım bazında kural, neden, etkilenen servis ve önerilen sonraki işlemi içeren bir taslak üret.
-- [ ] **12.3.4 · Tekrarlanan kaydı önle**  
+- [x] **12.3.4 · Tekrarlanan kaydı önle** · 20 Aralık · `ag-rec-<PR>-<ekip>`, ortak kayıt defteri, kaybolan yanıtın uzlaştırılması · Sınır: J1  
   Depo, PR ve takım bileşimiyle kararlı kayıt kimliği oluştur. Gecikmiş indeks, zaman aşımı ve iki eşzamanlı çalışanı simüle et. Yazma sonucu bilinmiyorsa yeniden oluşturmadan önce mevcut kaydı uzlaştır.
-- [ ] **12.3.5 · KAN senaryosunu sınırla**  
+- [x] **12.3.5 · KAN senaryosunu sınırla** · 20 Aralık · `node jira-graph/test/kan-rehearsal.cjs` · oluşturma+bildirim ve güncelleme ayrı onay, geçiş yok · Sınır: J2  
   Önceki Billing denemesini referans al. Örnek oluşturma, güncelleme ve çözüldü etiketini yerelde tekrarla. Gerçek kart, bildirim ve iş akışı geçişini ayrı onaylara bağla.
 
-**Kabul ölçütü** · Aynı ekip için tek taslak vardır. Sahibi doğrulanmayan servise gönderim yapılmaz. Örnek kaydın çözülmesi Jira iş akışı durumunu kendiliğinden değiştirmez.
+**Kabul ölçütü** · Aynı ekip için tek taslak vardır. Sahibi doğrulanmayan servise gönderim yapılmaz. Örnek kaydın çözülmesi Jira iş akışı durumunu kendiliğinden değiştirmez.  
+**Durum (20 Aralık)** · Üç ölçüt de yerelde testle gösterildi. Canlı Graph ve Jira denemesi yapılmadı: **yalnızca yerel doğrulama**. Windows doğrulaması bekliyor.
 
 ## 12.4 · Confluence kararları ve Rovo
 

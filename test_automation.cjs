@@ -72,7 +72,7 @@ test('committed Go + TS sources through mocked Bitbucket and Jira, duplicate and
   fs.writeFileSync(catalog,JSON.stringify(entries));
   const issues=[],writes=[];
   const response = data=>({ok:true,status:200,json:async()=>data});
-  const ctx={apply:true,approved:new Set(ids.values()),state:{processed:{}},persist:()=>{},current:async()=>true,
+  const ctx={apply:true,approvals:{create:true,notify:true,update:true},approved:new Set(ids.values()),state:{processed:{}},persist:()=>{},current:async()=>true,
     analyze:job=>analyze(job,{python,gitDir:job.build===10 ? gitDir : mirror,catalog,output:path.join(dir,job.build+'.json')}),
     jira:async(endpoint,options)=>{
       const data=options.body && JSON.parse(options.body);
@@ -141,7 +141,7 @@ test('unknown POST outcome prevents retries, wrong team cannot trigger a write',
   const report={...job,version:1,pullRequest:{repo,number:12,build:1},findings:[{}],
     architecture:{introduced:[]},alerts:{teams:[group],uncatalogued:[],unassessed:[]}};
   let writes=0;
-  const ctx={state:{processed:{}},approved:new Set(),apply:true,analyze:()=>report,
+  const ctx={state:{processed:{}},approved:new Set(),apply:true,approvals:{create:true,notify:true,update:true},analyze:()=>report,
     current:async()=>true,persist:()=>{},jira:async endpoint=>{
       if(endpoint.endsWith('/issue')) {writes++;throw Error('timeout');}
       return {ok:true,status:200,json:async()=>({issues:[],issueTypes:[{id:'1',name:'Task'}]})};
@@ -150,6 +150,7 @@ test('unknown POST outcome prevents retries, wrong team cannot trigger a write',
   assert.equal(writes,0);
   ctx.approved.add(teamAri);
   await assert.rejects(processBuild(job,ctx),/timeout/);
-  await assert.rejects(processBuild(job,ctx),/belirsiz/);
+  await assert.rejects(processBuild(job,ctx),/sonucu bilinmiyor/);
   assert.equal(writes,1);
+  await assert.rejects(processBuild({...job,number:13},ctx),/belirsiz/, 'another PR waits for a person');
 });

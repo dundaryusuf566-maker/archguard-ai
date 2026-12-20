@@ -87,6 +87,38 @@ ikinci kez önizlendiğinde işlem önerilmedi. İkinci analiz başlığa
 Deneme etiketi `ag-pilot-demo-86` gerçek PR etiketlerinden ayrıdır.
 Bu test gerçek Bitbucket tetikleyicisini veya eşzamanlı gönderimi kapsamaz.
 
+## 12.3 · Katalog, etki taslağı ve tekrarlanan kayıt
+
+**Katalog.** Her serviste benzersiz `id`, `repository`, `team` ve `criticality` bulunur. Henüz sahibi olmayan servis `"team": null` ile yazılır. Sahipsiz servis incelenecekler listesine girer ve hiçbir ekibe uyarı gönderilmez. Gerçek ekip kimlikleri paylaşılan kataloğa yazılmaz. Bu kimlikler yerel bir dosyada tutulur:
+
+```powershell
+# lab-local/team-ids.json → {"services": {"billing": "ari:cloud:identity::team/<uuid>"}}
+python catalog.py check --team-ids lab-local/team-ids.json
+python prepare_alerts.py archguard.json examples/services.json lab-local/jira-report.json --team-ids lab-local/team-ids.json
+```
+
+`catalog.py check`, paylaşılan örnek katalogda bir ekip kimliği bulursa hata verir. Aynı adı taşıyan iki ekip kimlikleriyle ayrı tutulur ve isimden birleştirilmez.
+
+**Graph.** Proje ve takım sorgularında sayfalar sırayla izlenir. Tekrar eden imleç, sayfa sınırı ve izin hatası (`teamsV2 403`) açık bir hatayla durur. Eksik bir yanıt sahipliği doğrulanmış saymaz. Uygulama Graph'a hiçbir şey yazmaz. Kodda `mutation` bulunmadığı testle denetlenir, ve hiçbir akış ilişkilerin Graph'ta var olduğunu varsaymaz.
+
+**Etki taslağı.** `python impact_draft.py archguard.json --team-ids lab-local/team-ids.json` her ekip için tek bir taslak üretir. Taslaktaki her servis, kanıtına göre üç sınıftan birine girer:
+- **doğrudan:** Servisin kodu değişen alanı okuyor ya da yasaklı bağımlılığı kendisi kuruyor.
+- **zincirleme:** Servise olaylar üzerinden ulaşılıyor ve zincirin her halkası kodda bulundu.
+- **varsayımsal:** Zincirin bir halkasının kod kanıtı yok. Bu sınıf yalnızca listelenir, ekibe gönderilmez.
+
+Aynı döngü farklı servislerden başlayarak bulunduysa tek kez sayılır. Her kalem kuralı, nedeni, yolu, kanıtı ve önerilen sonraki adımı içerir. Taslak yalnızca ekip kimliği bağlı ve kanıtlı etkisi olan ekipler için "gönderilebilir" olur.
+
+**Tekrarlanan kayıt.** Her Jira kaydı depo, PR ve ekipten türetilen kararlı bir etiket taşır: `ag-rec-<PR>-<ekip>`. Aynı PR'ı yazan çalışanlar ortak bir kayıt defterini paylaşır. Bu defter üç işe yarar:
+- Aynı anda yalnızca bir çalışan yazar.
+- Oluşturulan kayıt kimlikleri saklanır. Böylece gecikmiş arama dizini bir kaydı gizleyemez.
+- Yanıtı gelmeyen bir oluşturma isteği unutulmaz. Kayıt, kararlı etiketiyle bulunana kadar yeniden oluşturulmaz.
+
+Otomasyon tek kilit dosyasıyla çalışır. Yarım kalan oluşturmayı, bir sonraki çalıştırmada aynı PR için uzlaştırır. Başka bir PR, bir kişi kontrol edene kadar bekler.
+
+**Onaylar.** Kart oluşturmak, projenin bildirim şemasına göre bildirim gönderir; bu yüzden ayrı bir onay gerekir (`create` ve `notify`). Kart güncellemek (`update`) de ayrı bir onaydır. Otomasyonda bu onaylar `automation.json` içindeki `approvals` alanından okunur. Jira sayfasında, önizlenen listeden sonra uygulama düğmesine basmak onay sayılır. İstemcide iş akışı geçişi yapan bir çağrı yoktur.
+
+`node jira-graph/test/kan-rehearsal.cjs` 15 Aralık'taki Billing denemesini yerelde tekrarlar ve sonucu `lab-local/kan-rehearsal.json` dosyasına yazar. Prova şu adımlardan geçer: onaysız gönderim reddedilir, kart oluşturulur, aynı rapor işlem üretmez, düzeltilmiş analiz kartı "Çözüldü" yapar ve `ag-resolved` etiketini ekler. Bu süreçte iş akışı durumu değişmez, geçiş çağrısı yapılmaz ve hiçbir şey gönderilmez.
+
 Atlassian belgeleri [hazır sorgular](https://developer.atlassian.com/platform/teamwork-graph/curated-queries/),
 [izinler](https://developer.atlassian.com/platform/teamwork-graph/scopes/) ve
 [kurulum kısıtları](https://developer.atlassian.com/platform/teamwork-graph/limitations-and-considerations/)

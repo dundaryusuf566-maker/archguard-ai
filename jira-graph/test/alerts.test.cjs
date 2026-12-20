@@ -84,7 +84,7 @@ test('Jira transport creates one record, reconciles and resolves without changin
     return {ok:true,status:204};
   });
   const preview = r => client.preview(r,'KAN',verified);
-  const apply = async r => client.sync(r,'KAN',verified,await preview(r));
+  const apply = async r => client.sync(r,'KAN',verified,await preview(r),{create:true,notify:true,update:true});
   assert.deepEqual(await apply(report(1)),['KAN-42']);
   visible = false;
   await assert.rejects(preview(report(1)),/dizini/);

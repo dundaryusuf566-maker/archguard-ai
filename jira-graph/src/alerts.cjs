@@ -35,7 +35,35 @@ function issueFields(report, group, id, label) {
   if (lines.join('').length > 12000) throw Error('Uyarı pilot boyut sınırını aşıyor.');
   const description = {type:'doc', version:1, content:lines.map(text =>
     ({type:'paragraph', content:[{type:'text', text}]}))};
-  return {summary, description, labels:[marker, label, 'ag-team-' + id, 'ag-build-' + build, 'ag-' + risk]};
+  return {summary, description, labels:[marker, label, 'ag-team-' + id, recordKey(number, id),
+    'ag-build-' + build, 'ag-' + risk]};
+}
+
+// 12.3.4: a stable record id from repository (fixed for the pilot), PR and team. The same three always
+// name the same Jira record, whichever worker, retry or analysis build produces it.
+function recordKey(number, team) {
+  return 'ag-rec-' + (number || 'demo') + '-' + team;
+}
+
+// Shared bookkeeping for workers that write the same PR: one holder at a time, the ids it created
+// (so a lagging search index cannot hide them), and writes whose outcome is unknown.
+function memoryLedger(recent = new Map()) {
+  const holders = new Set(), unknown = new Map();
+  return {
+    acquire(label) {
+      if (holders.has(label)) throw Error('Bu PR başka bir çalışan tarafından işleniyor.');
+      holders.add(label);
+      return () => holders.delete(label);
+    },
+    known: label => recent.get(label) || new Set(),
+    remember(label, id) {
+      if (!recent.has(label)) recent.set(label, new Set());
+      recent.get(label).add(id);
+    },
+    unknown: label => unknown.get(label) || [],
+    markUnknown(label, key) { unknown.set(label, [...(unknown.get(label) || []), key]); },
+    settle(label, key) { unknown.set(label, (unknown.get(label) || []).filter(k => k !== key)); },
+  };
 }
 
 function plan(report, project, verified, issues) {
@@ -87,8 +115,7 @@ function plan(report, project, verified, issues) {
   return actions;
 }
 
-function jiraClient(request, recent = new Map(), beforeWrite = async () => {}) {
-  const pending = new Set();
+function jiraClient(request, recent = new Map(), beforeWrite = async () => {}, ledger = memoryLedger(recent)) {
   async function api(path, method = 'GET', body) {
     const response = await request('/rest/api/3/' + path, {method,
       headers:{Accept:'application/json','Content-Type':'application/json'},
@@ -98,24 +125,39 @@ function jiraClient(request, recent = new Map(), beforeWrite = async () => {}) {
   }
   async function preview(report, project, verified) {
     const label = identity(report, project);
+    const known = [...ledger.known(label)];
     const query = await api('search/jql', 'POST', {
       jql:'project = KAN AND labels = "' + marker + '" AND labels = "' + label + '"',
-      fields:['summary','labels'], maxResults:25, ...(recent.has(label) && {reconcileIssues:[...recent.get(label)]})
+      fields:['summary','labels'], maxResults:25, ...(known.length && {reconcileIssues:known})
     });
     if (!Array.isArray(query.issues) || query.nextPageToken || query.isLast === false ||
-        query.issues.length >= 25 || [...(recent.get(label) || [])].some(id =>
-          !query.issues.some(issue => Number(issue.id) === id))) {
+        query.issues.length >= 25 || known.some(id => !query.issues.some(issue => Number(issue.id) === id))) {
       throw Error('Jira dizini henüz güncel değil veya sonuçlar eksik. Tekrar kontrol edin.');
+    }
+    // A create whose answer never came back: find that record before anything else is written.
+    for (const key of ledger.unknown(label)) {
+      const found = query.issues.find(issue => issue.fields.labels.includes(key));
+      if (!found) throw Error('Önceki kayıt yazımının sonucu bilinmiyor ve kayıt henüz görünmüyor. ' +
+        'Yeniden oluşturulmadı; Jira dizini güncellenince tekrar deneyin.');
+      ledger.remember(label, Number(found.id));
+      ledger.settle(label, key);
     }
     return plan(report, project, verified, query.issues);
   }
-  async function sync(report, project, verified, expected) {
+  async function sync(report, project, verified, expected, approvals = null) {
     const label = identity(report, project);
-    if (pending.has(label)) throw Error('Bu PR zaten işleniyor.');
-    pending.add(label);
+    const release = ledger.acquire(label);
     try {
       const actions = await preview(report, project, verified);
       if (JSON.stringify(actions) !== JSON.stringify(expected)) throw Error('Plan değişti. Önizlemeyi yenileyin.');
+      // 12.3.5: creating a card (which notifies by the project's scheme) and changing one are separate
+      // approvals; there is no workflow transition anywhere in this client.
+      const missing = new Set();
+      for (const action of actions) {
+        if (action.kind === 'create' && !(approvals?.create && approvals?.notify)) missing.add('kart oluşturma ve bildirim');
+        if (action.kind !== 'create' && !approvals?.update) missing.add('kart güncelleme');
+      }
+      if (missing.size) throw Error('Onay gerekli: ' + [...missing].join(', ') + '.');
       let issueType;
       if (actions.some(a => a.kind === 'create')) {
         const info = await api('project/KAN');
@@ -126,11 +168,13 @@ function jiraClient(request, recent = new Map(), beforeWrite = async () => {}) {
       for (const action of actions) {
         await beforeWrite(action);
         if (action.kind === 'create') {
+          const key = action.fields.labels.find(l => l.startsWith('ag-rec-'));
+          ledger.markUnknown(label, key);
           const result = await api('issue', 'POST', {fields:{...action.fields,
             project:{key:project}, issuetype:{id:issueType.id}}});
           if (!positive(Number(result.id)) || !/^KAN-\d+$/.test(result.key)) throw Error('Kayıt doğrulanamadı.');
-          if (!recent.has(label)) recent.set(label, new Set());
-          recent.get(label).add(Number(result.id));
+          ledger.remember(label, Number(result.id));
+          ledger.settle(label, key);
           keys.push(result.key);
         } else {
           await api('issue/' + action.key, 'PUT', {fields:action.fields});
@@ -139,10 +183,10 @@ function jiraClient(request, recent = new Map(), beforeWrite = async () => {}) {
       }
       return keys;
     } finally {
-      pending.delete(label);
+      release();
     }
   }
   return {preview, sync};
 }
 
-module.exports = {identity, plan, jiraClient};
+module.exports = {identity, plan, jiraClient, memoryLedger, recordKey};

@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {execFileSync} = require('node:child_process');
-const {jiraClient, identity} = require('./jira-graph/src/alerts.cjs');
+const {jiraClient, identity, memoryLedger} = require('./jira-graph/src/alerts.cjs');
 
 const repo = 'archguard-ai-pilot/archguard-ai';
 const origin = 'https://bitbucket.org/' + repo + '.git';
@@ -65,7 +65,10 @@ async function processBuild(job, ctx) {
   check(positive(job.number) && positive(job.build) && sha(job.head) && sha(job.base), 'PR kimliği geçersiz.');
   const prev = state.processed[id];
   if (prev && prev.build >= job.build) return {status:'skipped'};
-  check(!state.inflight, 'Önceki yazma belirsiz. Jira ile yerel kaydı karşılaştırın.');
+  // A write whose answer never came: only the same PR may continue, and an unknown create is first
+  // looked up by its stable record label (12.3.4). Anything else stays stopped for a person.
+  check(!state.inflight || (state.inflight.pr === job.number && (state.inflight.kind !== 'create' || state.inflight.rec)),
+    'Önceki yazma belirsiz. Jira ile yerel kaydı karşılaştırın.');
   const report = await ctx.analyze(job);
   const label = identity(report,'KAN');
   check(report.head === job.head && report.base === job.base && report.result === job.result &&
@@ -77,11 +80,14 @@ async function processBuild(job, ctx) {
   check(!uncatalogued.length && !unassessed.length && teams.length <= 5 &&
     (job.result === 'PASSED' || teams.length), 'Eksik etki analizi. Elle inceleyin.');
   const recent = new Map([[label,new Set(prev?.ids || [])]]);
+  const ledger = memoryLedger(recent);
+  if (state.inflight?.kind === 'create') ledger.markUnknown(label, state.inflight.rec);
   const client = jiraClient(ctx.jira, recent, async action => {
     check(await current(job), 'PR güncellendi. İşlem durdu.');
-    state.inflight = {pr:job.number,build:job.build,kind:action.kind,key:action.key};
+    state.inflight = {pr:job.number,build:job.build,kind:action.kind,key:action.key,
+      rec:action.fields.labels.find(l=>l.startsWith('ag-rec-'))};
     persist();
-  });
+  }, ledger);
   const actions = await client.preview(report,'KAN',approved);
   for (const action of actions) {
     const team = action.fields.labels.find(l=>l.startsWith('ag-team-')).slice(8);
@@ -90,7 +96,7 @@ async function processBuild(job, ctx) {
   const changes = actions.map(a=>({action:a.kind,summary:a.fields.summary,key:a.key}));
   if (!apply) return {status:'preview',changes};
   check(await current(job), 'PR artık güncel değil.');
-  const keys = actions.length ? await client.sync(report,'KAN',approved,actions) : [];
+  const keys = actions.length ? await client.sync(report,'KAN',approved,actions,ctx.approvals) : [];
   state.processed[id] = {build:job.build,head:job.head,ids:[...recent.get(label)]};
   state.inflight = null;
   persist();
@@ -114,6 +120,10 @@ async function main() {
   check(config.repo === repo && config.project === 'KAN' && config.cloudId === site &&
     Array.isArray(config.teams) && config.teams.length > 0 && config.teams.length <= 5 &&
     (!apply || config.enableWrites === true), 'Pilot ayarları veya yazma izni eksik.');
+  // 12.3.5: card creation (with the notifications it sends) and card updates are approved separately.
+  const approvals = config.approvals || {};
+  check(!apply || ['create','notify','update'].every(k => approvals[k] === undefined || typeof approvals[k] === 'boolean'),
+    'approvals alanı create, notify ve update için true/false içermeli.');
   const approved = new Set(config.teams);
   function auth(name) {
     const email = process.env[name + '_EMAIL'], token = process.env[name + '_API_TOKEN'];
@@ -185,7 +195,7 @@ async function main() {
         if (!pr) continue;
         const job = await latest(pr);
         if (!job) continue;
-        const result = await processBuild(job,{state,persist,approved,current,apply,jira,analyze:inspect});
+        const result = await processBuild(job,{state,persist,approved,current,apply,approvals,jira,analyze:inspect});
         console.log(JSON.stringify({pr:pr.number,build:job.build,...result}));
       }
       console.log('Yerel istek sayacı',state.requests,'/',config.requestLimit);

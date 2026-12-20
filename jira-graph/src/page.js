@@ -61,7 +61,8 @@ async function processAlerts(apply) {
       ? await verifyCatalog(context, {review:{teams:snapshot.alerts.teams}}, requestTeamworkGraph)
       : new Map();
     if (apply) {
-      const keys = await client.sync(snapshot, project, verified, expected);
+      // Pressing apply after the listed preview is the approval for exactly these kinds of change.
+      const keys = await client.sync(snapshot, project, verified, expected, {create:true, notify:true, update:true});
       el('alert-status').textContent = 'Jira güncellendi · ' + keys.join(', ');
     } else {
       proposal = await client.preview(snapshot, project, verified);
@@ -69,6 +70,9 @@ async function processAlerts(apply) {
       for (const action of proposal) {
         const title = {create:'Oluştur',update:'Güncelle',resolve:'Çözüldü olarak işaretle'}[action.kind];
         add(el('changes'),'p',title + ' · ' + (action.key || 'KAN') + ' · ' + action.fields.summary);
+      }
+      if (proposal.some(action => action.kind === 'create')) {
+        add(el('changes'),'p','Yeni kartlar KAN projesinin bildirim şemasına göre bildirim gönderir. İş akışı durumu değişmez.');
       }
       el('apply-alerts').hidden = !proposal.length;
     }

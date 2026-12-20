@@ -4,6 +4,23 @@
 
 Bu bölümdeki değişiklikler henüz bir sürüm paketine girmedi. Yeni paket, sürüm numarası verildiğinde üretilecek. O zamana kadar `release.py version` ve `package` komutları bu başlık yüzünden bilerek durur.
 
+### Aşama 12.3 · Teamwork Graph ve Jira etkisi (yalnızca yerel)
+
+- **12.3.1 Katalog:** Servis kataloğunda benzersiz `id` ve `repository` alanları var; örnek katalog güncellendi. Sahibi olmayan servis `"team": null` ile yazılıyor, incelenecekler listesine giriyor ve hiçbir uyarı almıyor. Gerçek ekip kimlikleri paylaşılan kataloktan ayrıldı: yerel `lab-local/team-ids.json` dosyasında tutuluyor (`load_catalog(..., team_ids)`, `prepare_alerts.py --team-ids`). `python catalog.py check` paylaşılan katalogda ekip kimliği, yinelenen kimlik ya da eksik alan bulursa bunları bildiriyor.
+- **12.3.2 Graph:** Proje ve takım sorgularında sayfalama, tekrar eden imleç, izin hatası ve eksik yanıt testle sınanıyor. Aynı adlı iki ekip, kimlikleriyle ayrı tutuluyor. Graph'a yazma (`mutation`) yapılmadığı testle denetleniyor.
+- **12.3.3 Etki taslağı:** Yeni `impact_draft.py` her ekip için tek bir taslak üretiyor. Taslaktaki her etki kanıtına göre sınıflanıyor: doğrudan, zincirleme (her halkası kodda kanıtlı) ya da varsayımsal (bir halkasının kanıtı yok; yalnızca listeleniyor, gönderilmiyor). Aynı döngü bir kez sayılıyor. Her kalemde kural, neden, yol, kanıt ve sonraki adım var. Gönderilebilirlik ekip kimliğine ve kanıta bağlı.
+- **12.3.4 Tekrarlanan kayıt:**
+  - Jira kaydı depo, PR ve ekipten türetilen kararlı bir etiket taşıyor: `ag-rec-<PR>-<ekip>`.
+  - Ortak kayıt defteri aynı anda tek yazıcıya izin veriyor ve oluşturulan kimlikleri saklıyor; böylece gecikmiş dizin kaydı gizleyemiyor.
+  - Yanıtı kaybolan bir oluşturma isteği, kayıt kararlı etiketiyle bulunana kadar yeniden denenmiyor.
+  - Otomasyon yarım kalan oluşturmayı aynı PR için uzlaştırıyor.
+  - Testlerle sınananlar: iki eşzamanlı çalışan, gecikmiş dizin, kaybolan yanıt.
+- **12.3.5 KAN:**
+  - Kart oluşturma (bildirimiyle birlikte) ve kart güncelleme ayrı onaylara bağlandı. İstemcide iş akışı geçişi yok.
+  - `node jira-graph/test/kan-rehearsal.cjs` 15 Aralık Billing denemesini yerelde tekrarlıyor. Prova şu adımlardan geçiyor: onaysız gönderim reddediliyor, kart oluşturuluyor, aynı rapor işlem üretmiyor, düzeltme kartı "Çözüldü" yapıyor.
+  - Bu süreçte iş akışı durumu değişmiyor ve hiçbir şey gönderilmiyor.
+- 11 yeni test eklendi (5 Python, 6 Node).
+
 ### Aşama 12.2 · Bitbucket ve Forge PR doğrulaması (yalnızca yerel)
 
 - **12.2.1 Tetikleyiciler:** Pilot değerleri (depo adı ve kimliği, pilot dalı, 5–9 derleme aralığı) işleyicilerin içinden `forge/src/allowlist.js` dosyasına taşındı. Manifest filtresi bu değerleri tekrarlıyor; bir test ikisinin ayrışmadığını ve işleyicide pilot değeri kalmadığını denetliyor. Aralık yeni PR'lar için kendiliğinden genişlemiyor. Tetikleyici, kuyruk ve Code Insights envanteri [docs/PR-Dogrulama.md](docs/PR-Dogrulama.md) belgesinde.
