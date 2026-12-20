@@ -184,7 +184,7 @@ PR açılışı, güncelleme ve düzeltme olaylarının doğru commit ile eşle�
   Mevcut site, belirlenmiş test PR’ı ve açık onay olmadan ilerleme. Önce yetki, etkin kurulum ve tüketim kanıtını incele. Beklenmeyen yazmada tetikleyiciyi durduracak sorumluyu belirle.
 
 **Kabul ölçütü** · Yerelde yinelenen olay ek yorum üretmez. Eski commit güncel raporu ezmez. Canlı teslimat kanıtlanmazsa durumu yalnızca yerel doğrulama olarak işaretle.  
-**Durum (20 Aralık)** · Yerel ölçütler karşılandı (prova ve testler). Canlı teslimat kanıtlanmadı: **yalnızca yerel doğrulama**. Windows doğrulaması bekliyor.
+**Durum (20 Aralık)** · Yerel ölçütler karşılandı (prova ve testler). Canlı teslimat kanıtlanmadı: **yalnızca yerel doğrulama**. Windows'ta doğrulandı: katı test 279/279, Node testleri, yorum provası 13 olay / 3 yorum / 0 gönderim.
 
 ## 12.3 · Teamwork Graph ve Jira etkisi
 
