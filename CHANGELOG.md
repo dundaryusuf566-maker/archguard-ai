@@ -14,6 +14,9 @@
 - **15.0.3 SARIF:** `--sarif-out` ve `python sarif.py` bulguları SARIF 2.1.0 olarak yazıyor: kural kimliği, önem ve gerekçe v1 politikadan; konum, alanı okuyan ya da bağlantıyı kuran satır. Kararlı parmak izleri var. Çıktı resmi SARIF 2.1.0 şemasıyla (`tools/schemas/`) doğrulanıyor (`python tools/project.py sarif`). `--gitlab` aynı sonuçları GitLab Code Quality biçiminde yazıyor.
 - **15.0.4 İngilizce:** `i18n.py` ve `locales/tr.json`, `locales/en.json`. SARIF iletileri, PR/MR yorumu çerçevesi ve `archguard` yardımı iki dilde (`ARCHGUARD_LANG=en`). Eksik anahtar ya da yer tutucu farkı test hatası. İngilizce README (`README.en.md`), kurulum ve politika kılavuzu (`docs/en/`). Diğer komut çıktıları, HTML raporlar, panel ve Atlassian uygulamaları henüz yalnızca Türkçe (L1).
 - 26 yeni test (`test_sarif.py`, `test_pr_review.py`, `test_packaging.py`, `test_i18n.py`).
+- **İlk GitHub CI çalıştırması (20 Aralık, `57f38e5`):** Ubuntu'da kurulum ve katı test 343/343 geçti. Docker imajı GitHub'da derlendi, analiz konteynerde doğru sonucu verdi. İki hata bulundu ve düzeltildi:
+  - Windows'ta 3 test kaldı. Neden: çalıştırıcının geçici klasörü kısa adla (`RUNNER~1`) geliyor. Yolun "gerçek" biçimiyle karşılaştıran iki yer bunu bağlantı ya da depo dışı sandı: toplu düzeltmede "kaynak değişti" hatası verildi, sürüm envanterinde yerel dosyaya başvuru gözden kaçtı. Artık iki taraf da çözümlenmiş yolla karşılaştırılıyor; çalışma alanı denetimi de aynı biçimde. Aynı klasöre başka adla (Windows'ta junction, Linux'ta sembolik bağ) ulaşan yeni regresyon testi düzeltme olmadan kalıyor (`test_path_alias.py`). Sürüm envanteri aynı başvuruyu artık bir kez sayıyor.
+  - İmaj duman testinde konteyner, ayrıcalıksız kullanıcı olarak bağlanan klasöre yazamadı (`Permission denied: archguard.sarif`). Test ve belgelerdeki `docker run` örnekleri artık çalıştıranın kullanıcı kimliğini veriyor (`--user "$(id -u):$(id -g)"`).
 
 ## 0.13.0-rc.1 · Yerel sürüm adayı · 20 Aralık 2026
 

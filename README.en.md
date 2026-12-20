@@ -35,7 +35,7 @@ With Docker (every parser included):
 
 ```bash
 docker build -t archguard-ai .
-docker run --rm -v "$PWD:/work" archguard-ai check old.json new.json --consumers src
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" archguard-ai check old.json new.json --consumers src
 ```
 
 ## Continuous integration

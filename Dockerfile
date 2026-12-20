@@ -2,7 +2,7 @@
 #
 #   docker build -t archguard-ai:0.13.0-rc.1 .
 #   docker run --rm archguard-ai:0.13.0-rc.1 version
-#   docker run --rm -v "$PWD:/work" archguard-ai:0.13.0-rc.1 check sözleşme-eski.json sözleşme-yeni.json --consumers src
+#   docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" archguard-ai:0.13.0-rc.1 check sözleşme-eski.json sözleşme-yeni.json --consumers src
 #
 # Altı dilin ayrıştırıcıları imajda kuruludur: Go analiz aracı derlenir, TypeScript için Node
 # paketleri kilit dosyasından, Java için JDK, C#/Rust/API/geçiş ayrıştırıcıları ve kasa

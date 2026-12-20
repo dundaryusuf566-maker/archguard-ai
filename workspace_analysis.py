@@ -113,7 +113,7 @@ def repositories(manifest, *, confined=False):
         if confined and (not identifier(cfg["path"]) or cfg["path"] in (".", "..")):
             raise ValueError("Depo kapsam dışında")
         path = (manifest.parent / cfg["path"]).resolve()
-        if confined and (path.parent != manifest.parent or (path / ".git").resolve() != path / ".git"
+        if confined and (path.parent != manifest.parent.resolve() or (path / ".git").resolve() != path / ".git"
                          or not (path / ".git").is_dir() or (path / ".git/commondir").exists()
                          or (path / ".git/objects/info/alternates").exists()):
             raise ValueError("Bağımsız yerel depo gerekli")

@@ -37,7 +37,7 @@ Optional parsers and tools are installed into `.ci-bin/`, never into the global 
 ```bash
 docker build -t archguard-ai:0.13.0-rc.1 .
 docker run --rm archguard-ai:0.13.0-rc.1 version
-docker run --rm -v "$PWD:/work" archguard-ai:0.13.0-rc.1 check old.json new.json --consumers src --sarif-out archguard.sarif
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" archguard-ai:0.13.0-rc.1 check old.json new.json --consumers src --sarif-out archguard.sarif
 ```
 
 The image contains every parser. It runs as an unprivileged user and reads the mounted folder at `/work`.

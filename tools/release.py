@@ -119,7 +119,8 @@ def code_references(tracked):
             for base in (ROOT, path.parent):
                 candidate = (base / value)
                 try:
-                    relative = candidate.resolve().relative_to(ROOT).as_posix()
+                    # ROOT may be a short (8.3) Windows path such as RUNNER~1; compare resolved paths on both sides.
+                    relative = candidate.resolve().relative_to(ROOT.resolve()).as_posix()
                 except (ValueError, OSError):
                     continue
                 # On case-insensitive file systems a different-case name matches a tracked file; a real
@@ -127,6 +128,7 @@ def code_references(tracked):
                 if (is_file(candidate) and relative not in tracked and relative.casefold() not in folded
                         and not relative.startswith(LOCAL + REBUILDABLE)):
                     missing.append(dict(file=name, reference=value, resolved=relative))
+                    break  # the same file seen from the root and from the file's own folder counts once
     return missing
 
 

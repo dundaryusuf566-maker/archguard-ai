@@ -200,6 +200,8 @@ def write_file(path, data, preserve=False):
 
 
 def replace_batch(root, original, changed):
+    # Resolve once: a short (8.3) Windows path such as RUNNER~1 would otherwise fail the link check below.
+    root = Path(root).resolve()
     written = []
     try:
         for name, data in sorted(changed.items()):
