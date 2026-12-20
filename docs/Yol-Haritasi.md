@@ -268,7 +268,7 @@ Tek kişiyle yerel kabul testi yap. İkinci üye hazır olduğunda bağımsız b
   Yanlış alarm oranını, doğrulanmış etkiyi ve zaman farkını raporla. Kalan kritik sorunları sahipleriyle listele. Yerel kabul, salt okunur deneme ve yazma yetkisini ayrı ayrı değerlendir.
 
 **Kabul ölçütü** · Kullanıcı her örnekte neden ve etkiyi açıklayabilir. Yanlış takım veya yetkisiz işlem yoktur. İkinci göz ve canlı test yapılmadıysa raporda beklemede görünür.  
-**Durum (20 Aralık)** · Araçlar hazır; beş senaryo yerelde geçiyor (yanlış takım yok, ağ girişimi yok) ve raporda ikinci göz ile canlı test "beklemede". Elle başlangıç ölçümü, sorumlu adı ve yerel kabul kararı proje sahibinin adımları.
+**Durum (20 Aralık)** · Araçlar hazır; beş senaryo yerelde geçiyor (yanlış takım yok, ağ girişimi yok) ve raporda ikinci göz ile canlı test "beklemede". Elle başlangıç ölçümü, sorumlu adı ve yerel kabul kararı proje sahibinin adımları. Windows'ta (20 Aralık): katı test 316/316, beş senaryo geçti, ağ girişimi 0; başlangıç ölçümü yanıtlanmadan senaryolar çalıştı, bu yüzden currency ölçümü "önceden görülmüş" sayılacak (E1).
 
 ## 14.0 · Sürüm kararı ve kontrollü yayın
 

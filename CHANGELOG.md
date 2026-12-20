@@ -15,7 +15,8 @@ Bu bölümdeki değişiklikler henüz bir sürüm paketine girmedi. Yeni paket, 
   - Salt okunur deneme: ikinci üye ve canlı onay olmadan "beklemede".
   - Yazma yetkisi: "verilmedi".
 - Saklama planı: `lab-local/pilot/` denetim kanıtı sayılıyor ve silinmiyor.
-- 6 yeni test eklendi (`test_pilot.py`).
+- Windows denemesinden sonra: Sorumlu adı artık `pilot.py scope owner "Ad Soyad"` ile yazılıyor. Ölçüm başladıktan sonra senaryolar çalıştırılırsa, yanıt da "önceden görülmüş" diye işaretleniyor (önceden yalnızca başlangıçta kontrol ediliyordu).
+- 7 yeni test eklendi (`test_pilot.py`).
 
 ### Aşama 13.0 · Operasyon ve dayanıklılık (yalnızca yerel)
 

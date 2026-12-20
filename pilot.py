@@ -2,6 +2,7 @@
 
     python pilot.py scope init                         # copy examples/pilot-scope.json to lab-local/pilot/
     python pilot.py scope check
+    python pilot.py scope owner "Ad Soyad"
     python pilot.py baseline start currency            # shows the change only, starts the clock
     python pilot.py baseline answer currency --services billing,invoice --team Faturalama [--note ...]
     python pilot.py run [currency clean layer missing-team outage]
@@ -301,7 +302,7 @@ def baseline_start(name):
         data["baseline"][name] = dict(startedAt=time.time(), primed=False)
     save(data)
     print(spec["brief"])
-    print(f"Süre başladı. Bitirince: python pilot.py baseline answer {name} --services a,b --team EKİP")
+    print(f"Süre başladı. Bitirince: python pilot.py baseline answer {name} --services servis1,servis2 --team EkipAdı")
     return 0
 
 
@@ -313,6 +314,12 @@ def baseline_answer(name, services, team, note):
     if entry.get("answeredAt"):
         raise ValueError(f"{name} için yanıt zaten kaydedildi")
     now = time.time()
+    # Tool output seen between start and answer also counts as primed.
+    seen = any(row["scenario"] == name and run_["at"] >= int(entry["startedAt"])
+               for run_ in data["runs"] for row in run_["rows"])
+    entry["primed"] = entry.get("primed", False) or seen
+    if seen:
+        print("Uyarı · ölçüm başladıktan sonra araç çıktısı üretildi; ölçüm 'önceden görülmüş' sayılacak.")
     entry.update(answeredAt=now, seconds=round(now - entry["startedAt"]),
                  services=sorted({s.strip() for s in services.split(",") if s.strip()}), team=team, note=note or "")
     save(data)
@@ -433,7 +440,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
     scope = sub.add_parser("scope")
-    scope.add_argument("action", choices=["init", "check"])
+    scope.add_argument("action", choices=["init", "check", "owner"])
+    scope.add_argument("value", nargs="?", help="owner için sorumlunun adı")
     base = sub.add_parser("baseline")
     base.add_argument("action", choices=["start", "answer"])
     base.add_argument("scenario")
@@ -466,8 +474,14 @@ def main(argv=None):
                 if SCOPE.exists():
                     raise ValueError(f"{SCOPE} zaten var")
                 shutil.copyfile(TEMPLATE, SCOPE)
-                print(f"Oluşturuldu: {SCOPE} · 'owner' alanına sorumlunun adını yazın.")
+                print(f"Oluşturuldu: {SCOPE} · sorumlu için: python pilot.py scope owner \"Ad Soyad\"")
                 return 0
+            if args.action == "owner":
+                data = load(SCOPE, None)
+                if data is None or not (args.value or "").strip():
+                    raise ValueError("Önce 'scope init'; sonra: python pilot.py scope owner \"Ad Soyad\"")
+                data["owner"] = args.value.strip()
+                SCOPE.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
             problems = scope_problems(load(SCOPE, {}))
             for item in problems:
                 print("  ✗ " + item)

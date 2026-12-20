@@ -4,12 +4,11 @@ Bu tur yalnızca yerel örneklerle yapılır. PR yorumu, Jira kartı, bildirim, 
 
 ## Sıra önemli
 
-Elle ölçümü araçtan **önce** al. Araç çıktısını gördükten sonra alınan ölçüm "önceden görülmüş" diye işaretlenir.
+Elle ölçümü araçtan **önce** al ve yanıtla; `run` komutunu ondan sonra çalıştır. Ölçüm başladıktan sonra araç çıktısı üretilirse ölçüm "önceden görülmüş" diye işaretlenir.
 
 ```powershell
 python pilot.py scope init
-# lab-local\pilot\scope.json içinde "owner" alanına sorumlunun adını yaz
-python pilot.py scope check
+python pilot.py scope owner "Ad Soyad"
 
 python pilot.py baseline start currency
 # Dosyaları elle incele: hangi servisler etkileniyor, önce hangi ekibe haber verilmeli?

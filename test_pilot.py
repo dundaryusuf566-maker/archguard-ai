@@ -4,6 +4,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -97,6 +98,19 @@ class PilotTests(unittest.TestCase):
         self.assertTrue(pilot.state()["baseline"]["layer"]["primed"])
         with self.assertRaises(ValueError):
             pilot.baseline_start("clean")
+
+    def test_answer_after_tool_run_is_primed_and_owner_command(self):
+        with patch("builtins.print"):
+            pilot.baseline_start("currency")
+            data = pilot.state()
+            data["runs"].append(dict(at=int(time.time()) + 1, rows=[dict(scenario="currency")]))
+            pilot.save(data)
+            pilot.baseline_answer("currency", "billing", "Faturalama", "")
+            self.assertTrue(pilot.state()["baseline"]["currency"]["primed"])
+            self.assertEqual(pilot.main(["scope", "owner", "Ad Soyad"]), 2)  # no scope yet
+            pilot.main(["scope", "init"])
+            self.assertEqual(pilot.main(["scope", "owner", "Ad Soyad"]), 0)
+        self.assertEqual(json.loads(pilot.SCOPE.read_text(encoding="utf-8"))["owner"], "Ad Soyad")
 
     def test_member_needs_setup_and_explanation(self):
         with patch("builtins.print"):
