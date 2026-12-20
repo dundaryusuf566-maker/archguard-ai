@@ -1,0 +1,11 @@
+{
+ "_not": "13.1 pilot kapsamı. 'python pilot.py scope init' bu dosyayı lab-local/pilot/scope.json olarak kopyalar. 'owner' alanına pilot sorumlusunun adını yazın.",
+ "phase": "yerel",
+ "repository": "archguard-ai-pilot/archguard-ai · ilk turda yalnızca examples/ altındaki yerel örnekler",
+ "decision": "ADR-017 §3 · PaymentCompleted v1 zorunlu alanları aynı sürümde korunur",
+ "team": "Faturalama",
+ "owner": "",
+ "allowed": ["yerel analiz", "önizleme", "prova"],
+ "forbidden": ["PR yorumu", "Jira kartı", "bildirim", "Rovo", "Confluence okuma", "Confluence yazma"],
+ "end": "Beş senaryo kaydedildi, en az bir başlangıç ölçümü alındı ve yerel kabul kararı yazıldı; ya da 14 gün doldu. Beklenmeyen bir dış yazma girişimi pilotu hemen durdurur."
+}

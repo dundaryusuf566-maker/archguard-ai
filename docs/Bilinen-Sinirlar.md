@@ -1,6 +1,6 @@
 # ArchGuard AI · Bilinen sınırlar
 
-Son güncelleme: 20 Aralık 2026 · 13.0 sonrası
+Son güncelleme: 20 Aralık 2026 · 13.1 sonrası
 
 Bu liste, ArchGuard'ın bugün yapamadığı veya yalnızca kısmen yaptığı işleri toplar. Her satırda etki, şimdilik uygulanan güvenli davranış ve sınırın ele alınacağı aşama yazılıdır. Bir sınır kapandığında satırı silmeyin. Satırı "Kapandı" bölümüne taşıyıp commit'i ekleyin.
 
@@ -45,6 +45,14 @@ Bu liste, ArchGuard'ın bugün yapamadığı veya yalnızca kısmen yaptığı i
 | D2 | Yük ölçümü yalnızca Python servislerinden oluşan üretilmiş çalışma alanlarında yapılır. Bellek, psutil kurulu değilse yalnızca Python ayırmasıdır (yorumlayıcı dahil değil). Hedefler bulut ortamındaki ilk ölçüme 10 kat pay bırakılarak kondu. | Gerçek, çok dilli bir depodaki süre farklı olabilir. | Çok dilli ölçüm `tools/scale.py` ile ayrıca yapılabilir. Rapor bellek yöntemini yazar. | Windows ölçümü (20 Aralık) hedeflerin içinde kaldı; hedefler değiştirilmedi. Gerçek depo ölçümü 13.1 pilot deposunda. |
 | D3 | Forge, derleme dakikası ve Rovo kotaları otomatik okunmaz; kişi sağlayıcı sayfasından `lab-local/quota.json` dosyasına yazar. | Değer yanlış girilirse araç yanlış karar verir. | Okuma zamanı zorunlu; eski ya da eksik değer "bilinmiyor" sayılır ve canlı işi durdurur. | 14.0 sonrası, sağlayıcıların okuma arayüzleri değerlendirilince. |
 | D4 | Yedek ve geri yükleme yalnızca örnek kuruluşla provada yapıldı. Gerçek kasa için ayrı bir yedek komutu yok; prova betiğindeki adımlar elle izlenir. | Gerçek bir geri yükleme denenmedi. | Prova her adımı (ayrı klasör, bağımsız doğrulama, yanlış anahtar, değiştirilmiş dosya, kuyruk) testle gösteriyor. | 13.1 pilotunda gerçek pilot kasasıyla bir kez. |
+
+## Pilot
+
+| # | Sınır | Etkisi | Şimdilik | Ele alınacağı yer |
+|---|---|---|---|---|
+| E1 | Elle başlangıç ölçümü yerel örneklerle yapılıyor ve bu örnekler proje boyunca birçok kez görüldü. Araç yalnızca pilot içinde önceden çalıştırılan senaryoyu "önceden görülmüş" diye işaretleyebilir. | Elle inceleme süresi ve kaçırılan servis sayısı gerçek bir ekibin ilk karşılaşmasını temsil etmez. | Raporda işaretleniyor; ölçüm önce elle, sonra araçla alınmalı. | İkinci turda, inceleyenin görmediği gerçek bir değişiklikle. |
+| E2 | Senaryolardaki beklenen çıktılar örneklerin nasıl kurulduğundan gelir. Yanlış alarm oranı bu beklentilere göre hesaplanır. | %0 yanlış alarm, gerçek bir depoda da %0 olacağı anlamına gelmez. | Raporda hesaplama dayanağı yazılı. | Salt okunur denemede gerçek PR'larla. |
+| E3 | İkinci üye ve canlı test yok. | Bağımsız inceleme ve canlı davranış kanıtlanmadı. | Raporda ikisi de "beklemede"; salt okunur deneme ve yazma yetkisi kapıları açılmaz. | İkinci üye hazır olduğunda ve canlı deneme açıkça onaylandığında. |
 
 ## İnceleme ve düzeltme
 

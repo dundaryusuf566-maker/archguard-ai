@@ -4,6 +4,19 @@
 
 Bu bölümdeki değişiklikler henüz bir sürüm paketine girmedi. Yeni paket, sürüm numarası verildiğinde üretilecek. O zamana kadar `release.py version` ve `package` komutları bu başlık yüzünden bilerek durur.
 
+### Aşama 13.1 · Sınırlı ekip pilotu (araçlar; insan adımları bekliyor)
+
+- **13.1.1 Kapsam:** `examples/pilot-scope.json` pilotun kapsamını tanımlıyor: depo, karar (ADR-017 §3), ekip (Faturalama), izin verilen ve yasak işlemler ve bitiş koşulu. `python pilot.py scope init` şablonu `lab-local/pilot/` klasörüne kopyalıyor; `scope check` boş alanları ve yerel aşamada izin verilmiş canlı işlemleri reddediyor.
+- **13.1.2 Başlangıç ölçümü:** `pilot.py baseline start` yalnızca değişikliği gösterip süreyi başlatıyor; araç çıktısını göstermiyor. `baseline answer` elle bulunan servisleri, ekibi ve süreyi kaydediyor. `compare`, elle bulunanı araçla karşılaştırıyor: elle kaçırılan servisler, araçta olmayanlar, ekip eşleşmesi ve süre farkı. Araç çıktısı ölçümden önce görüldüyse ölçüm "önceden görülmüş" diye işaretleniyor.
+- **13.1.3 Senaryolar:** `pilot.py run` beş senaryoyu çalıştırıyor: currency kaybı, temiz PR, katman ihlali, eksik ekip ve hizmet kesintisi. Analiz ayrı süreçte ve ağ erişimi kapalıyken çalışıyor. Her bağlantı girişimi beklenmeyen dış yazma sayılıyor ve pilotu durdurma nedeni oluyor. Her senaryo için beklenen çıktı, gerçek çıktı, süre ve gözlem (neden ve etki) kaydediliyor.
+- **13.1.4 İkinci üye:** `pilot.py member add` ikinci üyeyi inceleme yetkisiyle kaydediyor. `member done` iki şeyi istiyor: kurulumun sonucu ve üyenin bir uyarıyı kendi sözleriyle açıklaması. Bunlar olmadan raporda "beklemede" görünüyor.
+- **13.1.5 Karar:** `pilot.py issue`, `decide` ve `report` adımları `lab-local/pilot/report.md` raporunu üretiyor. Rapor yanlış alarm oranını, elle ve araçla bulunanların karşılaştırmasını ve sorumlusuyla açık sorunları içeriyor. Üç kapı ayrı değerlendiriliyor:
+  - Yerel kabul: kapsam tamam, beş senaryo geçti, ağ girişimi yok, başlangıç ölçümü var, açık kritik sorun yok ve karar yazıldıysa "kabul".
+  - Salt okunur deneme: ikinci üye ve canlı onay olmadan "beklemede".
+  - Yazma yetkisi: "verilmedi".
+- Saklama planı: `lab-local/pilot/` denetim kanıtı sayılıyor ve silinmiyor.
+- 6 yeni test eklendi (`test_pilot.py`).
+
 ### Aşama 13.0 · Operasyon ve dayanıklılık (yalnızca yerel)
 
 - **13.0.1 Ölçüm hedefleri:** `python tools/load_profile.py` küçük (20), orta (100) ve büyük (400 servis) çalışma alanlarında soğuk ve sıcak taramayı ayrı ölçüyor. Her boyut için ortanca, P95, en yavaş süre, tepe bellek, taranamayan dosya ve hatalı çalıştırma sayısı raporlanıyor. Her 50 serviste bir bozuk dosya bilerek ekleniyor; böylece "taranamayan dosya" sayısı doğrulanabiliyor. Hedefler `examples/ops-targets.json` dosyasında; gerekçeleri ve ilk ölçüm de orada. Rapor `lab-local/load-report.json` dosyasına yazılıyor.
