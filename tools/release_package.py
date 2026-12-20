@@ -47,10 +47,10 @@ CRITICAL = (
     "archguard.py", "erosion.py", "policy.py", "events_config.py", "accuracy.py", "review.py", "remediation.py",
     "dashboard.py", "dashboard.html", "dashboard.js", "workspace_analysis.py", "python_analysis.py",
     "java_analysis.py", "csharp_analysis.py", "rust_analysis.py", "api_analysis.py", "migration.py",
-    "secure_store.py", "identity.py", "observability.py", "reliability.py", "local_browser.py", "consumer-analysis.cjs",
+    "secure_store.py", "identity.py", "retention.py", "observability.py", "reliability.py", "local_browser.py", "consumer-analysis.cjs",
     "go-producer/main.go", "java-analyzer/ServiceScanner.java", "tools/project.py", "tools/release.py",
     "tools/release_package.py", "tools/release_handover.py", "tools/release-allowlist.txt", "tools/toolchain.py", "tools/strict_tests.py",
-    "tools/hygiene.py", "requirements-api.txt", "requirements-csharp.txt", "requirements-migrate.txt",
+    "tools/hygiene.py", "tools/isolation_check.py", "examples/retention.json", "requirements-api.txt", "requirements-csharp.txt", "requirements-migrate.txt",
     "requirements-rust.txt", "requirements-security.txt", "examples/architecture.json", "examples/services.json",
     "examples/accuracy/expected.json", "forge/manifest.yml", "jira-graph/manifest.yml",
 )

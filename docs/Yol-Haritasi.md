@@ -158,9 +158,9 @@ Güvenilen tek bilgisayardan birden fazla kullanıcının eriştiği ortama geç
   Reviewer, operator, auditor ve admin rollerini görevlerle karşılaştır. İnceleyici rapor özetini görsün, yönetim işlemi yapamasın. İkinci kişinin ayrı hesabını ve erişim kaldırma senaryosunu planla.
 - [x] **12.1.3 · Anahtar değişimini dene** · 19 Aralık · `secure … rekey | retire-key | enroll --replace`, `identity.py rotate-issuer`, `doctor` gizli değer taraması · Windows'ta doğrulandı (katı test 268/268; güvenlik demosunda anahtar 1→2, eski anahtar reddedildi, kopya silindi) · Sınır: I3, I4  
   Gizli değerleri çalışma dizininden ayır. Anahtar sürümünü kaydet, geçici kasada yeniden şifrelemeyi dene. Yarım kalan değişim ve eski anahtarın iptali için kurtarma adımlarını belgeye ekle.
-- [ ] **12.1.4 · Saklama kapsamını genişlet**  
+- [x] **12.1.4 · Saklama kapsamını genişlet** · 20 Aralık · `retention.py plan | apply`, `examples/retention.json` · Windows doğrulaması bekliyor · Sınır: I5  
   Şifreli kasa, düz HTML, JSON, yama yedekleri, CI çıktıları ve geçici kopyalar için ayrı saklama ve silme sorumlusu tanımla. Otomatik temizliği önce silinecek kayıtların listesiyle prova et.
-- [ ] **12.1.5 · İzolasyonu doğrula**  
+- [x] **12.1.5 · İzolasyonu doğrula** · 20 Aralık · `tools/isolation_check.py` · 22/22 denetim · Windows doğrulaması bekliyor  
   İki kuruluşta aynı depo ve rapor adlarını kullan. Yanlış kuruluş, iptal edilmiş erişim, anahtar değişimi ve silinmiş rapor senaryolarını çalıştır. Günlüklerde kaynak içeriği veya belirteç bulunmadığını kontrol et.
 
 **Kabul ölçütü** · Bir kullanıcı başka kuruluştaki veriyi okuyamaz. Yetki iptali sonraki istekte işler. Anahtar değişimi ve geri yükleme bağımsız bir örnek kasada kanıtlanır.

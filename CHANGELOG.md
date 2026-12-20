@@ -4,6 +4,17 @@
 
 Bu bölümdeki değişiklikler henüz bir sürüm paketine girmedi. Yeni paket, sürüm numarası verildiğinde üretilecek. O zamana kadar `release.py version` ve `package` komutları bu başlık yüzünden bilerek durur.
 
+### Aşama 12.1.4 · Saklama ve silme
+
+- Yeni `retention.py` ve [examples/retention.json](examples/retention.json). ArchGuard'ın bıraktığı her dosya türünün bir sorumlu rolü ve bir saklama süresi var. Şifreli kasa, eski kasa kopyaları, düz HTML ve JSON raporlar, yama önizlemeleri (kaynak kod içerir), test tarayıcısı profilleri (çerez içerebilir), aktarım kopyaları, sistemin geçici klasöründeki `archguard-*` kopyaları, sürüm paketleri ve günlükler ayrı kurallara bağlı. Politika geçmişi, geri bildirim, silme kaydı, yedekler ve kimlik dosyaları süresiz tutuluyor. CI çıktıları harici olarak işaretli; Bitbucket kendi süresiyle siliyor.
+- Temizlik önce listeliyor: `retention.py plan` silinecek her dosyayı türü, sorumlusu, yaşı ve boyutuyla yazıyor ve hiçbir şey silmiyor. Kuralı olmayan dosyalar ayrıca listeleniyor ve silinmiyor. `retention.py apply --plan …` yalnızca son 24 saatte çıkarılmış bir planı kabul ediyor. Yalnızca plandaki ve plandan sonra değişmemiş dosyaları siliyor; `lab-local` ve geçici `archguard-*` klasörleri dışındaki yolları reddediyor. Her çalıştırma `lab-local/retention-log.jsonl` dosyasına yazılıyor.
+
+### Aşama 12.1.5 · Yalıtım denetimi
+
+- Yeni `tools/isolation_check.py`. Aynı üç depoyu taşıyan üç kasa kuruluyor: `acme/alpha`, `acme/beta` ve aynı kuruluş adına sahip `globex/alpha`. İmzalı oturumlarla şunlar sınanıyor: yanlış kuruluş, aynı kimlikli rapor, erişimi kaldırılan kullanıcı, tek kasada anahtar değişimi, silinen rapor, yedekten geri yükleme ve anahtar değişiminden önce alınmış yedek. 22 denetimin hepsi geçti. Sonuç `lab-local/isolation.json` dosyasına yazılıyor.
+- Kaynak koda yerleştirilen rastgele bir işaret ile bütün anahtarlar ve oturumlar şu yerlerde aranıyor: çalışmanın ürettiği her dosya (veritabanının ham baytları dahil), her komut çıktısı ve çözülmüş denetim kayıtları. Hiçbiri bulunmadı. Bilerek eklenen bir sızıntının yakalandığı da testle doğrulanıyor.
+- Kılavuz: [examples/security.md](examples/security.md#retention). 6 yeni test eklendi.
+
 ### Aşama 12.1.3 · Anahtar değişimi
 
 - **Kasa anahtarı değiştirilebiliyor.** `archguard.py secure … rekey` komutu, `ARCHGUARD_VAULT_KEY` (eski) ve `ARCHGUARD_NEW_VAULT_KEY` (yeni) anahtarlarını kullanır. Süresi dolmamış her kaydı ayrı bir dosyaya yeni anahtarla yazar. Kopyadaki her kaydı yeni anahtarla okuyup asıllarıyla karşılaştırır. Doğrulama geçerse kopyayı devreye alır. Eski dosya `vault-keyN.retired.sqlite` adıyla kenara alınır. `retire-key` bu kopyayı siler; bundan sonra eski anahtar hiçbir şeyi açmaz.

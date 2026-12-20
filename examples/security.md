@@ -197,6 +197,53 @@ python review.py feedback bind --store lab-local/feedback.jsonl acme platform --
 
 Kasa yeni anahtara ancak dizin o anahtarla imzalanmışsa geçer; böylece kimse dışarıda kalmaz. Geçtiği anda eski anahtarla imzalanmış bütün oturumlar reddedilir, bu yüzden kullanıcılara yeni oturum verilmelidir. Bağlanmış politika deposu ve geri bildirim kaydı yalnızca eski anahtarın sahibi tarafından taşınabilir.
 
+<a id="retention"></a>
+
+## 12.1.4 · Saklama ve silme
+
+ArchGuard'ın bıraktığı her dosya türünün bir sorumlusu ve bir saklama süresi vardır. Kurallar [retention.json](retention.json) dosyasındadır. Kurallar yukarıdan aşağıya denenir; bir dosyaya ilk uyan kural uygulanır.
+
+| Tür | Sorumlu | Süre |
+|---|---|---|
+| Şifreli kasa | admin | Kasa içi süreler: önbellek 1, rapor 30, denetim 90 gün (`purge`) |
+| Kenara alınan eski kasa kopyaları | admin | 7 gün (tercihen `retire-key`) |
+| Kullanıcı dizinleri, politika geçmişi, geri bildirim, silme kaydı, yedekler | admin / auditor | Süresiz; denetim kanıtıdır |
+| Test tarayıcısı profilleri (çerez içerebilir) ve aktarım kopyaları | operator | 1 gün |
+| Temiz kurulum, devir ve paket doğrulama klasörleri (sistemin geçici klasörü) | operator | 2 gün |
+| Yama ve geçiş önizlemeleri (kaynak kod içerir), günlükler, önizleme görüntüleri | operator | 14 gün |
+| Düz HTML ve JSON raporlar | operator | 30 gün |
+| Sürüm paketleri | admin | 90 gün |
+| CI çıktıları (Bitbucket artifact) | operator | Harici: Bitbucket kendi süresiyle siler |
+
+Temizlik iki adımlıdır:
+
+```powershell
+python retention.py plan                                   # listeyi çıkarır, hiçbir şey silmez
+python retention.py apply --plan lab-local/retention-plan.json
+```
+
+- **`plan`:** Silinecek her dosyayı türü, sorumlusu, yaşı ve boyutuyla `lab-local/retention-plan.json` dosyasına yazar. Hiçbir kurala uymayan dosyaları ayrıca listeler. Bu dosyalar silinmez; önce onlar için bir kural eklenmelidir.
+- **`apply`:** Yalnızca son 24 saatte çıkarılmış bir planı kabul eder. Yalnızca plandaki dosyaları siler, ve yalnızca plandan sonra boyutu ya da değiştirilme zamanı değişmemişse. Değişmiş, kilitli ya da `lab-local` ve geçici `archguard-*` klasörleri dışında kalan her şey atlanır ve nedeniyle raporlanır. Boşalan klasörler kaldırılır. Her çalıştırma `lab-local/retention-log.jsonl` dosyasına bir satır ekler.
+
+<a id="isolation"></a>
+
+## 12.1.5 · Yalıtım denetimi
+
+```powershell
+python tools/isolation_check.py        # sonuç: lab-local/isolation.json
+```
+
+Denetim üç kasa kurar: `acme/alpha`, `acme/beta` ve `globex/alpha`. Sonuncusunun kuruluş adı aynıdır, ama müşterisi farklıdır. Üç kasada da aynı üç depo vardır. Denetim, imzalı oturumlarla şunları sınar:
+
+- **Yanlış kuruluş:** Bir kuruluşun oturumu ne kardeş kuruluşu ne de aynı adlı kuruluşu açar.
+- **Aynı rapor kimliği:** İki kasada aynı kimlikli rapor varsa her kasa kendi raporunu döndürür.
+- **Erişimi kaldırılan kullanıcı:** Sonraki isteği reddedilir; öbür kuruluşlar etkilenmez.
+- **Anahtar değişimi:** Bir kasanın anahtarı değiştirildiğinde eski anahtar o kasada reddedilir; diğer kasalar etkilenmez.
+- **Silinen rapor:** Aynı adlı rapor diğer kasada durur. Yedekten geri yüklenen rapor tekrar okunur.
+- **Eski yedek:** Anahtar değişiminden önce alınmış bir yedek yalnızca eski anahtarla açılır (bilinen sınır I3).
+
+Son olarak, depoların kaynak koduna yerleştirilen rastgele bir işaret aranır. Bütün kasa anahtarları, yayıncı anahtarı ve oturum değerleri de aranır. Arama, çalışmanın ürettiği her dosyada (veritabanının ham baytları dahil), her komut çıktısında ve çözülmüş denetim kayıtlarında yapılır. Hiçbiri bulunmamalıdır. Bir testte bu aramaya bilerek bir sızıntı eklenir ve aramanın onu yakaladığı doğrulanır.
+
 <a id="health"></a>
 
 ## 11.3 · Sistem sağlığı

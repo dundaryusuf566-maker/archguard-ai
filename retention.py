@@ -1,0 +1,256 @@
+"""Retention (stage 12.1.4): who keeps what, for how long, and a cleanup that lists before it deletes.
+
+The policy (examples/retention.json) names a category, an owner role and a maximum age for every
+kind of file ArchGuard leaves behind: the encrypted vault, plain HTML and JSON reports, patch
+previews (which contain source code), test-browser profiles (cookies), transfer and temporary
+copies, release packages and logs. Records that are evidence (policy history, feedback, the
+deletion log itself, backups, identity files) are kept; CI artifacts live in Bitbucket and are
+only listed.
+
+    python retention.py plan                     # writes lab-local/retention-plan.json, deletes nothing
+    python retention.py apply --plan lab-local/retention-plan.json
+
+``apply`` deletes exactly the files in a plan made in the last 24 hours, and only those whose
+size and modification time are unchanged since the plan; everything else is skipped and
+reported. Each run appends a line to lab-local/retention-log.jsonl.
+"""
+import argparse
+import hashlib
+import json
+import os
+import re
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+LOCAL = ROOT / "lab-local"
+POLICY = ROOT / "examples" / "retention.json"
+PLAN = LOCAL / "retention-plan.json"
+LOG = LOCAL / "retention-log.jsonl"
+SCHEMA = "archguard.retention/v1"
+PLAN_SCHEMA = "archguard.retention-plan/v1"
+OWNERS = ("reviewer", "operator", "auditor", "admin")
+PLAN_LIFETIME = 24 * 3600
+DAY = 86400
+
+
+def glob_regex(pattern):
+    out, i = "", 0
+    while i < len(pattern):
+        if pattern.startswith("**/", i):
+            out, i = out + "(?:.*/)?", i + 3
+        elif pattern.startswith("**", i):
+            out, i = out + ".*", i + 2
+        elif pattern[i] == "*":
+            out, i = out + "[^/]*", i + 1
+        else:
+            out, i = out + re.escape(pattern[i]), i + 1
+    return re.compile(out + r"\Z")
+
+
+def load_policy(path=POLICY):
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    if data.get("schema") != SCHEMA:
+        raise ValueError(f"Saklama politikası şeması {SCHEMA} olmalı")
+    seen = set()
+    for category in data["categories"]:
+        name = category.get("name")
+        if not name or name in seen:
+            raise ValueError(f"Kategori adı eksik veya tekrar ediyor: {name}")
+        seen.add(name)
+        if category.get("owner") not in OWNERS:
+            raise ValueError(f"{name}: sorumlu rol şunlardan biri olmalı: {', '.join(OWNERS)}")
+        modes = [bool(category.get("keep")), bool(category.get("external")), "maxAgeDays" in category]
+        if sum(modes) != 1:
+            raise ValueError(f"{name}: keep, external veya maxAgeDays'ten tam biri gerekli")
+        if "maxAgeDays" in category and not (isinstance(category["maxAgeDays"], int) and category["maxAgeDays"] >= 0):
+            raise ValueError(f"{name}: maxAgeDays sıfır veya pozitif tam sayı olmalı")
+        if not category.get("external") and not category.get("patterns"):
+            raise ValueError(f"{name}: desen gerekli")
+        category["_regex"] = [glob_regex(p) for p in category.get("patterns", [])]
+    return data
+
+
+def candidates(local=LOCAL, temp=None):
+    """(display path, real path) for files under lab-local and in the system temp folder's archguard-* folders."""
+    temp = Path(temp or tempfile.gettempdir())
+    roots = [(local, "lab-local")]
+    if temp.is_dir():
+        roots += [(entry, "{TEMP}/" + entry.name) for entry in sorted(temp.iterdir())
+                  if entry.name.startswith("archguard-") and entry.is_dir() and not entry.is_symlink()]
+    for base, label in roots:
+        if not base.is_dir():
+            continue
+        for folder, dirs, files in os.walk(base):
+            dirs[:] = sorted(d for d in dirs if not (Path(folder) / d).is_symlink())
+            for name in sorted(files):
+                path = Path(folder) / name
+                if path.is_symlink():
+                    continue
+                yield f"{label}/{path.relative_to(base).as_posix()}", path
+
+
+def classify(policy, shown):
+    for category in policy["categories"]:
+        if any(regex.match(shown) for regex in category["_regex"]):
+            return category
+    return None
+
+
+def plan(policy, now=None, local=LOCAL, temp=None):
+    now = time.time() if now is None else now
+    delete, kept, unclassified = [], {}, []
+    for shown, path in candidates(local, temp):
+        try:
+            info = path.stat()
+        except OSError:
+            continue
+        category = classify(policy, shown)
+        if category is None:
+            unclassified.append(shown)
+            continue
+        age = (now - info.st_mtime) / DAY
+        summary = kept.setdefault(category["name"], dict(files=0, bytes=0))
+        if category.get("keep") or age <= category["maxAgeDays"]:
+            summary["files"] += 1
+            summary["bytes"] += info.st_size
+            continue
+        delete.append(dict(path=shown, category=category["name"], owner=category["owner"], ageDays=round(age, 1),
+                           bytes=info.st_size, mtime=info.st_mtime_ns))
+    digest = hashlib.sha256(json.dumps([{k: v for k, v in c.items() if not k.startswith("_")}
+                                        for c in policy["categories"]], sort_keys=True).encode()).hexdigest()
+    return {"schema": PLAN_SCHEMA, "createdAt": int(now), "policyDigest": digest,
+            "categories": [{k: v for k, v in c.items() if not k.startswith("_")} for c in policy["categories"]],
+            "delete": delete, "kept": kept, "unclassified": unclassified}
+
+
+def resolve(shown, local=LOCAL, temp=None):
+    """Real path for a plan entry, refusing anything outside lab-local and the temp archguard-* folders."""
+    temp = Path(temp or tempfile.gettempdir()).resolve()
+    if shown.startswith("lab-local/"):
+        base, rest = Path(local).resolve(), shown[len("lab-local/"):]
+    elif shown.startswith("{TEMP}/archguard-"):
+        rest = shown[len("{TEMP}/"):]
+        base = temp
+    else:
+        raise ValueError(f"Plan dışarıdaki bir yolu içeriyor: {shown}")
+    path = (base / rest).resolve()
+    if base not in path.parents:
+        raise ValueError(f"Plan dışarıdaki bir yolu içeriyor: {shown}")
+    return path
+
+
+def apply(document, now=None, local=LOCAL, temp=None):
+    now = time.time() if now is None else now
+    if document.get("schema") != PLAN_SCHEMA:
+        raise ValueError("Bu bir saklama planı değil")
+    if not 0 <= now - document["createdAt"] <= PLAN_LIFETIME:
+        raise ValueError("Plan 24 saatten eski veya ileri tarihli; yeniden 'retention.py plan' çalıştırın")
+    deleted, skipped, by_category, freed = [], [], {}, 0
+    parents = set()
+    for entry in document["delete"]:
+        try:
+            path = resolve(entry["path"], local, temp)
+            info = path.stat()
+        except FileNotFoundError:
+            skipped.append(dict(path=entry["path"], reason="zaten yok"))
+            continue
+        except (OSError, ValueError) as error:
+            skipped.append(dict(path=entry["path"], reason=str(error)))
+            continue
+        if path.is_symlink() or info.st_size != entry["bytes"] or info.st_mtime_ns != entry["mtime"]:
+            skipped.append(dict(path=entry["path"], reason="plandan sonra değişti"))
+            continue
+        try:
+            path.unlink()
+        except OSError as error:
+            skipped.append(dict(path=entry["path"], reason=f"silinemedi: {error.__class__.__name__}"))
+            continue
+        deleted.append(entry["path"])
+        freed += entry["bytes"]
+        by_category[entry["category"]] = by_category.get(entry["category"], 0) + 1
+        parents.add(path.parent)
+    removed_dirs = 0
+    roots = {Path(local).resolve(), Path(temp or tempfile.gettempdir()).resolve()}
+    for folder in sorted(parents, key=lambda p: len(p.parts), reverse=True):
+        while folder not in roots and any(root in folder.parents for root in roots):
+            try:
+                folder.rmdir()  # only succeeds when empty
+            except OSError:
+                break
+            removed_dirs += 1
+            folder = folder.parent
+    record = dict(at=int(now), planCreatedAt=document["createdAt"], policyDigest=document["policyDigest"],
+                  deleted=len(deleted), bytes=freed, byCategory=by_category, emptyFoldersRemoved=removed_dirs,
+                  skipped=skipped)
+    log = Path(local) / LOG.name
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with log.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+    return record
+
+
+def size(value):
+    return f"{value / 1_048_576:.1f} MB" if value >= 1_048_576 else f"{value / 1024:.0f} KB"
+
+
+def plan_lines(document):
+    by = {}
+    for entry in document["delete"]:
+        files, total = by.get(entry["category"], (0, 0))
+        by[entry["category"]] = (files + 1, total + entry["bytes"])
+    yield "Saklama planı · hiçbir şey silinmedi"
+    for category in document["categories"]:
+        name = category["name"]
+        if category.get("external"):
+            yield f"  ↗ {category['label']} · sorumlu {category['owner']} · harici: {category.get('how', '')}"
+            continue
+        rule = "süresiz" if category.get("keep") else f"{category['maxAgeDays']} gün"
+        files, total = by.get(name, (0, 0))
+        kept = document["kept"].get(name, {})
+        line = f"  {'✗' if files else '·'} {category['label']} · sorumlu {category['owner']} · {rule}"
+        if files:
+            line += f" · silinecek {files} dosya ({size(total)})"
+        if kept.get("files"):
+            line += f" · kalacak {kept['files']} dosya"
+        yield line
+    if document["unclassified"]:
+        yield f"  ? Kuralı olmayan {len(document['unclassified'])} dosya (silinmez, kural eklenmeli):"
+        for shown in document["unclassified"][:10]:
+            yield f"      {shown}"
+    total = sum(entry["bytes"] for entry in document["delete"])
+    yield (f"Silinecek toplam {len(document['delete'])} dosya ({size(total)}). Listeyi inceleyin, ardından: "
+           "python retention.py apply --plan " + (PLAN.relative_to(ROOT).as_posix()))
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="retention.py", description=__doc__.split("\n\n")[0])
+    commands = parser.add_subparsers(dest="command", required=True)
+    make = commands.add_parser("plan", help="Silinecek dosyaların listesini çıkar; hiçbir şey silme")
+    make.add_argument("--policy", type=Path, default=POLICY)
+    make.add_argument("--out", type=Path, default=PLAN)
+    run = commands.add_parser("apply", help="Bir planı uygula: yalnızca listedeki ve değişmemiş dosyaları sil")
+    run.add_argument("--plan", type=Path, required=True)
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "plan":
+            document = plan(load_policy(args.policy))
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            args.out.write_text(json.dumps(document, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+            print("\n".join(plan_lines(document)))
+            return 0
+        record = apply(json.loads(args.plan.read_text(encoding="utf-8")))
+    except (ValueError, OSError, KeyError) as error:
+        print(f"Hata: {error}", file=sys.stderr)
+        return 2
+    print(f"Silindi · {record['deleted']} dosya ({size(record['bytes'])}) · boş klasör {record['emptyFoldersRemoved']}")
+    for item in record["skipped"]:
+        print(f"  Atlandı: {item['path']} · {item['reason']}")
+    print(f"Kayıt: {LOG.relative_to(ROOT).as_posix()}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
