@@ -1,0 +1,6 @@
+{
+ "_not": "Örnek şablon. lab-local/quota.json olarak kopyalayın. Değerleri sağlayıcının kendi sayfasından okuyun ve okuduğunuz zamanı yazın. Bilmediğiniz kaynağı boş bırakın: araç onu sıfır değil 'bilinmiyor' sayar.",
+ "forge": {"used": null, "limit": null, "measuredAt": null, "by": ""},
+ "pipelines": {"used": null, "limit": null, "measuredAt": null, "by": ""},
+ "rovo": {"used": null, "limit": null, "measuredAt": null, "by": ""}
+}

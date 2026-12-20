@@ -233,20 +233,21 @@ ADR belgesinden çıkarılan kuralı onaylanabilir bir taslak olarak hazırla. C
 Bir ekip kesinti, artan kuyruk veya kota belirsizliği yaşadığında neyi durduracağını, neleri koruyacağını ve nasıl geri döneceğini bilmeli.
 
 **Ön koşul** · 12.0–12.4 yerel yolları  
-**İlgili dosyalar** · reliability.py · observability.py · tools/scale.py
+**İlgili dosyalar** · reliability.py · observability.py · tools/scale.py · ops_queue.py · quota.py · tools/load_profile.py · tools/restore_drill.py · tools/incident_drill.py · docs/Olay-Kilavuzu.md
 
-- [ ] **13.0.1 · Ölçüm hedeflerini belirle**  
+- [x] **13.0.1 · Ölçüm hedeflerini belirle** · 20 Aralık · `tools/load_profile.py`, `examples/ops-targets.json` (gerekçe + ilk ölçüm) · Sınır: D2  
   Küçük, orta ve büyük depo örneklerinde soğuk ve sıcak süreleri ayrı ölç. P95, bellek, taranamayan dosya ve hata sayısını raporla. Hedefleri ilk ölçüm ve pilot ihtiyacıyla gerekçelendir.
-- [ ] **13.0.2 · Kuyruk ve kurtarma tasarla**  
+- [x] **13.0.2 · Kuyruk ve kurtarma tasarla** · 20 Aralık · `ops_queue.py`: kuruluş başına sıra, commit ve politika sürümüne sabitleme, kira süresi, `needs-reconcile` · Sınır: D1  
   Aynı kuruluşun eşzamanlı taramalarını sırala. Süresi dolan işin hangi commit ve politika sürümünde yeniden başlatılacağını belirle. Dış yazma sonucunu bilmeden tekrar deneme yapma.
-- [ ] **13.0.3 · Kota kaynaklarını ayır**  
+- [x] **13.0.3 · Kota kaynaklarını ayır** · 20 Aralık · `quota.py status --needs`, ölçüm zamanı, bilinmeyen ≠ 0, %75 durdurma · Sınır: D3  
   Yerel istek bütçesi, Forge rezervasyonu, derleme dakikaları ve Rovo kredileri için ayrı güncellik bilgisi tut. Ölçülemeyen tüketimi sıfır gösterme. Sınıra ulaşacak canlı işi başlatma.
-- [ ] **13.0.4 · Yedek ve geri yükleme provası yap**  
+- [x] **13.0.4 · Yedek ve geri yükleme provası yap** · 20 Aralık · `tools/restore_drill.py` (9 kontrol) · Sınır: D4  
   Örnek kasayı bağımsız klasörde doğrula. Anahtar, denetim geçmişi ve politika sürümü eşleşsin. Geri yüklemede eski kuyruk öğelerinin tekrar dış yazma yapmadığını kontrol et.
-- [ ] **13.0.5 · Olay kılavuzunu hazırla**  
+- [x] **13.0.5 · Olay kılavuzunu hazırla** · 20 Aralık · `docs/Olay-Kilavuzu.md`, `tools/incident_drill.py` (4 senaryo), her alarm için sonraki adım  
   Zaman aşımı, bozuk önbellek, kota belirsizliği ve yanlış ekip bildirimi için ilk müdahale, sorumlu, geri dönüş ve kapanış kanıtını yaz. Her senaryoyu kontrollü testle tekrar et.
 
-**Kabul ölçütü** · Yük raporu ve geri yükleme kaydı üretilir. Kesinti sonrası tek geçerli sonuç vardır. Bilinmeyen kotada dış işlem durur. Her alarmın uygulanabilir bir sonraki adımı bulunur.
+**Kabul ölçütü** · Yük raporu ve geri yükleme kaydı üretilir. Kesinti sonrası tek geçerli sonuç vardır. Bilinmeyen kotada dış işlem durur. Her alarmın uygulanabilir bir sonraki adımı bulunur.  
+**Durum (20 Aralık)** · Dört ölçüt de yerelde testle ve provalarla gösterildi; kuyruk henüz canlı akışlara bağlı değil (D1). Windows doğrulaması ve Windows'taki ilk yük ölçümü bekliyor.
 
 ## 13.1 · Sınırlı ekip pilotu
 

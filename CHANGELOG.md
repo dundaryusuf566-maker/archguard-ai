@@ -4,6 +4,24 @@
 
 Bu bölümdeki değişiklikler henüz bir sürüm paketine girmedi. Yeni paket, sürüm numarası verildiğinde üretilecek. O zamana kadar `release.py version` ve `package` komutları bu başlık yüzünden bilerek durur.
 
+### Aşama 13.0 · Operasyon ve dayanıklılık (yalnızca yerel)
+
+- **13.0.1 Ölçüm hedefleri:** `python tools/load_profile.py` küçük (20), orta (100) ve büyük (400 servis) çalışma alanlarında soğuk ve sıcak taramayı ayrı ölçüyor. Her boyut için ortanca, P95, en yavaş süre, tepe bellek, taranamayan dosya ve hatalı çalıştırma sayısı raporlanıyor. Her 50 serviste bir bozuk dosya bilerek ekleniyor; böylece "taranamayan dosya" sayısı doğrulanabiliyor. Hedefler `examples/ops-targets.json` dosyasında; gerekçeleri ve ilk ölçüm de orada. Rapor `lab-local/load-report.json` dosyasına yazılıyor.
+- **13.0.2 Kuyruk ve kurtarma:**
+  - Yeni `ops_queue.py` dosyası aynı kuruluşun taramalarını sırayla, tek tek çalıştırıyor. Farklı kuruluşlar birbirini beklemiyor.
+  - Her iş, kuyruğa eklendiği commit ve politika sürümüne sabit. Süresi dolan iş aynı değerlerle yeniden başlıyor (en çok 3 deneme).
+  - Dış yazma başlamış ve sonucu bilinmiyorsa iş kendiliğinden tekrarlanmıyor; `needs-reconcile` durumunda kontrol bekliyor. Bu sırada aynı kuruluşun sıradaki işleri de bekliyor. Kontrol `python ops_queue.py reconcile` ile kaydediliyor.
+- **13.0.3 Kota kaynakları:** Yeni `quota.py` dört kaynağı ayrı tutuyor: yerel istek bütçesi, Forge, derleme dakikaları ve Rovo. Her kaynağın ölçüm zamanı var. Okunmamış kaynak sıfır değil "bilinmiyor" sayılıyor; eski ölçüm "eski ölçüm" sayılıyor. Canlı iş, kullandığı kaynakların hepsi bilinmiyor, güncel değil ya da %75'in altında değilse başlamıyor (`quota.allow`, kuyruğun dış yazma kapısı). Şablon: `examples/quota.example.json`.
+- **13.0.4 Yedek ve geri yükleme:** `python tools/restore_drill.py` örnek kuruluşla provayı yapıyor; 9 kontrolden oluşuyor:
+  - Yedek ayrı klasöre alınıyor. SQLite dosyaları SQLite'ın kendi yedekleme yoluyla kopyalanıyor.
+  - Yedek tek başına doğrulanıyor: dosya özetleri, anahtar sürümü, denetim kaydı sayısı ve yürürlükteki politika sürümü eşleşmeli.
+  - Yanlış anahtar ve değiştirilmiş dosya reddediliyor.
+  - Geri yüklemede yarım kalan PR yorumu kendiliğinden tekrar yazılmıyor; kontrolden sonra sıradaki iş bir kez çalışıyor.
+  - Sonuç `lab-local/restore-drill.json` dosyasına yazılıyor.
+- **13.0.5 Olay kılavuzu:** Yeni `docs/Olay-Kilavuzu.md` zaman aşımı, bozuk önbellek, kota belirsizliği ve yanlış ekip bildirimi için şunları yazıyor: ilk müdahale, sorumlu, geri dönüş ve kapanış kanıtı. `python tools/incident_drill.py` dört senaryoyu geçici klasörde tekrarlıyor; 19 kontrolden oluşuyor. Paneldeki her alarmın yazılı bir sonraki adımı var (`observability.ALERT_ACTIONS`). Eylemi yazılmamış bir alarm testte hata veriyor.
+- Saklama planı: elle girilen ayar dosyaları (`quota.json`, `team-ids.json`, `rovo-readiness.json`, karar kopyası ve eşitleme hatası işareti) ve kuyruk artık yaşına bakılarak silinmiyor.
+- 14 yeni test eklendi (`test_operations.py`).
+
 ### Aşama 12.4 · Confluence kararları ve Rovo (yalnızca yerel)
 
 - **12.4.1 Kaynak sınırı:** Okunan sayfa tek siteye, `AA` alanına, 65676 numaralı sayfaya ve `ADR-017` başlığına bağlı. Kimliği tutsa bile başka alandan ya da başka başlıkla gelen sayfa reddediliyor. Kural şeması sürümü sabit (`RULE_SCHEMA = 1`). Analiz raporu kararın hangi kaynaktan geldiğini yazıyor: yerel Markdown kopyası, eşitlenmiş Confluence kopyası ya da canlı sayfa (`sourceLabel`). `python adr.py sources [--live]` kaynakları ve kural özetlerini yan yana gösteriyor.

@@ -1,6 +1,6 @@
 # ArchGuard AI · Bilinen sınırlar
 
-Son güncelleme: 20 Aralık 2026 · 12.4 sonrası
+Son güncelleme: 20 Aralık 2026 · 13.0 sonrası
 
 Bu liste, ArchGuard'ın bugün yapamadığı veya yalnızca kısmen yaptığı işleri toplar. Her satırda etki, şimdilik uygulanan güvenli davranış ve sınırın ele alınacağı aşama yazılıdır. Bir sınır kapandığında satırı silmeyin. Satırı "Kapandı" bölümüne taşıyıp commit'i ekleyin.
 
@@ -36,6 +36,15 @@ Bu liste, ArchGuard'ın bugün yapamadığı veya yalnızca kısmen yaptığı i
 | C1 | Taslak değerlendirmesi kelime kalıplarına dayanır ("önerilir", "kaldırılabilir", "yok say" gibi). Türkçe ve tek karar (ADR-017 §3) için yazıldı; başka biçimde yazılmış bir çekince ya da talimat kaçabilir. | "Önerilebilir" sonucu metnin doğru yorumlandığının kanıtı değildir. | Onay her zaman bir kişi ister; açık kuraldan farklı taslakta karar sahibinin adı zorunlu. 10 durumluk değerlendirme kümesi. | Yeni karar ve dil eklendikçe değerlendirme kümesi büyütülecek. |
 | C2 | Rovo ile canlı deneme yapılmadı. Rovo erişimi, kredi durumu ve kapsam doğrulanmadı; hazırlık dosyası boş. Değerlendirme yerel taslaklarla yapıldı. | Gerçek ajan yanıtlarının bu kontrollerden nasıl geçtiği bilinmiyor. | `rovo_adr.py readiness` canlı aşamayı bekletiyor. Durum "yalnızca yerel doğrulama". | Bilgiler doğrulanıp açık onay verilirse tek örnek deneme. |
 | C3 | İnceleme kaydı (`rovo-log.jsonl`) yerel ve imzasız bir dosyadır. Dosyaya yazabilen biri onay için gereken kaydı elle ekleyebilir. | Kayıt hile karşısında kanıt sayılmaz; yalnızca yanlışlıkla atlanan incelemeyi önler. | Pilot dosyası taslak özetini taşıdığı için onaydan sonra taslak değiştirilemez. | 13.0 denetim izi işiyle (imzalı kayıt). |
+
+## Operasyon ve dayanıklılık
+
+| # | Sınır | Etkisi | Şimdilik | Ele alınacağı yer |
+|---|---|---|---|---|
+| D1 | Tarama kuyruğu (`ops_queue.py`) tek bilgisayardaki bir SQLite dosyasıdır ve henüz Bitbucket hattına, Forge uygulamasına ve Jira otomasyonuna bağlanmadı. Bu akışlar 12.2–12.3'teki kendi korumalarıyla çalışıyor. | Kuruluş başına sıralama ve dış yazma kontrolü yalnızca yerel operasyonda geçerli. | Kuyruğun davranışı testle ve olay provasıyla gösterildi. | 13.1 pilotunda yerel otomasyonun kuyruğu kullanması. |
+| D2 | Yük ölçümü yalnızca Python servislerinden oluşan üretilmiş çalışma alanlarında yapılır. Bellek, psutil kurulu değilse yalnızca Python ayırmasıdır (yorumlayıcı dahil değil). Hedefler bulut ortamındaki ilk ölçüme 10 kat pay bırakılarak kondu. | Gerçek, çok dilli bir depodaki süre farklı olabilir. | Çok dilli ölçüm `tools/scale.py` ile ayrıca yapılabilir. Rapor bellek yöntemini yazar. | Windows'taki ilk ölçümden sonra hedeflerin gözden geçirilmesi; 13.1 pilot deposu. |
+| D3 | Forge, derleme dakikası ve Rovo kotaları otomatik okunmaz; kişi sağlayıcı sayfasından `lab-local/quota.json` dosyasına yazar. | Değer yanlış girilirse araç yanlış karar verir. | Okuma zamanı zorunlu; eski ya da eksik değer "bilinmiyor" sayılır ve canlı işi durdurur. | 14.0 sonrası, sağlayıcıların okuma arayüzleri değerlendirilince. |
+| D4 | Yedek ve geri yükleme yalnızca örnek kuruluşla provada yapıldı. Gerçek kasa için ayrı bir yedek komutu yok; prova betiğindeki adımlar elle izlenir. | Gerçek bir geri yükleme denenmedi. | Prova her adımı (ayrı klasör, bağımsız doğrulama, yanlış anahtar, değiştirilmiş dosya, kuyruk) testle gösteriyor. | 13.1 pilotunda gerçek pilot kasasıyla bir kez. |
 
 ## İnceleme ve düzeltme
 
