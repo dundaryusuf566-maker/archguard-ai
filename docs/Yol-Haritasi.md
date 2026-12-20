@@ -285,7 +285,7 @@ Tek kişiyle yerel kabul testi yap. İkinci üye hazır olduğunda bağımsız b
   Kurulum, veri akışı, erişim iptali, kayıt silme, hata giderme ve iletişim sorumlusunu yaz. Ekran görüntülerinde yalnız sentetik veri kullan. Demo için kısa bir PR hikâyesi hazırla.
 - [x] **14.0.4 · Kademeli dağıtımı planla** · 20 Aralık · `docs/Kademeli-Dagitim.md` (6 basamak, hiçbiri çalıştırılmadı)  
   Mevcut test ortamı dışında kurulum yapmadan önce hedef, izinler, maliyet ve geri alma adımlarını yeniden onaylat. Önce okuma, ardından tek hedefli yazma denemesi planla. Başarısızsa önceki sürüme dön.
-- [x] **14.0.5 · Kapanış ve sonraki kapsam** · 20 Aralık · yerel araç: yayınla · bulut entegrasyonları: bekle · GitHub desteği: bekle (15.0) · imza Yusuf Dündar · GitHub'a gönderim ayrı adım  
+- [x] **14.0.5 · Kapanış ve sonraki kapsam** · 20 Aralık · yerel araç: yayınla · bulut entegrasyonları: bekle · GitHub desteği: bekle (15.0) · imza Yusuf Dündar · 20 Aralık: herkese açık GitHub deposu `dundaryusuf566-maker/archguard-ai`, `main` ve `v0.13.0-rc.1` gönderildi  
   Yetkili kişi sürüm kararını imzalasın. GitHub adaptörü seçilirse ayrı olay doğrulaması, izinler, PR eşlemesi ve yinelenen olay testleri aç. Genel dağıtımı ayrıca değerlendir.
 
 **Kabul ölçütü** · Yayın kararı hangi özelliklerin doğrulandığını tek tek gösterir. Etiket, push, Forge dağıtımı ve dış duyuru yalnızca ilgili onay sonrasında yapılır.

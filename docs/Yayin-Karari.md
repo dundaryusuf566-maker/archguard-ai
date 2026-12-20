@@ -16,6 +16,7 @@ Bu belge uzak depoya gönderme (push) ve etiketleme kararını hazırlar. Karar�
 - **Commit yazarı:** Geçmiş olduğu gibi bırakıldı; commit kimlikleri ve sürüm kaydı geçerli kalır. Eski yer tutucu kimlikler `.mailmap` ile Yusuf Dündar'a eşlendi. Bu depoda sonraki commit'ler `Yusuf Dündar <237301549+dundaryusuf566-maker@users.noreply.github.com>` kimliğiyle yapılır (GitHub'ın gizli e-posta adresi).
 - **Etiket:** `v0.13.0-rc.1` açıklamalı etiketi paketlenen commit'e (`cf900a7`) kondu. Mesajında içerik özeti, ZIP SHA-256, sürüm kaydı özeti ve karar var. Etiket imzasız (O5).
 - **Dal:** `release/11.4-sources` → GitHub `main`.
+- **Gönderim (20 Aralık 18:48):** Proje sahibi depoyu herkese açık olarak açtı ve kendi bilgisayarından gönderdi. GitHub'da `main` = `6462e34`, `v0.13.0-rc.1` etiketi (`c2ec2b9`) → `cf900a7`. Uzak depo `git ls-remote` ile doğrulandı. Zorla gönderme yapılmadı.
 - **Yerel sürüm kararı:** yerel araç yayınla · bulut entegrasyonları bekle · GitHub desteği bekle (sürüm kaydı özeti `ec3484ab…`).
 
 ## Seçenekler (12.0.5'te hazırlanan)
