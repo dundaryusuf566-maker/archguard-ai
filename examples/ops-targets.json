@@ -13,6 +13,13 @@
   "large": {"coldP95Ms": 1199, "warmP95Ms": 295},
   "memory": "tracemalloc ile 29–33 MiB (yalnızca Python ayırması)"
  },
+ "windowsMeasurement": {
+  "where": "Windows 11 · Python 3.13 · 5 tekrar · psutil RSS · 20 Aralık 2026",
+  "small": {"coldP95Ms": 843, "warmP95Ms": 513, "peakMiB": 40.2},
+  "medium": {"coldP95Ms": 3079, "warmP95Ms": 547, "peakMiB": 41.9},
+  "large": {"coldP95Ms": 10161, "warmP95Ms": 623, "peakMiB": 43.9},
+  "review": "Hedefler değiştirilmedi. Soğuk taramada ortanca ile P95 arasında büyük fark var (büyük: 4,1 sn ortanca, 10,2 sn P95); ilk çalıştırmalar disk ve Git önbelleği ısınmadan yavaş. Büyük boyutta soğuk P95 hedefin üçte biri, bellek hedefin onda birinin altında. Sıcak tarama soğuktan 6–16 kat hızlı; önbellek işe yarıyor."
+ },
  "sizes": {
   "small": {"coldP95Ms": 5000, "warmP95Ms": 3000, "peakMiB": 512},
   "medium": {"coldP95Ms": 10000, "warmP95Ms": 5000, "peakMiB": 512},

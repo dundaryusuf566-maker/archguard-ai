@@ -247,7 +247,7 @@ Bir ekip kesinti, artan kuyruk veya kota belirsizliği yaşadığında neyi durd
   Zaman aşımı, bozuk önbellek, kota belirsizliği ve yanlış ekip bildirimi için ilk müdahale, sorumlu, geri dönüş ve kapanış kanıtını yaz. Her senaryoyu kontrollü testle tekrar et.
 
 **Kabul ölçütü** · Yük raporu ve geri yükleme kaydı üretilir. Kesinti sonrası tek geçerli sonuç vardır. Bilinmeyen kotada dış işlem durur. Her alarmın uygulanabilir bir sonraki adımı bulunur.  
-**Durum (20 Aralık)** · Dört ölçüt de yerelde testle ve provalarla gösterildi; kuyruk henüz canlı akışlara bağlı değil (D1). Windows doğrulaması ve Windows'taki ilk yük ölçümü bekliyor.
+**Durum (20 Aralık)** · Dört ölçüt de yerelde testle ve provalarla gösterildi; kuyruk henüz canlı akışlara bağlı değil (D1). Windows'ta doğrulandı: katı test 310/310, yük ölçümü hedeflerde (büyük çalışma alanı soğuk P95 10,2 sn / hedef 30 sn, sıcak 0,6 sn, 44 MiB), yedek provası 9/9, olay provası 19/19.
 
 ## 13.1 · Sınırlı ekip pilotu
 
