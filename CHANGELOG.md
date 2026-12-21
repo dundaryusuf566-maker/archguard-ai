@@ -16,6 +16,7 @@
 - 26 yeni test (`test_sarif.py`, `test_pr_review.py`, `test_packaging.py`, `test_i18n.py`).
 - **İlk GitHub CI çalıştırması (20 Aralık, `57f38e5`):** Ubuntu'da kurulum ve katı test 343/343 geçti. Docker imajı GitHub'da derlendi, analiz konteynerde doğru sonucu verdi. İki hata bulundu ve düzeltildi:
   - Windows'ta 3 test kaldı. Neden: çalıştırıcının geçici klasörü kısa adla (`RUNNER~1`) geliyor. Yolun "gerçek" biçimiyle karşılaştıran iki yer bunu bağlantı ya da depo dışı sandı: toplu düzeltmede "kaynak değişti" hatası verildi, sürüm envanterinde yerel dosyaya başvuru gözden kaçtı. Artık iki taraf da çözümlenmiş yolla karşılaştırılıyor; çalışma alanı denetimi de aynı biçimde. Aynı klasöre başka adla (Windows'ta junction, Linux'ta sembolik bağ) ulaşan yeni regresyon testi düzeltme olmadan kalıyor (`test_path_alias.py`). Sürüm envanteri aynı başvuruyu artık bir kez sayıyor.
+  - İkinci çalıştırmada Ubuntu, Windows testleri ve imaj geçti; Windows'taki "Tek komut" adımı kaldı: Türkçe çıktı, `ı` harfini gösteremeyen bir kanala (cp1252) yazılırken program çöktü. `archguard` komutu ve `archguard.py` artık böyle bir kanalda UTF-8'e geçiyor, etkileşimli konsolda gösterilemeyen harfi değiştiriyor; çökmüyor (`i18n.safe_console`, testli).
   - İmaj duman testinde konteyner, ayrıcalıksız kullanıcı olarak bağlanan klasöre yazamadı (`Permission denied: archguard.sarif`). Test ve belgelerdeki `docker run` örnekleri artık çalıştıranın kullanıcı kimliğini veriyor (`--user "$(id -u):$(id -g)"`).
 
 ## 0.13.0-rc.1 · Yerel sürüm adayı · 20 Aralık 2026

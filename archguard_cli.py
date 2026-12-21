@@ -42,6 +42,8 @@ def usage():
 
 
 def main(argv=None):
+    from i18n import safe_console
+    safe_console()
     args = list(sys.argv[1:] if argv is None else argv)
     if not args or args[0] in ("-h", "--help", "help"):
         print(usage())

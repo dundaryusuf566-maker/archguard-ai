@@ -29,3 +29,21 @@ def language(lang=None):
 def t(key, lang=None, **values):
     text = catalog(language(lang))[key]
     return text.format(**values) if values else text
+
+
+def safe_console(streams=None):
+    """Never crash on a console or pipe that cannot show Turkish letters (e.g. cp1252 on a Windows CI
+    runner): pipes and files get UTF-8, an interactive console keeps its encoding and replaces what it
+    cannot show."""
+    import sys
+    for stream in streams or (sys.stdout, sys.stderr):
+        encoding = (getattr(stream, "encoding", None) or "").replace("-", "").lower()
+        if encoding == "utf8" or not hasattr(stream, "reconfigure"):
+            continue
+        try:
+            if stream.isatty():
+                stream.reconfigure(errors="replace")
+            else:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+        except (ValueError, OSError):
+            pass

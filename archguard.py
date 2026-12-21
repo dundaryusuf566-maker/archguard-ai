@@ -482,4 +482,6 @@ def main():
 
 
 if __name__ == "__main__":
+    from i18n import safe_console
+    safe_console()
     sys.exit(main())

@@ -51,6 +51,19 @@ class CatalogTests(unittest.TestCase):
         with self.assertRaises(KeyError):
             i18n.t("yok.boyle.bir.anahtar")
 
+    def test_console_without_turkish_letters_does_not_crash(self):
+        # The first Windows CI run failed here: a cp1252 pipe cannot encode "ı".
+        import subprocess
+        import sys
+        env = dict(os.environ, PYTHONIOENCODING="cp1252")
+        env.pop("PYTHONUTF8", None)
+        for command in (["archguard_cli.py", "check"], ["archguard.py"]):
+            run = subprocess.run([sys.executable, *command, "examples/published.json", "examples/proposed.json",
+                                  "--consumers", "examples/consumers"], cwd=ROOT, env=env, capture_output=True,
+                                 timeout=300)
+            self.assertEqual(run.returncode, 1, run.stderr.decode("utf-8", "replace")[-400:])
+            self.assertIn("currency", run.stdout.decode("utf-8"))
+
     def test_english_documents_exist_and_link(self):
         readme = (ROOT / "README.en.md").read_text(encoding="utf-8")
         for target in ("docs/en/Installation.md", "docs/en/Policy-Guide.md", "LICENSE"):
