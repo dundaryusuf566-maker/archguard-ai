@@ -19,6 +19,8 @@ had started a PR comment when the "backup" was taken. Then it
 Nothing outside the temporary folders is touched and nothing is sent. The result goes to
 lab-local/restore-drill.json. Needs the cryptography package (python tools/project.py security).
 """
+__import__("sys").path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))  # i18n is in the project root
+from i18n import tr
 import hashlib
 import json
 import secrets
@@ -111,9 +113,9 @@ def verify(dest, master):
     for rel, digest in manifest["files"].items():
         path = dest / rel
         if not path.is_file():
-            problems.append(f"eksik dosya: {rel}")
+            problems.append(tr('eksik dosya: {0}', rel))
         elif sha(path) != digest:
-            problems.append(f"özet tutmuyor: {rel}")
+            problems.append(tr('özet tutmuyor: {0}', rel))
     if problems:
         return problems
     try:
@@ -122,16 +124,16 @@ def verify(dest, master):
         return ["anahtar bu yedeği açmıyor"]
     try:
         if vault.version != manifest["keyVersion"]:
-            problems.append(f"anahtar sürümü {vault.version}, beklenen {manifest['keyVersion']}")
+            problems.append(tr('anahtar sürümü {0}, beklenen {1}', vault.version, manifest['keyVersion']))
         events = list(vault.events())
         if len(events) != manifest["audits"]:
-            problems.append(f"denetim kaydı {len(events)}, beklenen {manifest['audits']}")
+            problems.append(tr('denetim kaydı {0}, beklenen {1}', len(events), manifest['audits']))
     finally:
         vault.db.close()
     store = policy.PolicyStore(dest / "policy-store")
     head = store.head()
     if (head["active"], head["digest"]) != (manifest["policy"]["active"], manifest["policy"]["digest"]):
-        problems.append("yürürlükteki politika sürümü yedekle eşleşmiyor")
+        problems.append(tr('yürürlükteki politika sürümü yedekle eşleşmiyor'))
     try:
         store.record(head["active"])
     except policy.PolicyError as error:
@@ -144,7 +146,7 @@ def restore(dest, target, master):
     shutil.copytree(dest, target)
     problems = verify(target, master)
     if problems:
-        raise ValueError("Geri yüklenen kopya doğrulanamadı: " + "; ".join(problems))
+        raise ValueError(tr('Geri yüklenen kopya doğrulanamadı: ') + "; ".join(problems))
     queue = Queue(target / "queue.sqlite")
     try:
         return queue.mark_restored()
@@ -223,7 +225,7 @@ def run():
                   note="Örnek kuruluşla geçici klasörde yapılan prova; gerçek kasa ve politika deposu kullanılmadı.")
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print(f"Sonuç · {sum(c['passed'] for c in checks)}/{len(checks)} kontrol · {OUT}")
+    print(tr('Sonuç · {0}/{1} kontrol · {2}', sum(c['passed'] for c in checks), len(checks), OUT))
     return report
 
 

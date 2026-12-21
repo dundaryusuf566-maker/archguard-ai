@@ -1,4 +1,5 @@
 """Directed service dependencies and shared database resources."""
+from i18n import N_, tr
 from collections import Counter, defaultdict, deque
 
 import policy as policies
@@ -17,7 +18,7 @@ def validate(policy):
 def validate_engine(policy):
     if (not isinstance(policy, dict)
             or set(policy) - {"modules", "hosts"} != {"layers", "allows", "forbidden"}):
-        raise ValueError("Mimari politika alanları geçersiz")
+        raise ValueError(tr('Mimari politika alanları geçersiz'))
     layers, allows, forbidden = policy["layers"], policy["allows"], policy["forbidden"]
     if (not isinstance(layers, dict) or not layers or not isinstance(allows, dict)
             or not isinstance(forbidden, list)
@@ -29,14 +30,14 @@ def validate_engine(policy):
             or any(not isinstance(pair, list) or len(pair) != 2 or pair[0] == pair[1]
                    or any(not isinstance(s, str) or s not in layers for s in pair)
                    for pair in forbidden)):
-        raise ValueError("Katman veya yasaklı bağımlılık tanımı geçersiz")
+        raise ValueError(tr('Katman veya yasaklı bağımlılık tanımı geçersiz'))
     for key in ("modules", "hosts"):
         mapping = policy.get(key, {})
         if not isinstance(mapping, dict) or any(
                 not name or name != name.strip() or name.endswith("/") or
                 (key == "hosts" and ("/" in name or name != name.lower() or "@" in name)) or
                 not isinstance(service, str) or service not in layers for name, service in mapping.items()):
-            raise ValueError(f"Geçersiz servis eşlemesi: {key}")
+            raise ValueError(tr('Geçersiz servis eşlemesi: {0}', key))
 
 
 def resolve(scans, policy, sites):
@@ -196,7 +197,7 @@ def coverage(sites, unresolved, unpublished, unparsed=()):
     total = resolved + len(unresolved)
     return {"resolved": resolved, "unresolved": len(unresolved), "candidates": total,
             "ratio": round(100 * resolved / total, 2) if total else None,
-            "denominator": "kanıtı bulunan bağlantı adayları (çözümlenen + çözümlenemeyen)",
+            "denominator": tr("kanıtı bulunan bağlantı adayları (çözümlenen + çözümlenemeyen)"),
             "unresolvedByKind": dict(sorted(Counter(item["kind"] for item in unresolved).items())),
             "servicesWithGaps": sorted({item["service"] for item in unresolved if item.get("service")}),
             "unpublishedTopics": len(unpublished), "unparsedFiles": len(unparsed),
@@ -212,8 +213,8 @@ def compliance(score, bad, unresolved, unpublished):
     return "partial" if unresolved or unpublished else "full"
 
 
-COMPLIANCE = {"full": "tam uyum", "partial": "kısmi kapsam, tam uyum doğrulanamadı",
-              "violations": "ihlal var", "unmeasured": "ölçülemedi"}
+COMPLIANCE = {"full": N_("tam uyum"), "partial": N_("kısmi kapsam, tam uyum doğrulanamadı"),
+              "violations": N_("ihlal var"), "unmeasured": N_("ölçülemedi")}
 
 
 def compare_snapshots(before, after):
@@ -232,56 +233,52 @@ def compare_snapshots(before, after):
             "existing": len(old.keys() & new.keys())}
 
 
-LABELS = {"layer": "Katman ihlali", "forbidden": "Yasaklı bağımlılık",
-          "cycle": "Döngü", "unmapped": "Tanımsız servis"}
+LABELS = {"layer": N_("Katman ihlali"), "forbidden": N_("Yasaklı bağımlılık"),
+          "cycle": N_("Döngü"), "unmapped": N_("Tanımsız servis")}
 
 
 def lines(result):
     def score(snapshot):
-        return "ölçülemedi" if snapshot["score"] is None else f"{snapshot['score']:g}/100"
+        return tr("ölçülemedi") if snapshot["score"] is None else f"{snapshot['score']:g}/100"
     after = result["after"]
     def scope(snapshot):
         cov = snapshot.get("coverage")
         if not cov:
             return ""
-        ratio = "ölçülemedi" if cov["ratio"] is None else f"%{cov['ratio']:g}"
-        state = COMPLIANCE[snapshot["compliance"]]
+        ratio = tr("ölçülemedi") if cov["ratio"] is None else f"%{cov['ratio']:g}"
+        state = tr(COMPLIANCE[snapshot["compliance"]])
         if snapshot["compliance"] == "partial":
-            reasons = [f"{cov['unresolved']} çözümlenemeyen bağlantı"] if cov["unresolved"] else []
+            reasons = [tr("{0} çözümlenemeyen bağlantı", cov["unresolved"])] if cov["unresolved"] else []
             if cov["unpublishedTopics"]:
-                reasons.append(f"{cov['unpublishedTopics']} yayıncısı bulunamayan konu")
+                reasons.append(tr('{0} yayıncısı bulunamayan konu', cov['unpublishedTopics']))
             if cov.get("unparsedFiles"):
-                reasons.append(f"{cov['unparsedFiles']} ayrıştırılamayan dosya")
-            state = "tam uyum doğrulanamadı (" + ", ".join(reasons) + ")"
-        return f" · kapsam {ratio} ({cov['resolved']}/{cov['candidates']}) · {state}"
+                reasons.append(tr('{0} ayrıştırılamayan dosya', cov['unparsedFiles']))
+            state = tr("tam uyum doğrulanamadı ({0})", ", ".join(reasons))
+        return tr(" · kapsam {0} ({1}/{2}) · {3}", ratio, cov["resolved"], cov["candidates"], state)
     if "before" in result:
-        yield f"Mimari uyum · {score(result['before'])} -> {score(after)}{scope(after)}"
-        yield (f"Yeni {len(result['introduced'])} · Mevcut {result['existing']} · "
-               f"Çözülen {len(result['resolved'])}")
+        yield tr("Mimari uyum · {0} -> {1}{2}", score(result["before"]), score(after), scope(after))
+        yield (tr('Yeni {0} · Mevcut {1} · Çözülen {2}', len(result['introduced']), result['existing'], len(result['resolved'])))
     else:
-        yield f"Mimari uyum · {score(after)}{scope(after)}"
+        yield tr("Mimari uyum · {0}{1}", score(after), scope(after))
     if "policy" in after:
         stamp = after["policy"]
-        version = f" · sürüm {stamp['version']}" if "version" in stamp else ""
-        yield f"Politika · {stamp['id']}{version} · {stamp['digest'][:19]}"
-    yield (f"Bağımlılık {after['dependencies']} · Uyumsuz {after['noncompliant']} · "
-           f"Yayımcısı bulunamayan konu {len(after['unresolvedTopics'])}")
+        version = tr(" · sürüm {0}", stamp["version"]) if "version" in stamp else ""
+        yield tr('Politika · {0}{1} · {2}', stamp['id'], version, stamp['digest'][:19])
+    yield (tr('Bağımlılık {0} · Uyumsuz {1} · Yayımcısı bulunamayan konu {2}', after['dependencies'], after['noncompliant'], len(after['unresolvedTopics'])))
     for item in after.get("waived", []):
         exception = item["exception"]
-        yield (f"İstisna · {exception['id']} · {item.get('ruleId', item['rule'])} · {item['consumer']} -> "
-               f"{item['provider']} · sahip {exception['owner']} · bitiş {exception['expires']}")
+        yield (tr('İstisna · {0} · {1} · {2} -> {3} · sahip {4} · bitiş {5}', exception['id'], item.get('ruleId', item['rule']), item['consumer'], item['provider'], exception['owner'], exception['expires']))
     for identifier in after.get("expiredExceptions", []):
-        yield f"Süresi dolmuş istisna · {identifier} artık uygulanmıyor"
+        yield tr('Süresi dolmuş istisna · {0} artık uygulanmıyor', identifier)
     shared = [db for db in after["databases"] if len(db["services"]) > 1]
-    yield (f"Ortak PostgreSQL {len(shared)} · Çözümlenemeyen başvuru {len(after['unresolvedReferences'])}")
+    yield (tr('Ortak PostgreSQL {0} · Çözümlenemeyen başvuru {1}', len(shared), len(after['unresolvedReferences'])))
     for db in shared:
-        yield "Ortak veritabanı · " + ", ".join(db["services"])
+        yield tr("Ortak veritabanı · {0}", ", ".join(db["services"]))
     for item in result.get("introduced", after["violations"]):
         edge = item["evidence"][0]
         hit = edge.get("caller") or edge["subscriber"]
         rule = f" · {item['ruleId']} [{item['severity']}]" if "ruleId" in item else ""
-        yield (f"{LABELS[item['rule']]}{rule} · {' -> '.join(item['path'])} · {item['kind']} · {item['topic']} · "
+        yield (f"{tr(LABELS[item['rule']])}{rule} · {' -> '.join(item['path'])} · {item['kind']} · {item['topic']} · "
                f"{hit['file']}:{hit['line']}")
     for item in after.get("coverage", {}).get("criticalGaps", []):
-        yield (f"Kritik serviste çözümlenemeyen bağlantı · {item['service']} · {item['kind']} · "
-               f"{item.get('file', '?')}:{item.get('line', '?')}")
+        yield (tr('Kritik serviste çözümlenemeyen bağlantı · {0} · {1} · {2}:{3}', item['service'], item['kind'], item.get('file', '?'), item.get('line', '?')))

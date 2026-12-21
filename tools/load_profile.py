@@ -12,6 +12,8 @@ Memory is the process RSS when psutil is installed (python tools/project.py perf
 is Python's own allocation peak (tracemalloc) and the report says so, because that figure leaves
 out the interpreter itself. The report goes to lab-local/load-report.json.
 """
+__import__("sys").path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))  # i18n is in the project root
+from i18n import tr
 import argparse
 import json
 import math
@@ -135,18 +137,18 @@ def measure(size, services, repeats, psutil):
 def assess(row, target):
     reasons = []
     if row["errors"]:
-        reasons.append(f"{row['errors']} çalıştırma hata verdi")
+        reasons.append(tr('{0} çalıştırma hata verdi', row['errors']))
     for kind in ("cold", "warm"):
         if row[kind] is None:
-            reasons.append(f"{kind} ölçümü yok")
+            reasons.append(tr('{0} ölçümü yok', kind))
         elif row[kind]["p95"] > target[f"{kind}P95Ms"]:
             reasons.append(f"{kind} P95 {row[kind]['p95']} ms > hedef {target[kind + 'P95Ms']} ms")
     if row["peakMiB"] > target["peakMiB"]:
         reasons.append(f"bellek {row['peakMiB']} MiB > hedef {target['peakMiB']} MiB")
     if row["unparsed"] != row["plantedBroken"]:
-        reasons.append(f"taranamayan dosya {row['unparsed']}, beklenen {row['plantedBroken']}")
+        reasons.append(tr('taranamayan dosya {0}, beklenen {1}', row['unparsed'], row['plantedBroken']))
     if row["warmCacheMisses"]:
-        reasons.append(f"sıcak çalıştırmada {row['warmCacheMisses']} önbellek kaçağı")
+        reasons.append(tr('sıcak çalıştırmada {0} önbellek kaçağı', row['warmCacheMisses']))
     return reasons
 
 
@@ -158,7 +160,7 @@ def main(argv=None):
     parser.add_argument("--out", type=Path, default=OUT)
     args = parser.parse_args(argv)
     if not 3 <= args.repeats <= 30:
-        print("Tekrar sayısı 3 ile 30 arasında olmalı", file=sys.stderr)
+        print(tr('Tekrar sayısı 3 ile 30 arasında olmalı'), file=sys.stderr)
         return 2
     targets = json.loads(args.targets.read_text(encoding="utf-8"))
     psutil = psutil_module()
@@ -170,9 +172,7 @@ def main(argv=None):
         row = measure(size, SIZES[size], args.repeats, psutil)
         row["reasons"] = assess(row, targets["sizes"][size])
         rows.append(row)
-        print(f"  {size} · {row['services']} servis · soğuk P95 {row['cold']['p95'] if row['cold'] else '-'} ms · "
-              f"sıcak P95 {row['warm']['p95'] if row['warm'] else '-'} ms · {row['peakMiB']} MiB · "
-              f"taranamayan {row['unparsed']} · hata {row['errors']} · "
+        print(tr('  {0} · {1} servis · soğuk P95 {2} ms · sıcak P95 {3} ms · {4} MiB · taranamayan {5} · hata {6} · ', size, row['services'], row['cold']['p95'] if row['cold'] else '-', row['warm']['p95'] if row['warm'] else '-', row['peakMiB'], row['unparsed'], row['errors'])
               + ("hedefte" if not row["reasons"] else "; ".join(row["reasons"])), flush=True)
     report = dict(version=1, at=int(time.time()), platform=platform.platform(), python=platform.python_version(),
                   repeats=args.repeats, targets=str(args.targets.name), rows=rows,
@@ -180,7 +180,7 @@ def main(argv=None):
                   note="P95, tekrar sayısı küçükken en yavaş ölçüme eşittir.")
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print(f"Sonuç · {report['status']} · {args.out}")
+    print(tr('Sonuç · {0} · {1}', report['status'], args.out))
     return 0 if report["status"] == "PASSED" else 1
 
 

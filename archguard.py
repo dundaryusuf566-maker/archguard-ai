@@ -1,5 +1,6 @@
 """Check a proposed flat event schema against its published version."""
 
+from i18n import tr
 import argparse
 import json
 import os
@@ -24,12 +25,12 @@ from rust_analysis import scan_rust
 def unique_keys(pairs):
     result = dict(pairs)
     if len(result) != len(pairs):
-        raise ValueError("Yinelenen JSON anahtarı")
+        raise ValueError(tr('Yinelenen JSON anahtarı'))
     return result
 
 
 def invalid_number(value):
-    raise ValueError(f"Geçersiz JSON sayısı: {value}")
+    raise ValueError(tr('Geçersiz JSON sayısı: {0}', value))
 
 
 def parse_contract(data, path):
@@ -38,24 +39,24 @@ def parse_contract(data, path):
     except ValueError as error:
         raise ValueError(f"{path}: {error}") from error
     if not isinstance(schema, dict) or schema.get("type") != "object":
-        raise ValueError(f"{path}: nesne şeması bekleniyor")
+        raise ValueError(tr('{0}: nesne şeması bekleniyor', path))
     if not isinstance(schema.get("$id"), str) or not schema["$id"]:
-        raise ValueError(f"{path}: sözleşme kimliği eksik")
+        raise ValueError(tr('{0}: sözleşme kimliği eksik', path))
     properties = schema.get("properties")
     required = schema.get("required", [])
     if not isinstance(properties, dict) or not isinstance(required, list):
-        raise ValueError(f"{path}: properties veya required geçersiz")
+        raise ValueError(tr('{0}: properties veya required geçersiz', path))
     if any(not isinstance(key, str) or key not in properties for key in required):
-        raise ValueError(f"{path}: required alanları properties içinde tanımlanmalı")
+        raise ValueError(tr('{0}: required alanları properties içinde tanımlanmalı', path))
     if len(set(required)) != len(required):
-        raise ValueError(f"{path}: required alanları yinelenemez")
+        raise ValueError(tr('{0}: required alanları yinelenemez', path))
     return schema
 
 
 def compare(base, proposed, consumers, producers, path, findings, decision=None, scan_revision=None,
             python_root=None, java_root=None, csharp_root=None, rust_root=None):
     applies = decision is not None and decision["contract"] == base["$id"]
-    label = f"{decision['id']} §{decision['section']}" if applies else "Zorunlu alan uyumluluğu"
+    label = f"{decision['id']} §{decision['section']}" if applies else tr("Zorunlu alan uyumluluğu")
     lost = sorted(set(base.get("required", [])) - set(proposed.get("required", [])))
     proposal = plan(base, proposed) if lost else None
     repairs = {item["field"]: item for item in (proposal or {}).get("changes", [])}
@@ -75,7 +76,7 @@ def compare(base, proposed, consumers, producers, path, findings, decision=None,
                     if hit["topic"] == base["$id"] and hit["field"] in lost]
         graph = event_graph(publications, subscriptions)
         for hit in publishers:
-            print(f"  {hit['service']} | {hit['file']}:{hit['line']} | {base['$id']} yayımlanıyor")
+            print(tr('  {0} | {1}:{2} | {3} yayımlanıyor', hit['service'], hit['file'], hit['line'], base['$id']))
     for field in lost:
         finding = {
             "contract": base["$id"], "path": str(path), "rule": label,
@@ -88,13 +89,13 @@ def compare(base, proposed, consumers, producers, path, findings, decision=None,
         finding["repair"] = repairs.get(field, proposal)
         finding["impact"] = analyze_impact(finding, graph)
         findings.append(finding)
-        change = "isteğe bağlı oldu" if field in proposed["properties"] else "kaldırıldı"
-        print(f"{base['$id']} | {label} | Zorunlu alan {change}: {field}")
+        change = tr("isteğe bağlı oldu") if field in proposed["properties"] else tr("kaldırıldı")
+        print(tr("{0} | {1} | Zorunlu alan {2}: {3}", base["$id"], label, change, field))
         for hit in evidence:
             if hit["field"] == field:
-                print(f"  {hit['service']} | {hit['file']}:{hit['line']} | {field} okunuyor")
+                print(tr("  {0} | {1}:{2} | {3} okunuyor", hit["service"], hit["file"], hit["line"], field))
         for chain in finding["impact"]["potential"].values():
-            print(f"  Olası dolaylı etki ({len(chain)}. derece) | " + " -> ".join(chain))
+            print(tr('  Olası dolaylı etki ({0}. derece) | ', len(chain)) + " -> ".join(chain))
     if not lost:
         print(f"{label}: Mevcut zorunlu alanlar korundu.")
     return 1 if lost else 0
@@ -115,10 +116,10 @@ def scan_services(consumers, producers, event_id="", fields=(), *, python_root=N
                                     env=events_config.environment("go"))
             scan = json.loads(result.stdout)
             if any(key not in scan for key in ("references", "unresolved", "unparsed")):
-                raise ValueError("Go analiz aracını güncel kaynakla yeniden derleyin")
+                raise ValueError(tr('Go analiz aracını güncel kaynakla yeniden derleyin'))
             scans.append(scan)
         except (OSError, ValueError, subprocess.CalledProcessError) as error:
-            raise ValueError(f"Go analizi tamamlanamadı: {getattr(error, 'stderr', '') or error}") from error
+            raise ValueError(tr('Go analizi tamamlanamadı: {0}', getattr(error, 'stderr', '') or error)) from error
     if consumers:
         analyzer = Path(__file__).with_name("consumer-analysis.cjs")
         try:
@@ -129,7 +130,7 @@ def scan_services(consumers, producers, event_id="", fields=(), *, python_root=N
             )
             scans.append(json.loads(result.stdout))
         except (OSError, ValueError, subprocess.CalledProcessError) as error:
-            raise ValueError(f"Tüketici analizi tamamlanamadı: {getattr(error, 'stderr', '') or error}") from error
+            raise ValueError(tr('Tüketici analizi tamamlanamadı: {0}', getattr(error, 'stderr', '') or error)) from error
     if python_root is not None:
         scans.append(scan_python(python_root, event_id, fields))
     if java_root is not None:
@@ -148,7 +149,7 @@ def git(repo, *args, stdin=None):
                             timeout=command_timeout.get())
     if result.returncode:
         raise ValueError(result.stderr.decode("utf-8", errors="replace").strip()
-                         or f"Git işlemi başarısız: {args[0]}")
+                         or tr('Git işlemi başarısız: {0}', args[0]))
     return result.stdout
 
 
@@ -163,7 +164,7 @@ def contract_index(repo, revision, directory):
         if path.endswith(".json"):
             mode, _, oid = metadata.split()
             if mode not in (b"100644", b"100755"):
-                raise ValueError(f"{path}: normal bir JSON dosyası bekleniyor")
+                raise ValueError(tr('{0}: normal bir JSON dosyası bekleniyor', path))
             index[path] = oid.decode("ascii")
     return index
 
@@ -179,22 +180,22 @@ def read_blobs(repo, files):
             end = raw.find(b"\n", pos)
             header = raw[pos:end].split()
             if end < 0 or len(header) != 3 or header[:2] != [oid, b"blob"] or not header[2].isdigit():
-                raise ValueError("Git nesne yanıtı geçersiz")
+                raise ValueError(tr('Git nesne yanıtı geçersiz'))
             pos = end + 1
             end = pos + int(header[2])
             if raw[end:end + 1] != b"\n":
-                raise ValueError("Git nesne içeriği eksik")
+                raise ValueError(tr('Git nesne içeriği eksik'))
             destination.parent.mkdir(parents=True, exist_ok=True)
             with destination.open("xb") as output:
                 output.write(memoryview(raw)[pos:end])
             pos = end + 1
         if pos != len(raw):
-            raise ValueError("Git nesne yanıtında fazla veri var")
+            raise ValueError(tr('Git nesne yanıtında fazla veri var'))
 
 
 def copy_sources(repo, revision, root, directory, suffix):
     if directory.anchor or ".." in directory.parts or not directory.parts:
-        raise ValueError("PR kaynak dizini depo köküne göre belirtilmeli")
+        raise ValueError(tr('PR kaynak dizini depo köküne göre belirtilmeli'))
     location = root / directory
     location.mkdir(parents=True, exist_ok=True)
     entries = git(repo, "ls-tree", "-rz", revision, "--", ":(top,literal)" + directory.as_posix())
@@ -212,7 +213,7 @@ def copy_sources(repo, revision, root, directory, suffix):
         parts = path.split("/")
         if (mode not in (b"100644", b"100755") or ":" in path or "\\" in path
                 or any(p in ("", ".", "..") for p in parts)):
-            raise ValueError(f"Geçersiz kaynak dosyası: {path}")
+            raise ValueError(tr('Geçersiz kaynak dosyası: {0}', path))
         files.append((oid, root.joinpath(*parts)))
     read_blobs(repo, files)
     return location
@@ -256,7 +257,7 @@ def check_architecture(args, report):
     from api_links import breaking, links
 
     if not any((args.api_root, args.producers, args.consumers, *extra_roots(args).values())):
-        raise ValueError("Mimari analiz için en az bir kaynak dizini gerekli")
+        raise ValueError(tr('Mimari analiz için en az bir kaynak dizini gerekli'))
     policy = json.loads(args.architecture.read_text(encoding="utf-8-sig"), object_pairs_hook=unique_keys)
     erosion.validate(policy)
     report["policy"] = policy_identity(policy, args.architecture)
@@ -312,7 +313,7 @@ def check_architecture(args, report):
     for line in erosion.lines(result):
         print(line)
     if getattr(args, "require_coverage", False) and current["coverage"].get("criticalGaps"):
-        print("Kapsam şartı karşılanmadı · kritik serviste çözümlenemeyen bağlantı var")
+        print(tr('Kapsam şartı karşılanmadı · kritik serviste çözümlenemeyen bağlantı var'))
         return 1
     return int(bool(failures))
 
@@ -323,7 +324,7 @@ def changed_contracts(repo, index, paths):
         schema = parse_contract(git(repo, "cat-file", "blob", index[path]), path)
         key = schema["$id"]
         if key in contracts:
-            raise ValueError(f"{path}: değişen şemalarda yinelenen kimlik: {key}")
+            raise ValueError(tr('{0}: değişen şemalarda yinelenen kimlik: {1}', path, key))
         contracts[key] = path, schema
     return contracts
 
@@ -338,7 +339,7 @@ def check_pr(args, report):
     after = contract_index(repo, head, args.contracts)
     changed = {path for path in before.keys() | after.keys() if before.get(path) != after.get(path)}
     if not changed:
-        print(f"{args.contracts}: değişen sözleşme bulunamadı.")
+        print(tr('{0}: değişen sözleşme bulunamadı.', args.contracts))
         return 0
     old = changed_contracts(repo, before, changed)
     new = changed_contracts(repo, after, changed)
@@ -348,9 +349,9 @@ def check_pr(args, report):
     status = 0
     for key in sorted(old.keys() | new.keys()):
         if key not in old:
-            print(f"{new[key][0]} | Yeni sözleşme: {key}")
+            print(tr('{0} | Yeni sözleşme: {1}', new[key][0], key))
         elif key not in new:
-            print(f"{old[key][0]} | Yayımlanmış sözleşme kaldırıldı: {key}")
+            print(tr('{0} | Yayımlanmış sözleşme kaldırıldı: {1}', old[key][0], key))
             report["findings"].append({"contract": key, "path": old[key][0], "change": "deleted",
                                        "risk": "high", "producers": [], "consumers": []})
             status = 1
@@ -377,51 +378,50 @@ def main():
         from workspace_analysis import main as workspace_main
         return workspace_main(sys.argv[2:])
     parser = argparse.ArgumentParser(description=__doc__,
-                                     epilog="Alt komutlar için pr --help, workspace --help, secure --help, remediate --help veya migrate --help")
+                                     epilog=tr('Alt komutlar için pr --help, workspace --help, secure --help, remediate --help veya migrate --help'))
     pr_mode = sys.argv[1:2] == ["pr"]
     if pr_mode:
         parser.prog += " pr"
-        parser.add_argument("--base", required=True, help="PR hedef dalı veya commit")
+        parser.add_argument("--base", required=True, help=tr('PR hedef dalı veya commit'))
         parser.add_argument("--head", default="HEAD", help="PR kaynak commit'i")
         parser.add_argument("--repo", type=Path, default=Path.cwd())
-        parser.add_argument("--contracts", default="contracts", help="Repo köküne göre JSON sözleşme dizini")
+        parser.add_argument("--contracts", default="contracts", help=tr('Repo köküne göre JSON sözleşme dizini'))
     else:
         parser.add_argument("base", type=Path, nargs="?")
         parser.add_argument("proposed", type=Path, nargs="?")
-        parser.add_argument("--api-base", type=Path, help="Önceki API dizini")
-    parser.add_argument("--api-root", type=Path, help="Servislere göre API tanımları ve istemcileri")
-    parser.add_argument("--consumers", type=Path, help="Yerel TypeScript tüketici servislerinin kök dizini")
+        parser.add_argument("--api-base", type=Path, help=tr('Önceki API dizini'))
+    parser.add_argument("--api-root", type=Path, help=tr('Servislere göre API tanımları ve istemcileri'))
+    parser.add_argument("--consumers", type=Path, help=tr('Yerel TypeScript tüketici servislerinin kök dizini'))
     parser.add_argument("--rust-root", type=Path, help="Rust servislerinin ana dizini")
-    parser.add_argument("--csharp-root", type=Path, help="C# servislerinin kök dizini")
-    parser.add_argument("--java-root", type=Path, help="Java servislerinin kök dizini")
-    parser.add_argument("--python-root", type=Path, help="Python servislerinin kök dizini")
-    parser.add_argument("--producers", "--go-root", type=Path, help="Go üretici ve tüketici servislerinin kök dizini")
-    parser.add_argument("--catalog", type=Path, help="Servis sahipliği ve kritiklik kataloğu")
+    parser.add_argument("--csharp-root", type=Path, help=tr('C# servislerinin kök dizini'))
+    parser.add_argument("--java-root", type=Path, help=tr('Java servislerinin kök dizini'))
+    parser.add_argument("--python-root", type=Path, help=tr('Python servislerinin kök dizini'))
+    parser.add_argument("--producers", "--go-root", type=Path, help=tr('Go üretici ve tüketici servislerinin kök dizini'))
+    parser.add_argument("--catalog", type=Path, help=tr('Servis sahipliği ve kritiklik kataloğu'))
     parser.add_argument("--config-root", action="append", type=Path, default=[],
-                        help="Dağıtım yapılandırması (Kubernetes, Compose, .env, application.yml, Aspire); "
-                             "ortam değişkeni ve servis adıyla kurulan bağlantıları çözer. Birden çok verilebilir.")
+                        help=tr('Dağıtım yapılandırması (Kubernetes, Compose, .env, application.yml, Aspire); ortam değişkeni ve servis adıyla kurulan bağlantıları çözer. Birden çok verilebilir.'))
     parser.add_argument("--allow-unparsed", action="store_true",
-                        help="Ayrıştırılamayan kaynak dosyalarını yalnızca uyarı say (varsayılan: başarısız)")
+                        help=tr('Ayrıştırılamayan kaynak dosyalarını yalnızca uyarı say (varsayılan: başarısız)'))
     parser.add_argument("--require-coverage", action="store_true",
-                        help="Kritik serviste çözümlenemeyen bağlantı varsa başarısız say")
-    parser.add_argument("--architecture", type=Path, help="Olay bağımlılıkları için katman politikası")
+                        help=tr('Kritik serviste çözümlenemeyen bağlantı varsa başarısız say'))
+    parser.add_argument("--architecture", type=Path, help=tr('Olay bağımlılıkları için katman politikası'))
     parser.add_argument("--events-config", type=Path,
-                        help="Go, Python ve TypeScript için olay SDK yapılandırması (varsayılan: ARCHGUARD_EVENTS_CONFIG)")
-    parser.add_argument("--json-out", type=Path, help="JSON raporunun yazılacağı dosya")
-    parser.add_argument("--sarif-out", type=Path, help="SARIF 2.1.0 kod tarama raporunun yazılacağı dosya")
-    parser.add_argument("--html-out", type=Path, help="Çevrimdışı etkileşimli etki haritası")
+                        help=tr('Go, Python ve TypeScript için olay SDK yapılandırması (varsayılan: ARCHGUARD_EVENTS_CONFIG)'))
+    parser.add_argument("--json-out", type=Path, help=tr('JSON raporunun yazılacağı dosya'))
+    parser.add_argument("--sarif-out", type=Path, help=tr('SARIF 2.1.0 kod tarama raporunun yazılacağı dosya'))
+    parser.add_argument("--html-out", type=Path, help=tr('Çevrimdışı etkileşimli etki haritası'))
     source = parser.add_mutually_exclusive_group()
-    source.add_argument("--adr", type=Path, help="Denetim kaydı içeren yerel karar belgesi")
-    source.add_argument("--live-adr", action="store_true", help="ADR-017 kararını Confluence'tan oku")
-    source.add_argument("--synced-adr", action="store_true", help="Son eşitlenen Confluence kopyasını oku")
+    source.add_argument("--adr", type=Path, help=tr('Denetim kaydı içeren yerel karar belgesi'))
+    source.add_argument("--live-adr", action="store_true", help=tr("ADR-017 kararını Confluence'tan oku"))
+    source.add_argument("--synced-adr", action="store_true", help=tr('Son eşitlenen Confluence kopyasını oku'))
     args = parser.parse_args(sys.argv[2:] if pr_mode else None)
     if args.api_root and not args.architecture:
-        parser.error("--api-root için --architecture gerekli")
+        parser.error(tr('--api-root için --architecture gerekli'))
     if not pr_mode:
         if args.api_base and not args.api_root:
-            parser.error("--api-base için --api-root gerekli")
+            parser.error(tr('--api-base için --api-root gerekli'))
         if bool(args.base) != bool(args.proposed) or (not args.base and not args.api_root):
-            parser.error("İki olay şeması veya --api-root gerekli")
+            parser.error(tr('İki olay şeması veya --api-root gerekli'))
     UNPARSED.clear()
     try:
         if args.events_config:
@@ -438,7 +438,7 @@ def main():
             decision["source"] = "local" if args.adr else "snapshot"
         decision["sourceLabel"] = describe(decision)
         if decision.get("stale"):
-            print("Uyarı · " + decision["sourceLabel"])
+            print(tr('Uyarı · ') + decision["sourceLabel"])
         # Keep credentials out of Git and analyzer subprocesses.
         os.environ.pop("CONFLUENCE_API_TOKEN", None)
         os.environ.pop("CONFLUENCE_EMAIL", None)
@@ -451,7 +451,7 @@ def main():
         else:
             base, proposed = [parse_contract(path.read_bytes(), path) for path in (args.base, args.proposed)]
             if base["$id"] != proposed["$id"]:
-                raise ValueError("Karşılaştırma aynı sözleşme sürümünü gerektirir")
+                raise ValueError(tr('Karşılaştırma aynı sözleşme sürümünü gerektirir'))
             status = compare(base, proposed, args.consumers, args.producers, args.proposed, report["findings"],
                              decision, **extra_roots(args))
         if args.architecture:
@@ -461,10 +461,9 @@ def main():
         if unparsed:
             report["unparsed"] = unparsed
             for item in unparsed:
-                print(f"Ayrıştırılamayan dosya · {item['file']}:{item.get('line') or '?'} · {item.get('reason', '')}")
+                print(tr('Ayrıştırılamayan dosya · {0}:{1} · {2}', item['file'], item.get('line') or '?', item.get('reason', '')))
             if not args.allow_unparsed:
-                print(f"{len(unparsed)} dosya ayrıştırılamadığı için analiz eksik; sonuç başarısız sayıldı "
-                      "(yalnızca uyarı için --allow-unparsed)")
+                print(tr('{0} dosya ayrıştırılamadığı için analiz eksik; sonuç başarısız sayıldı (yalnızca uyarı için --allow-unparsed)', len(unparsed)))
                 status = max(status, 1)
         if catalog is not None:
             report["review"] = review_plan(report["findings"], catalog)

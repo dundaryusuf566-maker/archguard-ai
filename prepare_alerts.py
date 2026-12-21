@@ -1,4 +1,5 @@
 """Recompute team routing locally for a trusted Bitbucket PR artifact."""
+from i18n import tr
 import argparse
 import json
 import re
@@ -16,10 +17,10 @@ def prepare(report, catalog):
             not re.fullmatch("[0-9a-f]{40}", report.get("head", "")) or
             not isinstance(report.get("findings"), list) or
             not isinstance(report.get("architecture", {}).get("introduced"), list)):
-        raise ValueError("Eksik veya farklı depoya ait PR raporu")
+        raise ValueError(tr('Eksik veya farklı depoya ait PR raporu'))
     failed = bool(report["findings"] or report["architecture"]["introduced"])
     if report.get("result") != ("FAILED" if failed else "PASSED"):
-        raise ValueError("PR sonucu bulgularla uyuşmuyor")
+        raise ValueError(tr('PR sonucu bulgularla uyuşmuyor'))
     return dict(report, review=review_plan(report["findings"], catalog),
                 alerts=alert_plan(report, catalog))
 
@@ -29,7 +30,7 @@ if __name__ == "__main__":
     parser.add_argument("report", type=Path)
     parser.add_argument("catalog", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--team-ids", type=Path, help="Yerel ekip kimliği dosyası (paylaşılan katalogda tutulmaz)")
+    parser.add_argument("--team-ids", type=Path, help=tr('Yerel ekip kimliği dosyası (paylaşılan katalogda tutulmaz)'))
     args = parser.parse_args()
     try:
         data = json.loads(args.report.read_text(encoding="utf-8-sig"), object_pairs_hook=unique_keys)
@@ -37,5 +38,5 @@ if __name__ == "__main__":
         with args.output.open("x", encoding="utf-8") as output:
             json.dump(result, output, ensure_ascii=False, indent=2)
     except (ValueError, OSError, TypeError, KeyError, AttributeError) as error:
-        print(f"Uyarı raporu hazırlanamadı: {error}", file=sys.stderr)
+        print(tr('Uyarı raporu hazırlanamadı: {0}', error), file=sys.stderr)
         sys.exit(2)

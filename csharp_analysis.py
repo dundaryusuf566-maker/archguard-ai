@@ -1,4 +1,5 @@
 """C# syntax analysis using Tree-sitter. No MSBuild, project loading or user code execution."""
+from i18n import tr
 from collections import defaultdict
 from dataclasses import dataclass
 import json
@@ -27,7 +28,7 @@ def parser():
         import tree_sitter_c_sharp
         return Parser(Language(tree_sitter_c_sharp.language()))
     except (ImportError, TypeError, ValueError) as exc:
-        raise ValueError("C# ayrıştırıcısı gerekli. python tools/project.py csharp") from exc
+        raise ValueError(tr('C# ayrıştırıcısı gerekli. python tools/project.py csharp')) from exc
     finally:
         sys.path.remove(str(LOCAL))
 
@@ -440,7 +441,7 @@ def project_references(file, root, projects, graph, implicit):
     try:
         xml.Parse(file.read_bytes(), True)
     except expat.ExpatError as exc:
-        raise ValueError(f"{file}:{exc.lineno}: Geçersiz proje XML verisi") from exc
+        raise ValueError(tr('{0}:{1}: Geçersiz proje XML verisi', file, exc.lineno)) from exc
     if state["implicit"]:
         implicit[service].add("System.Net.Http")
         if state["web"]:
@@ -450,7 +451,7 @@ def project_references(file, root, projects, graph, implicit):
 def scan_csharp(root, event_id="", fields=()):
     root = Path(root)
     if not root.is_dir() or root.is_symlink():
-        raise ValueError("C# kaynak kökü normal bir dizin olmalı")
+        raise ValueError(tr('C# kaynak kökü normal bir dizin olmalı'))
     graph = {k: [] for k in ("publications", "subscriptions", "references", "hits", "endpoints", "unresolved",
                              "unparsed")}
     mapping = root / "archguard-topics.json"
@@ -459,7 +460,7 @@ def scan_csharp(root, event_id="", fields=()):
         topics = json.loads(mapping.read_bytes())
         if not isinstance(topics, dict) or not all(k.strip() and isinstance(v, str) and v.strip()
                                                   for k, v in topics.items()):
-            raise ValueError("C# konu eşlemesi geçersiz")
+            raise ValueError(tr('C# konu eşlemesi geçersiz'))
     files, projects = [], {}
     namespaces, implicit = defaultdict(set), defaultdict(set)
     rabbit = {"bindings": defaultdict(set), "listeners": []}
@@ -475,7 +476,7 @@ def scan_csharp(root, event_id="", fields=()):
                 continue
             relative = file.relative_to(root)
             if len(relative.parts) < 2:
-                raise ValueError(f"{file}: C# dosyası servis alt dizininde olmalı")
+                raise ValueError(tr('{0}: C# dosyası servis alt dizininde olmalı', file))
             if file.suffix == ".csproj":
                 projects[relative.as_posix()] = relative.parts[0]
             else:
@@ -497,7 +498,7 @@ def scan_csharp(root, event_id="", fields=()):
             declared.update(declared_types(tree.root_node))
             units.append((file, tree))
         except RecursionError as exc:
-            raise ValueError(f"{file}: C# ağacı çok derin") from exc
+            raise ValueError(tr('{0}: C# ağacı çok derin', file)) from exc
     for file, tree in units:
         service = file.relative_to(root).parts[0]
         try:
@@ -505,7 +506,7 @@ def scan_csharp(root, event_id="", fields=()):
             scanner.usings.update(implicit[service])
             scanner.walk(tree.root_node)
         except RecursionError as exc:
-            raise ValueError(f"{file}: C# ağacı çok derin") from exc
+            raise ValueError(tr('{0}: C# ağacı çok derin', file)) from exc
     for site, queue in rabbit["listeners"]:
         for topic in sorted(rabbit["bindings"][queue] | {rabbit_topic("", queue)}):
             graph["subscriptions"].append(dict(site, topic=topic))

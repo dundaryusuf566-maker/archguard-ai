@@ -1,4 +1,5 @@
 """Static Python service analysis. Never import or execute the scanned project."""
+from i18n import tr
 import ast
 from collections import Counter
 import os
@@ -321,7 +322,7 @@ def scan_python(root, event_id="", fields=(), sdks=None):
     root = Path(root)
     lookup = Sdks(sdks if sdks is not None else __import__("events_config").for_language("python"))
     if not root.is_dir() or root.is_symlink():
-        raise ValueError("Python kaynak kökü normal bir dizin olmalı")
+        raise ValueError(tr('Python kaynak kökü normal bir dizin olmalı'))
     graph = {key: [] for key in ("publications", "subscriptions", "references", "hits", "unresolved", "unparsed")}
 
     def fail(error):
@@ -337,7 +338,7 @@ def scan_python(root, event_id="", fields=(), sdks=None):
             if len(relative.parts) < 2:
                 if name == "__init__.py":
                     continue
-                raise ValueError(f"{file}: Python dosyası servis alt dizininde olmalı")
+                raise ValueError(tr('{0}: Python dosyası servis alt dizininde olmalı', file))
             try:
                 tree = ast.parse(file.read_text(encoding="utf-8-sig"), filename=str(file))
                 Scanner(graph, file, relative.parts[0], event_id, fields, module_constants(tree), lookup).visit(tree)

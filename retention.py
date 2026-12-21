@@ -14,6 +14,7 @@ only listed.
 size and modification time are unchanged since the plan; everything else is skipped and
 reported. Each run appends a line to lab-local/retention-log.jsonl.
 """
+from i18n import tr
 import argparse
 import hashlib
 import json
@@ -53,22 +54,22 @@ def glob_regex(pattern):
 def load_policy(path=POLICY):
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     if data.get("schema") != SCHEMA:
-        raise ValueError(f"Saklama politikası şeması {SCHEMA} olmalı")
+        raise ValueError(tr('Saklama politikası şeması {0} olmalı', SCHEMA))
     seen = set()
     for category in data["categories"]:
         name = category.get("name")
         if not name or name in seen:
-            raise ValueError(f"Kategori adı eksik veya tekrar ediyor: {name}")
+            raise ValueError(tr('Kategori adı eksik veya tekrar ediyor: {0}', name))
         seen.add(name)
         if category.get("owner") not in OWNERS:
-            raise ValueError(f"{name}: sorumlu rol şunlardan biri olmalı: {', '.join(OWNERS)}")
+            raise ValueError(tr('{0}: sorumlu rol şunlardan biri olmalı: {1}', name, ', '.join(OWNERS)))
         modes = [bool(category.get("keep")), bool(category.get("external")), "maxAgeDays" in category]
         if sum(modes) != 1:
-            raise ValueError(f"{name}: keep, external veya maxAgeDays'ten tam biri gerekli")
+            raise ValueError(tr("{0}: keep, external veya maxAgeDays'ten tam biri gerekli", name))
         if "maxAgeDays" in category and not (isinstance(category["maxAgeDays"], int) and category["maxAgeDays"] >= 0):
-            raise ValueError(f"{name}: maxAgeDays sıfır veya pozitif tam sayı olmalı")
+            raise ValueError(tr('{0}: maxAgeDays sıfır veya pozitif tam sayı olmalı', name))
         if not category.get("external") and not category.get("patterns"):
-            raise ValueError(f"{name}: desen gerekli")
+            raise ValueError(tr('{0}: desen gerekli', name))
         category["_regex"] = [glob_regex(p) for p in category.get("patterns", [])]
     return data
 
@@ -135,19 +136,19 @@ def resolve(shown, local=LOCAL, temp=None):
         rest = shown[len("{TEMP}/"):]
         base = temp
     else:
-        raise ValueError(f"Plan dışarıdaki bir yolu içeriyor: {shown}")
+        raise ValueError(tr('Plan dışarıdaki bir yolu içeriyor: {0}', shown))
     path = (base / rest).resolve()
     if base not in path.parents:
-        raise ValueError(f"Plan dışarıdaki bir yolu içeriyor: {shown}")
+        raise ValueError(tr('Plan dışarıdaki bir yolu içeriyor: {0}', shown))
     return path
 
 
 def apply(document, now=None, local=LOCAL, temp=None):
     now = time.time() if now is None else now
     if document.get("schema") != PLAN_SCHEMA:
-        raise ValueError("Bu bir saklama planı değil")
+        raise ValueError(tr('Bu bir saklama planı değil'))
     if not 0 <= now - document["createdAt"] <= PLAN_LIFETIME:
-        raise ValueError("Plan 24 saatten eski veya ileri tarihli; yeniden 'retention.py plan' çalıştırın")
+        raise ValueError(tr("Plan 24 saatten eski veya ileri tarihli; yeniden 'retention.py plan' çalıştırın"))
     deleted, skipped, by_category, freed = [], [], {}, 0
     parents = set()
     for entry in document["delete"]:
@@ -201,7 +202,7 @@ def plan_lines(document):
     for entry in document["delete"]:
         files, total = by.get(entry["category"], (0, 0))
         by[entry["category"]] = (files + 1, total + entry["bytes"])
-    yield "Saklama planı · hiçbir şey silinmedi"
+    yield tr('Saklama planı · hiçbir şey silinmedi')
     for category in document["categories"]:
         name = category["name"]
         if category.get("external"):
@@ -217,21 +218,20 @@ def plan_lines(document):
             line += f" · kalacak {kept['files']} dosya"
         yield line
     if document["unclassified"]:
-        yield f"  ? Kuralı olmayan {len(document['unclassified'])} dosya (silinmez, kural eklenmeli):"
+        yield tr('  ? Kuralı olmayan {0} dosya (silinmez, kural eklenmeli):', len(document['unclassified']))
         for shown in document["unclassified"][:10]:
             yield f"      {shown}"
     total = sum(entry["bytes"] for entry in document["delete"])
-    yield (f"Silinecek toplam {len(document['delete'])} dosya ({size(total)}). Listeyi inceleyin, ardından: "
-           "python retention.py apply --plan " + (PLAN.relative_to(ROOT).as_posix()))
+    yield (tr('Silinecek toplam {0} dosya ({1}). Listeyi inceleyin, ardından: python retention.py apply --plan ', len(document['delete']), size(total)) + (PLAN.relative_to(ROOT).as_posix()))
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="retention.py", description=__doc__.split("\n\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
-    make = commands.add_parser("plan", help="Silinecek dosyaların listesini çıkar; hiçbir şey silme")
+    make = commands.add_parser("plan", help=tr('Silinecek dosyaların listesini çıkar; hiçbir şey silme'))
     make.add_argument("--policy", type=Path, default=POLICY)
     make.add_argument("--out", type=Path, default=PLAN)
-    run = commands.add_parser("apply", help="Bir planı uygula: yalnızca listedeki ve değişmemiş dosyaları sil")
+    run = commands.add_parser("apply", help=tr('Bir planı uygula: yalnızca listedeki ve değişmemiş dosyaları sil'))
     run.add_argument("--plan", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
@@ -245,10 +245,10 @@ def main(argv=None):
     except (ValueError, OSError, KeyError) as error:
         print(f"Hata: {error}", file=sys.stderr)
         return 2
-    print(f"Silindi · {record['deleted']} dosya ({size(record['bytes'])}) · boş klasör {record['emptyFoldersRemoved']}")
+    print(tr('Silindi · {0} dosya ({1}) · boş klasör {2}', record['deleted'], size(record['bytes']), record['emptyFoldersRemoved']))
     for item in record["skipped"]:
-        print(f"  Atlandı: {item['path']} · {item['reason']}")
-    print(f"Kayıt: {LOG.relative_to(ROOT).as_posix()}")
+        print(tr('  Atlandı: {0} · {1}', item['path'], item['reason']))
+    print(tr('Kayıt: {0}', LOG.relative_to(ROOT).as_posix()))
     return 0
 
 

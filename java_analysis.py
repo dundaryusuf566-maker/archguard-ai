@@ -1,4 +1,5 @@
 """Bridge to the JDK compiler tree API. Only the bundled scanner is compiled."""
+from i18n import tr
 import atexit
 import base64
 import functools
@@ -63,10 +64,10 @@ def invoke(command, cwd):
     try:
         run = subprocess.run(command, cwd=cwd, capture_output=True, env=env, timeout=120)
     except (OSError, subprocess.TimeoutExpired) as error:
-        raise ValueError("Java AST aracı çalıştırılamadı. JDK 17+ gerekli.") from error
+        raise ValueError(tr('Java AST aracı çalıştırılamadı. JDK 17+ gerekli.')) from error
     if run.returncode:
         reason = run.stderr.decode("utf8", errors="replace").strip()[:500]
-        raise ValueError(f"Java AST analizi başarısız (JDK 17+): {reason}")
+        raise ValueError(tr('Java AST analizi başarısız (JDK 17+): {0}', reason))
     return run.stdout.decode("ascii")
 
 
@@ -74,9 +75,7 @@ def invoke(command, cwd):
 def scanner():
     javac = compiler()
     if not javac:
-        raise ValueError("Java analizi için JDK 17+ gerekli. PATH, JAVA_HOME ve standart kurulum klasörlerinde "
-                         "bulunamadı. JDK'yı yeni kurduysanız yeni bir konsol açın; kurulu değilse örneğin "
-                         "'winget install EclipseAdoptium.Temurin.21.JDK' ile kurun.")
+        raise ValueError(tr("Java analizi için JDK 17+ gerekli. PATH, JAVA_HOME ve standart kurulum klasörlerinde bulunamadı. JDK'yı yeni kurduysanız yeni bir konsol açın; kurulu değilse örneğin 'winget install EclipseAdoptium.Temurin.21.JDK' ile kurun."))
     java = javac.with_name("java" + javac.suffix)
     directory = tempfile.TemporaryDirectory(prefix="archguard-jdk-")
     atexit.register(directory.cleanup)
@@ -88,7 +87,7 @@ def scanner():
 def scan_java(root, event_id="", fields=()):
     root = Path(root)
     if root.is_symlink() or not root.is_dir():
-        raise ValueError("Java kaynak kökü normal bir dizin olmalı")
+        raise ValueError(tr('Java kaynak kökü normal bir dizin olmalı'))
     graph = {k: [] for k in ("publications", "subscriptions", "references", "hits", "endpoints", "unresolved",
                              "unparsed")}
     sources = []
@@ -105,7 +104,7 @@ def scan_java(root, event_id="", fields=()):
                 continue
             relative = file.relative_to(root)
             if len(relative.parts) < 2:
-                raise ValueError(f"{file}: Java dosyası servis alt dizininde olmalı")
+                raise ValueError(tr('{0}: Java dosyası servis alt dizininde olmalı', file))
             sources.append(base64.b64encode(str(relative).encode("utf8")))
     if not sources:
         return graph
@@ -140,5 +139,5 @@ def scan_java(root, event_id="", fields=()):
             if topic == event_id and field in fields:
                 graph["hits"].append(dict(site, topic=topic, field=field, subscriptionLine=int(subscription)))
         else:
-            raise ValueError("Beklenmeyen Java AST kayıt türü")
+            raise ValueError(tr('Beklenmeyen Java AST kayıt türü'))
     return graph

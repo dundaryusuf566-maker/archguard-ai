@@ -9,6 +9,8 @@ Needs bash, git, Go, Node and npm (Linux, macOS, or Git Bash). Publishing stays 
 
     python tools/pipeline_sim.py        # writes lab-local/pipeline-sim.json
 """
+__import__("sys").path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))  # i18n is in the project root
+from i18n import tr
 import json
 import os
 import shutil
@@ -99,7 +101,7 @@ def policy_digest(path):
 def main():
     for tool in ("bash", "git", "go", "npm", "tar"):
         if not shutil.which(tool):
-            print(f"{tool} bulunamadı; bu simülasyon bash, git, Go, Node ve npm ister.")
+            print(tr('{0} bulunamadı; bu simülasyon bash, git, Go, Node ve npm ister.', tool))
             return 2
     result = run()
     for name, passed in result["checks"].items():
@@ -107,7 +109,7 @@ def main():
     out = ROOT / "lab-local" / "pipeline-sim.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print("Sonuç · " + ("PR adımı güvenilen kodla karar verdi" if result["ok"] else "başarısız") + f" · {out.name}")
+    print(tr('Sonuç · ') + (tr('PR adımı güvenilen kodla karar verdi') if result["ok"] else tr('başarısız')) + f" · {out.name}")
     return 0 if result["ok"] else 1
 
 

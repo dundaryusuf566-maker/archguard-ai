@@ -47,3 +47,22 @@ def safe_console(streams=None):
                 stream.reconfigure(encoding="utf-8", errors="replace")
         except (ValueError, OSError):
             pass
+
+
+@lru_cache(maxsize=None)
+def messages(lang):
+    path = ROOT / "locales" / f"{lang}.messages.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+
+
+def tr(text, *args, lang=None, **values):
+    """A Turkish message (the key) in the active language. Positional fields follow str.format."""
+    lang = language(lang)
+    if lang != DEFAULT:
+        text = messages(lang).get(text, text)
+    return text.format(*args, **values) if (args or values) else text
+
+
+def N_(text):
+    """Marks a Turkish message kept in a table (labels, states); translate where it is shown: tr(TABLE[key])."""
+    return text

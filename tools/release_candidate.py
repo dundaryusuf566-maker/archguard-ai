@@ -30,6 +30,8 @@ and lists any other ZIP in lab-local/release as not part of this candidate.
 integrations and GitHub support, bound to the record's digest. It changes nothing else: no tag,
 no push, no deployment.
 """
+__import__("sys").path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))  # i18n is in the project root
+from i18n import tr
 import argparse
 import hashlib
 import json
@@ -99,9 +101,9 @@ def run(command, timeout=3600):
 def preflight(steps=STEPS):
     problems = release_package.version_problems(ROOT)
     if git("status", "--porcelain", "--untracked-files=no"):
-        problems.append("commit'lenmemiş değişiklik var")
+        problems.append(tr("commit'lenmemiş değişiklik var"))
     if problems:
-        raise ValueError("Ön kontrol başlamadı: " + "; ".join(problems))
+        raise ValueError(tr('Ön kontrol başlamadı: ') + "; ".join(problems))
     ver, head = version(), git("rev-parse", "HEAD")
     out = folder(ver)
     out.mkdir(parents=True, exist_ok=True)
@@ -141,8 +143,8 @@ def preflight(steps=STEPS):
                   status="tam" if not failed and not missing else "yalnızca doğrulanmış yerel kapsam",
                   failed=failed, notRun=missing)
     (out / "preflight.json").write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print(f"Sonuç · {result['status']}" + (f" · başarısız: {', '.join(failed)}" if failed else "")
-          + (f" · çalışmadı: {', '.join(missing)}" if missing else ""))
+    print(tr('Sonuç · {0}', result['status']) + (tr(' · başarısız: {0}', ', '.join(failed)) if failed else "")
+          + (tr(' · çalışmadı: {0}', ', '.join(missing)) if missing else ""))
     return result
 
 
@@ -165,19 +167,19 @@ def record():
     out = folder(ver)
     pre = load_json(out / "preflight.json")
     if not pre:
-        raise ValueError("Önce: python tools/release_candidate.py preflight")
+        raise ValueError(tr('Önce: python tools/release_candidate.py preflight'))
     if pre["commit"] != head:
-        raise ValueError(f"Ön kontrol {pre['commit'][:12]} için yapıldı, HEAD {head[:12]}; ön kontrolü yeniden çalıştırın")
+        raise ValueError(tr('Ön kontrol {0} için yapıldı, HEAD {1}; ön kontrolü yeniden çalıştırın', pre['commit'][:12], head[:12]))
     if git("status", "--porcelain", "--untracked-files=no"):
-        raise ValueError("Commit'lenmemiş değişiklik var")
+        raise ValueError(tr("Commit'lenmemiş değişiklik var"))
     zip_path = ROOT / "lab-local" / "release" / f"ArchGuard-AI-{ver}.zip"
     if not zip_path.is_file():
-        raise ValueError(f"Paket yok: {zip_path.name}")
+        raise ValueError(tr('Paket yok: {0}', zip_path.name))
     with zipfile.ZipFile(zip_path) as bundle:
         name = next(n for n in bundle.namelist() if n.endswith("/" + release_package.MANIFEST))
         manifest = json.loads(bundle.read(name))
     if (manifest["version"], manifest["commit"]) != (ver, head):
-        raise ValueError(f"Paket {manifest['version']} · {manifest['commit'][:12]} için; aday {ver} · {head[:12]}")
+        raise ValueError(tr('Paket {0} · {1} için; aday {2} · {3}', manifest['version'], manifest['commit'][:12], ver, head[:12]))
     others = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "lab-local" / "release").rglob("*.zip")
                     if p != zip_path)
     locks = {}
@@ -250,20 +252,20 @@ def decide(by, local, cloud, github, note=""):
     path = folder(ver) / "record.json"
     rec = load_json(path)
     if not rec:
-        raise ValueError("Önce: python tools/release_candidate.py record")
+        raise ValueError(tr('Önce: python tools/release_candidate.py record'))
     if not by.strip():
-        raise ValueError("İmza için ad gerekli")
+        raise ValueError(tr('İmza için ad gerekli'))
     body = {k: v for k, v in rec.items() if k not in ("digest", "decision")}
     if sha(json.dumps(body, ensure_ascii=False, sort_keys=True).encode()) != rec["digest"]:
-        raise ValueError("Kayıt dosyası değiştirilmiş; 'record' komutunu yeniden çalıştırın")
+        raise ValueError(tr("Kayıt dosyası değiştirilmiş; 'record' komutunu yeniden çalıştırın"))
     if local == "yayınla" and rec["preflight"]["status"] != "tam":
-        raise ValueError("Yayın öncesi doğrulama tam değil; yerel araç için yalnızca 'bekle' seçilebilir")
+        raise ValueError(tr("Yayın öncesi doğrulama tam değil; yerel araç için yalnızca 'bekle' seçilebilir"))
     rec["decision"] = dict(local=local, cloud=cloud, github=github, by=by.strip(), note=note, at=int(time.time()),
                            recordDigest=rec["digest"],
                            meaning="Bu karar etiket, push, Forge dağıtımı veya duyuru yapmaz; her biri ayrı onay ister.")
     path.write_text(json.dumps(rec, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     (path.parent / "record.md").write_text(markdown(rec), encoding="utf-8")
-    print(f"Karar kaydedildi · yerel araç {local} · bulut {cloud} · GitHub {github} · {by}")
+    print(tr('Karar kaydedildi · yerel araç {0} · bulut {1} · GitHub {2} · {3}', local, cloud, github, by))
     return rec
 
 
@@ -284,7 +286,7 @@ def main(argv=None):
             steps = [s for s in args.steps.split(",") if s]
             unknown = set(steps) - set(STEPS)
             if unknown:
-                raise ValueError("Bilinmeyen adım: " + ", ".join(sorted(unknown)))
+                raise ValueError(tr('Bilinmeyen adım: ') + ", ".join(sorted(unknown)))
             return 0 if preflight(steps)["status"] == "tam" else 1
         if args.command == "record":
             record()

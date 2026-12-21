@@ -1,4 +1,5 @@
 """Static Rust and Cargo evidence. Never invoke Cargo, build scripts or macros."""
+from i18n import tr
 import json
 import os
 from pathlib import Path
@@ -26,7 +27,7 @@ def parser():
             import tomli as tomllib
         return Parser(Language(tree_sitter_rust.language())), tomllib
     except (ImportError, TypeError, ValueError) as exc:
-        raise ValueError("Rust ayrıştırıcısı gerekli. python tools/project.py rust") from exc
+        raise ValueError(tr('Rust ayrıştırıcısı gerekli. python tools/project.py rust')) from exc
     finally:
         sys.path.remove(str(LOCAL))
 
@@ -262,7 +263,7 @@ def cargo(graph, manifests):
 def scan_rust(root, event_id="", fields=()):
     root = Path(root)
     if not root.is_dir() or root.is_symlink():
-        raise ValueError("Rust kaynak dizini geçersiz")
+        raise ValueError(tr('Rust kaynak dizini geçersiz'))
     rust, toml = parser()
     graph = {key: [] for key in ("publications", "subscriptions", "hits", "references", "endpoints", "unresolved", "unparsed")}
     manifests = {}

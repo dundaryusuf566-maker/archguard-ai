@@ -1,4 +1,5 @@
 """Versioned workspace topology under one fixed policy and ownership catalog."""
+from i18n import tr
 from collections import Counter, defaultdict
 from graph_components import components
 import json
@@ -14,29 +15,29 @@ def checkpoints(repos, timeline, git):
     if timeline is not None:
         rows = json.loads(timeline.read_bytes(), object_pairs_hook=unique_keys)
         if not isinstance(rows, list):
-            raise ValueError("Ara sürümler bir JSON listesi olmalı")
+            raise ValueError(tr('Ara sürümler bir JSON listesi olmalı'))
         labels = {"Başlangıç", "Hedef"}
         for row in rows:
             if (not isinstance(row, dict) or set(row) != {"label", "refs"}
                     or not isinstance(row["label"], str) or not row["label"].strip()
                     or row["label"].strip() in labels or not isinstance(row["refs"], dict)
                     or not row["refs"] or row["refs"].keys() - repos.keys()):
-                raise ValueError("Ara sürüm etiketi veya depo eşlemesi geçersiz")
+                raise ValueError(tr('Ara sürüm etiketi veya depo eşlemesi geçersiz'))
             label = row["label"].strip()
             labels.add(label)
             previous = points[-1][1]
             selected = previous.copy()
             for name, ref in row["refs"].items():
                 if not isinstance(ref, str) or not ref.strip() or "\0" in ref:
-                    raise ValueError(f"{label}: Git referansı geçersiz")
+                    raise ValueError(tr('{0}: Git referansı geçersiz', label))
                 repo = repos[name]["repo"]
                 commit = git(repo, "rev-parse", "--verify", "--end-of-options", ref + "^{commit}").decode().strip()
                 for a, b in ((previous[name], commit), (commit, end[name])):
                     if a != b and git(repo, "merge-base", a, b).decode().strip() != a:
-                        raise ValueError(f"{label}: {name} commit sırası geçersiz")
+                        raise ValueError(tr('{0}: {1} commit sırası geçersiz', label, name))
                 selected[name] = commit
             if selected == previous or selected == end:
-                raise ValueError(f"{label}: yinelenen sürüm")
+                raise ValueError(tr('{0}: yinelenen sürüm', label))
             points.append((label, selected))
     return points + [("Hedef", end)]
 

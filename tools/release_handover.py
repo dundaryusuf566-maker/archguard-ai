@@ -20,6 +20,8 @@ Order: install previous → analyse → install new and switch (upgrade) → ana
 → analyse again; the rollback report must equal the first one. Installation (Go build, npm ci)
 may reach the package registries; analysis and rollback may not reach anything.
 """
+__import__("sys").path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))  # i18n is in the project root
+from i18n import tr
 import hashlib
 import json
 import os
@@ -189,7 +191,7 @@ def rehearse(package, previous, workspace=None, keep=False, offline=False):
         return report
 
     try:
-        print(f"Devir provası · {folder}", flush=True)
+        print(tr('Devir provası · {0}', folder), flush=True)
         packages = {}
         for role, path in (("önceki", previous), ("yeni", package)):
             verified = release_package.verify(path)

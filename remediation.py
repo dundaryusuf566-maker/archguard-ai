@@ -1,4 +1,5 @@
 """Local, single-file Python import repairs verified against the resolved dependency graph."""
+from i18n import tr
 import argparse
 import ast
 import codecs
@@ -30,16 +31,16 @@ def sources(root):
         dirs[:] = sorted(d for d in dirs if d not in IGNORED)
         if any((Path(folder) / d).is_symlink() or getattr(Path(folder) / d, "is_junction", lambda: False)()
                for d in dirs):
-            raise ValueError("Kaynak ağacında bağlı dizin var")
+            raise ValueError(tr('Kaynak ağacında bağlı dizin var'))
         for name in sorted(names):
             if not name.endswith(".py"):
                 continue
             path = Path(folder) / name
             if path.is_symlink() or not path.is_file():
-                raise ValueError("Normal Python kaynak dosyası gerekli")
+                raise ValueError(tr('Normal Python kaynak dosyası gerekli'))
             rel = path.relative_to(root).as_posix()
             if not re.fullmatch(r"[\w./-]+", rel) or ".git" in Path(rel).parts:
-                raise ValueError("Yama için güvenli göreli kaynak yolu gerekli")
+                raise ValueError(tr('Yama için güvenli göreli kaynak yolu gerekli'))
             files[rel] = path.read_bytes()
     return files
 
@@ -109,7 +110,7 @@ def rewrite(original, file, edits):
     updated = bom + b"".join(lines)
     parsed = ast.parse(updated.decode("utf-8-sig"), filename=file)
     if ast.dump(tree) != ast.dump(parsed):
-        raise ValueError("Beklenmeyen AST değişikliği")
+        raise ValueError(tr('Beklenmeyen AST değişikliği'))
     compile(updated, file, "exec", dont_inherit=True)
     return updated
 
@@ -125,7 +126,7 @@ def apply_in_sandbox(folder, patch):
         cmd = ["git", "-c", "core.autocrlf=false", "apply", "--whitespace=nowarn", *flags, "-"]
         result = subprocess.run(cmd, input=patch.encode(), cwd=folder, capture_output=True)
         if result.returncode:
-            raise ValueError("Yama geçici dizinde Git doğrulamasını geçemedi")
+            raise ValueError(tr('Yama geçici dizinde Git doğrulamasını geçemedi'))
 
 
 def key(edge):
@@ -254,7 +255,7 @@ def preview(root, files, policy_bytes):
                         try:
                             apply_in_sandbox(folder, patch)
                             if (folder / file).read_bytes() != updated:
-                                raise ValueError("Git yaması beklenen içeriği üretmedi")
+                                raise ValueError(tr('Git yaması beklenen içeriği üretmedi'))
                             after = inspect(folder, policy)
                         finally:
                             (folder / file).write_bytes(files[file])
@@ -287,7 +288,7 @@ def approve(root, policy_file, policy_bytes, files, candidate):
         shutil.copymode(target, staged)
         if (sources(root) != files or policy_file.read_bytes() != policy_bytes
                 or target.is_symlink() or target.read_bytes() != files[candidate["file"]]):
-            raise ValueError("Kaynaklar veya politika değişti. Önizlemeyi yenileyin.")
+            raise ValueError(tr('Kaynaklar veya politika değişti. Önizlemeyi yenileyin.'))
         os.replace(staged, target)
     finally:
         staged.unlink(missing_ok=True)
@@ -295,26 +296,26 @@ def approve(root, policy_file, policy_bytes, files, candidate):
 
 def run(root, policy_file, output, approval=None, test_command=None):
     if root.is_symlink() or not root.is_dir():
-        raise ValueError("Normal bir Python servis dizini gerekli")
+        raise ValueError(tr('Normal bir Python servis dizini gerekli'))
     root = root.resolve()
     if output.resolve().is_relative_to(root):
-        raise ValueError("Rapor dizini kaynak kökünün dışında olmalı")
+        raise ValueError(tr('Rapor dizini kaynak kökünün dışında olmalı'))
     policy_bytes = policy_file.read_bytes()
     files = sources(root)
     if not files:
-        raise ValueError("Python kaynak dosyası bulunamadı")
+        raise ValueError(tr('Python kaynak dosyası bulunamadı'))
     before, candidates, manual = preview(root, files, policy_bytes)
     candidates = compare_tests(root, candidates, manual, test_command)
     if approval is not None:
         selected = [c for c in candidates if c["approval"] == approval]
         if len(selected) != 1:
-            raise ValueError("Onay geçersiz veya eski. Önizlemeyi yenileyin.")
+            raise ValueError(tr('Onay geçersiz veya eski. Önizlemeyi yenileyin.'))
         artifact = output / (approval + ".patch")
         if (artifact.is_symlink() or not artifact.is_file()
                 or artifact.read_bytes() != selected[0]["patch"].encode()):
-            raise ValueError("İncelenen yama eksik veya değişmiş. Önizlemeyi yenileyin.")
+            raise ValueError(tr('İncelenen yama eksik veya değişmiş. Önizlemeyi yenileyin.'))
         approve(root, policy_file, policy_bytes, files, selected[0])
-        print(f"Onaylanan dosya güncellendi · {selected[0]['file']}")
+        print(tr('Onaylanan dosya güncellendi · {0}', selected[0]['file']))
         return 0
     output.mkdir(parents=True, exist_ok=True)
     for c in candidates:
@@ -327,13 +328,13 @@ def run(root, policy_file, output, approval=None, test_command=None):
     for name, data in artifacts.items():
         path = output / name
         if path.is_symlink() or path.resolve() == policy_file.resolve():
-            raise ValueError("Çıktı yolu geçersiz")
+            raise ValueError(tr('Çıktı yolu geçersiz'))
         with tempfile.NamedTemporaryFile(dir=output, delete=False) as tmp:
             tmp.write(data)
         os.replace(tmp.name, path)
     for c in candidates:
         print(f"{c['file']} · {before['score']} -> {c['delta']['after']['score']} · --approve {c['approval']}")
-    print(f"{len(candidates)} doğrulanmış yama · {len(manual)} elle incelenecek bağlantı")
+    print(tr('{0} doğrulanmış yama · {1} elle incelenecek bağlantı', len(candidates), len(manual)))
     return int(bool(before["violations"]))
 
 
@@ -342,9 +343,8 @@ def main(argv):
     parser.add_argument("--python-root", required=True, type=Path)
     parser.add_argument("--architecture", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
-    parser.add_argument("--approve", help="Tek bir önizlemenin SHA-256 onay kodu")
-    parser.add_argument("--test-command", help="Yamadan önce ve sonra kaynak kökünün geçici kopyasında çalışacak "
-                                               "test komutu, örn. \"python -m unittest\"")
+    parser.add_argument("--approve", help=tr('Tek bir önizlemenin SHA-256 onay kodu'))
+    parser.add_argument("--test-command", help=tr('Yamadan önce ve sonra kaynak kökünün geçici kopyasında çalışacak test komutu, örn. "python -m unittest"'))
     args = parser.parse_args(argv)
     try:
         return run(args.python_root, args.architecture, args.out, args.approve, args.test_command)

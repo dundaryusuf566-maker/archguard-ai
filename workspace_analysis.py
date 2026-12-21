@@ -1,4 +1,5 @@
 """Compare a set of local Git snapshots without checking out or executing either revision."""
+from i18n import tr
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
@@ -45,7 +46,7 @@ class Cache:
     def __init__(self, folder, workers=1, store=None):
         self.store = store
         if type(workers) is not int or not 1 <= workers <= 4:
-            raise ValueError("İşçi sayısı 1 ile 4 arasında olmalı")
+            raise ValueError(tr('İşçi sayısı 1 ile 4 arasında olmalı'))
         self.workers = workers
         self.lock = Lock()
         self.folder = folder
@@ -101,43 +102,43 @@ def repositories(manifest, *, confined=False):
     data = json.loads(manifest.read_bytes(), object_pairs_hook=ag.unique_keys)
     if (not isinstance(data, dict) or set(data) != {"repositories"}
             or not isinstance(data["repositories"], list) or not data["repositories"]):
-        raise ValueError("repositories listesi gerekli")
+        raise ValueError(tr('repositories listesi gerekli'))
     result = {}
     for cfg in data["repositories"]:
         if (not isinstance(cfg, dict) or set(cfg) - {"id", "path", "roots", "services", "base", "head"}
                 or not identifier(cfg.get("id")) or cfg["id"] in result
                 or not isinstance(cfg.get("path"), str) or not cfg["path"].strip()
                 or not isinstance(cfg.get("roots"), dict) or not cfg["roots"]):
-            raise ValueError("Geçersiz veya yinelenen depo tanımı")
+            raise ValueError(tr('Geçersiz veya yinelenen depo tanımı'))
         name = cfg["id"]
         if confined and (not identifier(cfg["path"]) or cfg["path"] in (".", "..")):
-            raise ValueError("Depo kapsam dışında")
+            raise ValueError(tr('Depo kapsam dışında'))
         path = (manifest.parent / cfg["path"]).resolve()
         if confined and (path.parent != manifest.parent.resolve() or (path / ".git").resolve() != path / ".git"
                          or not (path / ".git").is_dir() or (path / ".git/commondir").exists()
                          or (path / ".git/objects/info/alternates").exists()):
-            raise ValueError("Bağımsız yerel depo gerekli")
+            raise ValueError(tr('Bağımsız yerel depo gerekli'))
         if not path.is_dir() or ag.git(path, "rev-parse", "--show-prefix").strip():
-            raise ValueError(f"{name}: yerel Git depo kökü gerekli")
+            raise ValueError(tr('{0}: yerel Git depo kökü gerekli', name))
         repo = ag.git(path, "rev-parse", "--absolute-git-dir").decode().strip()
         if confined and Path(repo).resolve() != path / ".git":
-            raise ValueError("Depo kapsam dışında")
+            raise ValueError(tr('Depo kapsam dışında'))
         if any(r["repo"] == repo for r in result.values()):
-            raise ValueError(f"{name}: aynı depo iki kez tanımlandı")
+            raise ValueError(tr('{0}: aynı depo iki kez tanımlandı', name))
         aliases = cfg.get("services", {})
         if not isinstance(aliases, dict) or not all(identifier(k) and identifier(v) for k, v in aliases.items()):
-            raise ValueError(f"{name}: servis eşlemesi geçersiz")
+            raise ValueError(tr('{0}: servis eşlemesi geçersiz', name))
         roots = {}
         for kind, folder in cfg["roots"].items():
             if (kind not in set(LANG) | {"contracts", "api"} or not isinstance(folder, str)
                     or not Path(folder).parts or Path(folder).anchor or ".." in Path(folder).parts
                     or ":" in folder or "\\" in folder):
-                raise ValueError(f"{name}: kaynak yolu geçersiz")
+                raise ValueError(tr('{0}: kaynak yolu geçersiz', name))
             roots[kind] = Path(folder)
 
         def resolve(ref):
             if not isinstance(ref, str) or not ref.strip() or "\0" in ref:
-                raise ValueError(f"{name}: Git referansı geçersiz")
+                raise ValueError(tr('{0}: Git referansı geçersiz', name))
             return ag.git(repo, "rev-parse", "--verify", "--end-of-options", ref + "^{commit}").decode().strip()
 
         head = resolve(cfg.get("head", "HEAD"))
@@ -176,7 +177,7 @@ class Snapshot:
                     index = ag.contract_index(repo, commit, directory.as_posix())
                     for key, (path, schema) in ag.changed_contracts(repo, index, set(index)).items():
                         if key in self.contracts:
-                            raise ValueError(f"Yinelenen sözleşme kimliği: {key}")
+                            raise ValueError(tr('Yinelenen sözleşme kimliği: {0}', key))
                         self.contracts[key] = (name + "/" + path, schema)
                 elif kind == "api":
                     self.add_api(name, cfg, commit, directory)
@@ -196,8 +197,7 @@ class Snapshot:
         canonical = cfg["aliases"].get(local, local)
         previous = self.services.setdefault(canonical, (name, local))
         if previous != (name, local):
-            raise ValueError(f"{canonical}: servis adı çakışıyor ({previous[0]}/{previous[1]}, "
-                             f"{name}/{local}). services eşlemesi gerekli")
+            raise ValueError(tr('{0}: servis adı çakışıyor ({1}/{2}, {3}/{4}). services eşlemesi gerekli', canonical, previous[0], previous[1], name, local))
         return canonical
 
     def site(self, name, cfg, item):
@@ -298,7 +298,7 @@ def downstream(snapshot):
 
 def analyze(manifest, policy, catalog, cache_dir=None, timeline=None, workers=1, *, store=None):
     if store is not None and (cache_dir is not None or workers != 1):
-        raise ValueError("Kasa tek işçi ve özel önbellek gerektirir")
+        raise ValueError(tr('Kasa tek işçi ve özel önbellek gerektirir'))
     erosion.validate(policy)
     repos = repositories(manifest, confined=store is not None)
     points = digital_twin.checkpoints(repos, timeline, ag.git)
@@ -306,7 +306,7 @@ def analyze(manifest, policy, catalog, cache_dir=None, timeline=None, workers=1,
     old, new = [Snapshot(repos, key, cache, policy) for key in ("ancestor", "head")]
     missing = {(name, kind) for name, cfg in repos.items() for kind in cfg["roots"]} - old.trees - new.trees
     if missing:
-        raise ValueError(f"Her iki sürümde de kaynak dizini eksik: {sorted(missing)}")
+        raise ValueError(tr('Her iki sürümde de kaynak dizini eksik: {0}', sorted(missing)))
     if bool(old.api) != bool(new.api):
         from api_analysis import Inventory
         with tempfile.TemporaryDirectory() as tmp:
@@ -374,9 +374,9 @@ def main(argv):
     parser.add_argument("--cache-dir", type=Path, default=ROOT / ".ci-bin" / "workspace-cache")
     parser.add_argument("--no-cache", action="store_true")
     parser.add_argument("--workers", type=int, choices=range(1, 5), default=1,
-                        help="Eşzamanlı dil kökü tarama sayısı")
-    parser.add_argument("--timeline", type=Path, help="Sıralı ara sürümleri içeren JSON dosyası")
-    parser.add_argument("--events-config", type=Path, help="Go, Python ve TypeScript için olay SDK yapılandırması")
+                        help=tr('Eşzamanlı dil kökü tarama sayısı'))
+    parser.add_argument("--timeline", type=Path, help=tr('Sıralı ara sürümleri içeren JSON dosyası'))
+    parser.add_argument("--events-config", type=Path, help=tr('Go, Python ve TypeScript için olay SDK yapılandırması'))
     args = parser.parse_args(argv)
     try:
         if args.events_config:
@@ -386,11 +386,10 @@ def main(argv):
                          None if args.no_cache else args.cache_dir, args.timeline, args.workers)
         args.json_out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf8")
         info = report["workspace"]
-        print(f"{len(info['repositories'])} depo · {info['crossRepositoryEdges']} depolar arası bağımlılık")
+        print(tr('{0} depo · {1} depolar arası bağımlılık', len(info['repositories']), info['crossRepositoryEdges']))
         for version in report["twin"]["versions"]:
             h = version["health"]
-            print(f"{version['label']} · uyum {h['score'] if h['score'] is not None else '—'} · "
-                  f"{h['noncompliant']} uyumsuz bağlantı · döngüde {h['cyclicServices']} servis")
+            print(tr('{0} · uyum {1} · {2} uyumsuz bağlantı · döngüde {3} servis', version['label'], h['score'] if h['score'] is not None else '—', h['noncompliant'], h['cyclicServices']))
         for line in erosion.lines(report["architecture"]):
             print(line)
         for line in ag.review_lines(report["review"]):

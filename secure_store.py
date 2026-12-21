@@ -1,4 +1,5 @@
 """Local trusted-host adapter for isolated workspace runs."""
+from i18n import tr
 import argparse
 import contextlib
 import hashlib
@@ -63,14 +64,14 @@ def recover(folder):
         state = json.loads(marker.read_bytes())
         if not db.exists() and rotating.is_file():
             os.replace(rotating, db)  # stopped between the two renames: the verified copy goes live
-            notes.append(f"anahtar değişimi tamamlandı (sürüm {state['to']})")
+            notes.append(tr('anahtar değişimi tamamlandı (sürüm {0})', state['to']))
         elif rotating.is_file():
             rotating.unlink()  # stopped before the old file was moved: the old key stays in force
-            notes.append(f"yarım kalan anahtar değişimi geri alındı (sürüm {state['from']} geçerli)")
+            notes.append(tr('yarım kalan anahtar değişimi geri alındı (sürüm {0} geçerli)', state['from']))
         marker.unlink()
     elif rotating.is_file():
         rotating.unlink()  # stopped before verification finished
-        notes.append("doğrulanmamış anahtar değişimi kopyası silindi")
+        notes.append(tr('doğrulanmamış anahtar değişimi kopyası silindi'))
     return notes
 
 
@@ -241,7 +242,7 @@ class Vault:
             self.db.execute("BEGIN IMMEDIATE")
             pinned = self.read("check", "issuer")
             if pinned not in (None, public_hex) and not replace:
-                raise PermissionError("Kasa başka bir yayıncıya bağlı; değiştirmek için enroll --replace")
+                raise PermissionError(tr('Kasa başka bir yayıncıya bağlı; değiştirmek için enroll --replace'))
             if pinned is None:
                 self.write("check", "issuer", public_hex)
                 self.write("check", "directory-serial", 0)
@@ -319,10 +320,10 @@ class Vault:
                     if kind != "check" and expiry <= fresh.clock():
                         continue
                     if fresh.read(kind, item) != value:
-                        raise RuntimeError(f"Doğrulama başarısız: {kind}")
+                        raise RuntimeError(tr('Doğrulama başarısız: {0}', kind))
                 count = fresh.db.execute("SELECT COUNT(*) FROM data").fetchone()[0]
                 if count != len(rows) + 1:
-                    raise RuntimeError("Doğrulama başarısız: kayıt sayısı")
+                    raise RuntimeError(tr('Doğrulama başarısız: kayıt sayısı'))
             finally:
                 fresh.db.close()
             marker = self.folder / MARKER
@@ -361,7 +362,7 @@ class Vault:
         pinned = self.read("check", "issuer")
         if isinstance(token, str) and token.startswith(identity.SESSION_PREFIX):
             if pinned is None:
-                raise identity.Denied("not-enrolled", "Kasa henüz bir oturum yayıncısına bağlı değil")
+                raise identity.Denied("not-enrolled", tr('Kasa henüz bir oturum yayıncısına bağlı değil'))
             signed = json.loads(self.file(identity.DIRECTORY).read_bytes(), object_pairs_hook=archguard.unique_keys)
             seen = self.read("check", "directory-serial") or 0
             who = identity.authenticate(token, signed, pinned, self.customer, self.org, int(self.clock()), seen)
@@ -370,7 +371,7 @@ class Vault:
             return who.user, who.role, "session"
         if pinned is not None:
             # No downgrade: an enrolled vault does not fall back to the shared-token file.
-            raise identity.Denied("session-required", "Bu kasa yalnızca imzalı oturum kabul ediyor")
+            raise identity.Denied("session-required", tr('Bu kasa yalnızca imzalı oturum kabul ediyor'))
         fingerprint = hashlib.sha256(secret(token)).hexdigest()
         grants = json.loads(self.file("access.json").read_bytes(), object_pairs_hook=archguard.unique_keys)
         return self.tag("actor", fingerprint)[:24], grants.get(fingerprint), "token"
@@ -392,9 +393,9 @@ class Vault:
                 self.db.execute("BEGIN IMMEDIATE")
                 actor, role, auth = self.principal(token)
                 if role is None:
-                    raise identity.Denied("no-access", "Bu kimliğin bu kuruluşta erişimi yok")
+                    raise identity.Denied("no-access", tr('Bu kimliğin bu kuruluşta erişimi yok'))
                 if action not in ROLES.get(role, ()):
-                    raise identity.Denied("role", f"{role} rolü '{action}' işlemine yetkili değil")
+                    raise identity.Denied("role", tr("{0} rolü '{1}' işlemine yetkili değil", role, action))
                 if action == "scan":
                     metrics = {"outcome": "error"}
                     item, failures = reliability.reserve(self, metrics)
@@ -434,7 +435,7 @@ class Vault:
         if action == "scan":
             if any(k in os.environ for k in ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR",
                                             "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES")):
-                raise ValueError("Git ortamı temiz olmalı")
+                raise ValueError(tr('Git ortamı temiz olmalı'))
             policy = json.loads(self.file("architecture.json").read_bytes(), object_pairs_hook=archguard.unique_keys)
             catalog = load_catalog(self.file("services.json"))
             with open(os.devnull, "w") as sink, contextlib.redirect_stdout(sink), contextlib.redirect_stderr(sink):
@@ -472,9 +473,9 @@ def main(argv):
     parser.add_argument("action", choices=sorted(ROLES["admin"] | {"enroll", "rekey", "retire-key"}))
     parser.add_argument("report", nargs="?")
     parser.add_argument("--drop-legacy", action="store_true",
-                        help="rekey: 12.1.3 öncesi biçimdeki, adı bilinmeyen kayıtları bırak")
+                        help=tr('rekey: 12.1.3 öncesi biçimdeki, adı bilinmeyen kayıtları bırak'))
     parser.add_argument("--replace", action="store_true",
-                        help="enroll: yayıncı anahtarını değiştir (dizin önce yeni anahtarla imzalanmış olmalı)")
+                        help=tr('enroll: yayıncı anahtarını değiştir (dizin önce yeni anahtarla imzalanmış olmalı)'))
     args = parser.parse_args(argv)
     new_master = os.environ.pop("ARCHGUARD_NEW_VAULT_KEY", None)
     master = os.environ.pop("ARCHGUARD_VAULT_KEY", None)
@@ -490,8 +491,7 @@ def main(argv):
                 result = vault.enroll(identity.Issuer(seed).public, replace=args.replace)
             elif args.action == "rekey":
                 result = vault.rekey(new_master, drop_legacy=args.drop_legacy)
-                print("Yeni anahtar devrede. Eski anahtar yalnızca iptal edilen kopyayı açar; yeni anahtarı gizli değer "
-                      "yöneticisine kaydettikten sonra 'retire-key' ile kopyayı silin.", file=sys.stderr)
+                print(tr("Yeni anahtar devrede. Eski anahtar yalnızca iptal edilen kopyayı açar; yeni anahtarı gizli değer yöneticisine kaydettikten sonra 'retire-key' ile kopyayı silin."), file=sys.stderr)
             elif args.action == "retire-key":
                 result = vault.retire_keys()
             else:
@@ -506,11 +506,11 @@ def main(argv):
         print(f"Tarama beklemede. {exc.seconds} saniye sonra tekrar deneyin.", file=sys.stderr)
         return 3
     except ImportError:
-        print("Kasa bağımlılıkları için python tools/project.py security çalıştırın.", file=sys.stderr)
+        print(tr('Kasa bağımlılıkları için python tools/project.py security çalıştırın.'), file=sys.stderr)
     except identity.Denied as exc:
-        print(f"Erişim reddedildi: {exc}", file=sys.stderr)
+        print(tr('Erişim reddedildi: {0}', exc), file=sys.stderr)
     except (WrongKey, RekeyRefused) as exc:
-        print(str(exc) or "Bu anahtar kasayı açmıyor", file=sys.stderr)
+        print(str(exc) or tr('Bu anahtar kasayı açmıyor'), file=sys.stderr)
     except Exception:
-        print("Kasa işlemi tamamlanamadı. Erişim ve yapılandırmayı kontrol edin.", file=sys.stderr)
+        print(tr('Kasa işlemi tamamlanamadı. Erişim ve yapılandırmayı kontrol edin.'), file=sys.stderr)
     return 2

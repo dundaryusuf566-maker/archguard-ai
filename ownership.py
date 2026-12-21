@@ -1,5 +1,6 @@
 """Pilot review priorities for ADR-017. Scores are ordering hints, not probabilities."""
 
+from i18n import tr
 import json
 import re
 from collections import defaultdict
@@ -16,7 +17,7 @@ def unique_keys(pairs):
     obj = {}
     for key, value in pairs:
         if key in obj:
-            raise ValueError(f"Servis kataloğunda yinelenen anahtar: {key}")
+            raise ValueError(tr('Servis kataloğunda yinelenen anahtar: {0}', key))
         obj[key] = value
     return obj
 
@@ -33,7 +34,7 @@ def load_catalog(path, team_ids=None):
     """
     catalog = json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=unique_keys)
     if not isinstance(catalog, dict):
-        raise ValueError("Servis kataloğu JSON nesnesi olmalı")
+        raise ValueError(tr('Servis kataloğu JSON nesnesi olmalı'))
     ids = {}
     for service, entry in catalog.items():
         if (not _text(service) or not isinstance(entry, dict) or set(entry) - FIELDS
@@ -45,10 +46,10 @@ def load_catalog(path, team_ids=None):
                 or ("id" in entry and not (isinstance(entry["id"], str) and SERVICE_ID.fullmatch(entry["id"])))
                 or ("repository" in entry and not _text(entry["repository"]))
                 or not isinstance(entry["criticality"], str) or entry["criticality"] not in CRITICALITY):
-            raise ValueError(f"Geçersiz servis kaydı: {service!r} (id, repository, team, criticality)")
+            raise ValueError(tr('Geçersiz servis kaydı: {0!r} (id, repository, team, criticality)', service))
         if "id" in entry:
             if entry["id"] in ids:
-                raise ValueError(f"Servis kimliği iki kez kullanılmış: {entry['id']} ({ids[entry['id']]}, {service})")
+                raise ValueError(tr('Servis kimliği iki kez kullanılmış: {0} ({1}, {2})', entry['id'], ids[entry['id']], service))
             ids[entry["id"]] = service
     if team_ids is not None:
         catalog = apply_team_ids(catalog, json.loads(Path(team_ids).read_text(encoding="utf-8-sig"),
@@ -59,15 +60,15 @@ def load_catalog(path, team_ids=None):
 def apply_team_ids(catalog, overlay):
     """Merge a local {"services": {service: team ARI}} file into the catalog."""
     if not isinstance(overlay, dict) or set(overlay) != {"services"} or not isinstance(overlay["services"], dict):
-        raise ValueError('Ekip kimliği dosyası {"services": {"servis": "ari:cloud:identity::team/..."}} biçiminde olmalı')
+        raise ValueError(tr('Ekip kimliği dosyası {"services": {"servis": "ari:cloud:identity::team/..."}} biçiminde olmalı'))
     merged = {name: dict(entry) for name, entry in catalog.items()}
     for service, ari in overlay["services"].items():
         if service not in merged:
-            raise ValueError(f"Ekip kimliği katalogda olmayan servise verilmiş: {service}")
+            raise ValueError(tr('Ekip kimliği katalogda olmayan servise verilmiş: {0}', service))
         if not isinstance(ari, str) or not TEAM_ARI.fullmatch(ari):
-            raise ValueError(f"Geçersiz ekip kimliği: {service}")
+            raise ValueError(tr('Geçersiz ekip kimliği: {0}', service))
         if merged[service]["team"] is None:
-            raise ValueError(f"Sahibi olmayan servise ekip kimliği verilemez: {service}")
+            raise ValueError(tr('Sahibi olmayan servise ekip kimliği verilemez: {0}', service))
         merged[service]["teamAri"] = ari
     return merged
 
@@ -78,22 +79,22 @@ def catalog_problems(catalog, shared=False):
     names = defaultdict(set)
     for service, entry in sorted(catalog.items()):
         if entry["team"] is None:
-            problems.append(dict(level="review", service=service, problem="sahibi yok"))
+            problems.append(dict(level="review", service=service, problem=tr("sahibi yok")))
         for key in ("id", "repository"):
             if key not in entry:
-                problems.append(dict(level="review", service=service, problem=f"{key} eksik"))
+                problems.append(dict(level="review", service=service, problem=tr("{0} eksik", key)))
         if shared and "teamAri" in entry:
             problems.append(dict(level="error", service=service,
-                                 problem="gerçek ekip kimliği paylaşılan katalogda; yerel ekip kimliği dosyasına taşıyın"))
+                                 problem=tr("gerçek ekip kimliği paylaşılan katalogda; yerel ekip kimliği dosyasına taşıyın")))
         if entry["team"] is not None:
             names[entry["team"]].add(entry.get("teamAri"))
     for team, aris in sorted(names.items()):
         known = {ari for ari in aris if ari}
         if len(known) > 1:
-            problems.append(dict(level="info", service="*", problem=f"'{team}' adlı {len(known)} ayrı ekip; "
-                                                                     "kimlikleriyle ayrı tutuluyor"))
+            problems.append(dict(level="info", service="*", problem=tr("'{0}' adlı {1} ayrı ekip; kimlikleriyle ayrı tutuluyor",
+                                                                        team, len(known))))
         if known and None in aris:
-            problems.append(dict(level="review", service="*", problem=f"'{team}' ekibinin bazı servislerinde kimlik yok"))
+            problems.append(dict(level="review", service="*", problem=tr("'{0}' ekibinin bazı servislerinde kimlik yok", team)))
     return problems
 
 
@@ -146,20 +147,20 @@ def review_plan(findings, catalog):
 def review_lines(plan):
     lines = []
     for source in plan["sources"]:
-        lines.append(f"Kaynak · {source['service']} ({source['team'] or 'ekip bilinmiyor'})")
+        lines.append(tr("Kaynak · {0} ({1})", source["service"], source["team"] or tr("ekip bilinmiyor")))
     if plan["uncatalogued"]:
         lines.append("Katalogda eksik · " + ", ".join(plan["uncatalogued"]))
     if plan["unassessed"]:
         lines.append("Ekip etkisi belirlenemedi · " + ", ".join(plan["unassessed"]))
     if plan["teams"]:
-        lines.append("İnceleme önceliği /100 · yakınlık + kritiklik")
+        lines.append(tr('İnceleme önceliği /100 · yakınlık + kritiklik'))
     for group in plan["teams"]:
         labels = []
         for row in group["services"]:
-            kind = "doğrudan" if row["degree"] == 1 else f"olası {row['degree']}. derece"
+            kind = tr("doğrudan") if row["degree"] == 1 else tr("olası {0}. derece", row["degree"])
             points = row["points"]
             labels.append(f"{row['service']} ({kind}, {points['distance']}+{points['criticality']}={row['score']})")
-        lines.append(f"{group['team'] or 'Ekip bilinmiyor'} · " + ", ".join(labels))
+        lines.append(f"{group['team'] or tr('Ekip bilinmiyor')} · " + ", ".join(labels))
     return lines
 
 
@@ -169,15 +170,15 @@ def alert_plan(report, catalog):
     evidence = defaultdict(set)
     for item in items:
         for service, degree in item.get("impact", {}).get("degree", {}).items():
-            effect = "doğrudan" if degree == 1 else f"olası {degree}. derece"
+            effect = tr("doğrudan") if degree == 1 else tr("olası {0}. derece", degree)
             evidence[service].add(f"{item['contract']} · {item.get('field', '')} · {effect}")
             repair = item.get("repair")
             if repair:
                 field = item.get("field", "")
                 advice = repair.get("manual") or (
-                    f"{field} tanımını geri yükleyip required listesine ekleyin." if repair.get("restore")
-                    else f"{field} alanını required listesine ekleyin.")
-                evidence[service].add("Öneri · " + advice)
+                    tr("{0} tanımını geri yükleyip required listesine ekleyin.", field) if repair.get("restore")
+                    else tr("{0} alanını required listesine ekleyin.", field))
+                evidence[service].add(tr("Öneri · {0}", advice))
     architecture = report.get("architecture")
     if architecture:
         violations = architecture["introduced"] if "introduced" in architecture else architecture["after"]["violations"]

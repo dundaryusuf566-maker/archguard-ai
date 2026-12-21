@@ -17,6 +17,7 @@ Both providers go through the same steps, carried over from the Bitbucket/Forge 
 
 Writing is off unless ARCHGUARD_COMMENT=1. Without it the command prints what it would do.
 """
+from i18n import tr
 import argparse
 import hashlib
 import hmac
@@ -259,7 +260,7 @@ def main(argv=None, env=None):
     env = os.environ if env is None else env
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("provider", choices=["github", "gitlab"])
-    parser.add_argument("--event", type=Path, help="GitHub olay dosyası (GITHUB_EVENT_PATH)")
+    parser.add_argument("--event", type=Path, help=tr('GitHub olay dosyası (GITHUB_EVENT_PATH)'))
     parser.add_argument("--report", type=Path, required=True)
     parser.add_argument("--run", type=int, required=True)
     parser.add_argument("--targets", type=Path, default=TARGETS)

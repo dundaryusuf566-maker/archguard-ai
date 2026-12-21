@@ -30,6 +30,7 @@ Stores outside the vault (policy history, review feedback) are pinned to an orga
 issuer with a binding file (``identity.json``); after that their commands take the actor from
 ``ARCHGUARD_SESSION`` and check the role against ``TASKS`` instead of trusting a typed name.
 """
+from i18n import tr
 import argparse
 import base64
 import hashlib
@@ -134,7 +135,7 @@ class Issuer:
 
     def __init__(self, seed_hex):
         if not isinstance(seed_hex, str) or not re.fullmatch("[0-9a-f]{64}", seed_hex):
-            raise PermissionError("ARCHGUARD_ISSUER_KEY 64 küçük onaltılık karakter olmalı")
+            raise PermissionError(tr('ARCHGUARD_ISSUER_KEY 64 küçük onaltılık karakter olmalı'))
         private, _, _, encoding, formats = _crypto()
         self._key = private.from_private_bytes(bytes.fromhex(seed_hex))
         self.public = self._key.public_key().public_bytes(encoding.Raw, formats.Raw).hex()
@@ -148,7 +149,7 @@ class Issuer:
 
     def session(self, customer, org, user, hours=8, now=None):
         if not 0 < hours <= MAX_HOURS:
-            raise ValueError(f"Oturum süresi 0–{MAX_HOURS} saat olmalı")
+            raise ValueError(tr('Oturum süresi 0–{0} saat olmalı', MAX_HOURS))
         now = int(time.time() if now is None else now)
         payload = canonical(dict(v=1, iss=key_id(self.public), cust=customer, org=org, sub=user,
                                  sid=secrets.token_hex(12), iat=now, exp=now + int(hours * 3600)))
@@ -172,37 +173,37 @@ def empty_directory(customer, org):
 def open_directory(signed, public_hex, customer, org, min_serial=0):
     """Return the directory body after checking signature, scope and serial."""
     if not isinstance(signed, dict) or set(signed) != {"directory", "signature"}:
-        raise Denied("directory-format", "Kullanıcı dizini biçimi geçersiz")
+        raise Denied("directory-format", tr('Kullanıcı dizini biçimi geçersiz'))
     body = signed["directory"]
     try:
         signature = unb64(signed["signature"])
     except (ValueError, TypeError):
-        raise Denied("directory-signature", "Kullanıcı dizininin imzası geçersiz") from None
+        raise Denied("directory-signature", tr('Kullanıcı dizininin imzası geçersiz')) from None
     if not isinstance(body, dict) or not verify_signature(public_hex, b"archguard-directory/v1.", canonical(body),
                                                           signature):
-        raise Denied("directory-signature", "Kullanıcı dizininin imzası geçersiz; dizin elle değiştirilmiş olabilir")
+        raise Denied("directory-signature", tr('Kullanıcı dizininin imzası geçersiz; dizin elle değiştirilmiş olabilir'))
     if body.get("schema") != DIRECTORY_SCHEMA or body.get("issuer") != key_id(public_hex):
-        raise Denied("directory-issuer", "Kullanıcı dizini bu kasanın güvendiği yayıncıya ait değil")
+        raise Denied("directory-issuer", tr('Kullanıcı dizini bu kasanın güvendiği yayıncıya ait değil'))
     if (body.get("customer"), body.get("org")) != (customer, org):
-        raise Denied("directory-scope", "Kullanıcı dizini başka bir kuruluşa ait")
+        raise Denied("directory-scope", tr('Kullanıcı dizini başka bir kuruluşa ait'))
     if not isinstance(body.get("serial"), int) or body["serial"] < min_serial:
-        raise Denied("directory-rollback", "Kullanıcı dizininin daha yeni bir sürümü görülmüştü; eski kopya reddedildi")
+        raise Denied("directory-rollback", tr('Kullanıcı dizininin daha yeni bir sürümü görülmüştü; eski kopya reddedildi'))
     return body
 
 
 def read_session(token, public_hex):
     if not isinstance(token, str) or not token.startswith(SESSION_PREFIX) or token.count(".") != 2:
-        raise Denied("session-format", "Oturum biçimi geçersiz")
+        raise Denied("session-format", tr('Oturum biçimi geçersiz'))
     _, body, signature = token.split(".")
     try:
         payload, signature = unb64(body), unb64(signature)
     except ValueError:
-        raise Denied("session-format", "Oturum biçimi geçersiz") from None
+        raise Denied("session-format", tr('Oturum biçimi geçersiz')) from None
     if not verify_signature(public_hex, b"archguard-session/v1.", payload, signature):
-        raise Denied("session-signature", "Oturum imzası geçersiz")
+        raise Denied("session-signature", tr('Oturum imzası geçersiz'))
     claims = json.loads(payload)
     if claims.get("v") != 1 or claims.get("iss") != key_id(public_hex):
-        raise Denied("session-issuer", "Oturum bu kasanın güvendiği yayıncıdan değil")
+        raise Denied("session-issuer", tr('Oturum bu kasanın güvendiği yayıncıdan değil'))
     return claims
 
 
@@ -211,25 +212,25 @@ def authenticate(token, signed_directory, public_hex, customer, org, now, min_se
     claims = read_session(token, public_hex)
     if (claims.get("cust"), claims.get("org")) != (customer, org):
         # A valid session of one organization never opens another, whatever name is typed.
-        raise Denied("wrong-organization", "Oturum başka bir kuruluşa ait; istenen kuruluş için yetki yok")
+        raise Denied("wrong-organization", tr('Oturum başka bir kuruluşa ait; istenen kuruluş için yetki yok'))
     if not isinstance(claims.get("iat"), int) or not isinstance(claims.get("exp"), int):
-        raise Denied("session-format", "Oturum biçimi geçersiz")
+        raise Denied("session-format", tr('Oturum biçimi geçersiz'))
     if claims["iat"] > now + 60:
         raise Denied("session-future", "Oturum ileri tarihli")
     if claims["exp"] <= now:
-        raise Denied("session-expired", "Oturumun süresi doldu; yeni oturum alın")
+        raise Denied("session-expired", tr('Oturumun süresi doldu; yeni oturum alın'))
     directory = open_directory(signed_directory, public_hex, customer, org, min_serial)
     user = directory["users"].get(claims.get("sub"))
     if user is None:
-        raise Denied("unknown-user", "Kullanıcı bu kuruluşun dizininde yok")
+        raise Denied("unknown-user", tr('Kullanıcı bu kuruluşun dizininde yok'))
     if user.get("status") != "active":
-        raise Denied("revoked-user", "Kullanıcının erişimi kaldırıldı")
+        raise Denied("revoked-user", tr('Kullanıcının erişimi kaldırıldı'))
     if claims["iat"] < user.get("notBefore", 0):
-        raise Denied("revoked-session", "Bu oturum erişim değişikliğinden önce açılmış; yeni oturum alın")
+        raise Denied("revoked-session", tr('Bu oturum erişim değişikliğinden önce açılmış; yeni oturum alın'))
     if claims.get("sid") in directory.get("revokedSessions", {}):
         raise Denied("revoked-session", "Oturum iptal edildi")
     if user.get("role") not in ROLES:
-        raise Denied("unknown-role", "Kullanıcının rolü tanımsız")
+        raise Denied("unknown-role", tr('Kullanıcının rolü tanımsız'))
     return Principal(customer, org, claims["sub"], user.get("name", claims["sub"]), user["role"], claims["sid"],
                      directory["serial"])
 
@@ -252,7 +253,7 @@ def read_binding(path):
         return None
     data = json.loads(path.read_bytes())
     if set(data) != {"customer", "org", "issuer", "serialSeen"} or not re.fullmatch("[0-9a-f]{64}", data["issuer"]):
-        raise Denied("binding-format", f"Kimlik bağlama dosyası geçersiz: {path.name}")
+        raise Denied("binding-format", tr('Kimlik bağlama dosyası geçersiz: {0}', path.name))
     return data
 
 
@@ -267,9 +268,9 @@ def rebind(path, previous_public, public_hex):
     path = Path(path)
     current = read_binding(path)
     if current is None:
-        raise ValueError("Depo bir kuruluşa bağlı değil")
+        raise ValueError(tr('Depo bir kuruluşa bağlı değil'))
     if current["issuer"] != previous_public:
-        raise ValueError("Önceki yayıncı anahtarı bu depoyu bağlayan anahtar değil")
+        raise ValueError(tr('Önceki yayıncı anahtarı bu depoyu bağlayan anahtar değil'))
     data = dict(current, issuer=public_hex)
     _write_binding(path, data)
     return data
@@ -280,11 +281,11 @@ def bind(path, public_hex, customer, org):
     path = Path(path)
     for part in (customer, org):
         if not NAME.fullmatch(part or ""):
-            raise ValueError("Müşteri ve kuruluş adı küçük harfle başlamalı; küçük harf, rakam ve '-' içerebilir")
+            raise ValueError(tr("Müşteri ve kuruluş adı küçük harfle başlamalı; küçük harf, rakam ve '-' içerebilir"))
     current = read_binding(path)
     if current is not None:
         if (current["customer"], current["org"], current["issuer"]) != (customer, org, public_hex):
-            raise ValueError("Depo başka bir kuruluşa veya yayıncıya bağlı; bağlama değiştirilmez")
+            raise ValueError(tr('Depo başka bir kuruluşa veya yayıncıya bağlı; bağlama değiştirilmez'))
         return current
     path.parent.mkdir(parents=True, exist_ok=True)
     data = dict(customer=customer, org=org, issuer=public_hex, serialSeen=0)
@@ -296,19 +297,19 @@ def authorize(binding_path, token, task, home=None, now=None):
     """Principal allowed to do ``task`` in the store pinned by ``binding_path``, or Denied."""
     binding = read_binding(binding_path)
     if binding is None:
-        raise Denied("not-bound", "Depo bir kuruluşa bağlı değil")
+        raise Denied("not-bound", tr('Depo bir kuruluşa bağlı değil'))
     if not token:
-        raise Denied("session-required", "Bu depo imzalı oturum ister: ARCHGUARD_SESSION ayarlayın")
+        raise Denied("session-required", tr('Bu depo imzalı oturum ister: ARCHGUARD_SESSION ayarlayın'))
     folder = Path(home or HOME) / binding["customer"] / binding["org"]
     try:
         signed = json.loads((folder / DIRECTORY).read_bytes())
     except (OSError, ValueError):
-        raise Denied("directory-missing", "Kuruluşun kullanıcı dizini bulunamadı") from None
+        raise Denied("directory-missing", tr('Kuruluşun kullanıcı dizini bulunamadı')) from None
     now = int(time.time() if now is None else now)
     who = authenticate(token, signed, binding["issuer"], binding["customer"], binding["org"], now,
                        binding["serialSeen"])
     if not allowed(who.role, task):
-        raise Denied("role", f"{who.role} rolü bu işi yapamaz: {TASK_NAMES.get(task, task)}")
+        raise Denied("role", tr('{0} rolü bu işi yapamaz: {1}', who.role, TASK_NAMES.get(task, task)))
     if who.serial > binding["serialSeen"]:
         _write_binding(Path(binding_path), dict(binding, serialSeen=who.serial))
     return who
@@ -316,7 +317,7 @@ def authorize(binding_path, token, task, home=None, now=None):
 
 def matrix_lines():
     width = max(len(name) for name in TASK_NAMES.values())
-    yield f"{'İş':<{width}}  " + "  ".join(f"{role:<8}" for role in ROLES)
+    yield f"{tr('İş'):<{width}}  " + "  ".join(f"{role:<8}" for role in ROLES)
     for task, roles in TASKS.items():
         yield f"{TASK_NAMES[task]:<{width}}  " + "  ".join(f"{'✓' if role in roles else '·':<8}" for role in ROLES)
 
@@ -326,7 +327,7 @@ def matrix_lines():
 def org_folder(home, customer, org):
     for part in (customer, org):
         if not NAME.fullmatch(part or ""):
-            raise ValueError("Müşteri ve kuruluş adı küçük harfle başlamalı; küçük harf, rakam ve '-' içerebilir")
+            raise ValueError(tr("Müşteri ve kuruluş adı küçük harfle başlamalı; küçük harf, rakam ve '-' içerebilir"))
     folder = home / customer / org
     folder.mkdir(parents=True, exist_ok=True)
     return folder
@@ -335,7 +336,7 @@ def org_folder(home, customer, org):
 def load(home, issuer, customer, org):
     path = org_folder(home, customer, org) / DIRECTORY
     if not path.is_file():
-        raise FileNotFoundError(f"Önce dizini oluşturun: python identity.py init {customer} {org}")
+        raise FileNotFoundError(tr('Önce dizini oluşturun: python identity.py init {0} {1}', customer, org))
     return open_directory(json.loads(path.read_bytes()), issuer.public, customer, org)
 
 
@@ -353,20 +354,20 @@ def save(home, issuer, body, now):
 
 def change_user(body, user, action, role=None, name=None, now=0):
     if not USER.fullmatch(user or ""):
-        raise ValueError("Kullanıcı kimliği küçük harfle başlamalı; küçük harf, rakam, '.', '_' ve '-' içerebilir")
+        raise ValueError(tr("Kullanıcı kimliği küçük harfle başlamalı; küçük harf, rakam, '.', '_' ve '-' içerebilir"))
     users = dict(body["users"])
     current = users.get(user)
     if action == "add":
         if current is not None:
             raise ValueError(f"{user} zaten var")
         if role not in ROLES:
-            raise ValueError(f"Rol şunlardan biri olmalı: {', '.join(ROLES)}")
+            raise ValueError(tr('Rol şunlardan biri olmalı: {0}', ', '.join(ROLES)))
         users[user] = dict(name=name or user, role=role, status="active", notBefore=0)
     elif current is None:
-        raise ValueError(f"{user} dizinde yok")
+        raise ValueError(tr('{0} dizinde yok', user))
     elif action == "role":
         if role not in ROLES:
-            raise ValueError(f"Rol şunlardan biri olmalı: {', '.join(ROLES)}")
+            raise ValueError(tr('Rol şunlardan biri olmalı: {0}', ', '.join(ROLES)))
         # Roles are read from the directory on every request, so open sessions get the new role at once.
         users[user] = dict(current, role=role)
     elif action == "revoke":
@@ -379,15 +380,15 @@ def change_user(body, user, action, role=None, name=None, now=0):
 def main(argv=None, now=None):
     parser = argparse.ArgumentParser(prog="identity.py", description=__doc__.split("\n\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("public-key", help="Yayıncı açık anahtarını yazdır (kasaya kayıt için)")
-    commands.add_parser("roles", help="Rol ve iş eşlemesini göster")
+    commands.add_parser("public-key", help=tr('Yayıncı açık anahtarını yazdır (kasaya kayıt için)'))
+    commands.add_parser("roles", help=tr('Rol ve iş eşlemesini göster'))
     rotate = commands.add_parser("rotate-issuer",
-                                 help="Dizini yeni yayıncı anahtarıyla yeniden imzala (ARCHGUARD_NEW_ISSUER_KEY)")
-    init = commands.add_parser("init", help="Kuruluş için boş, imzalı kullanıcı dizini oluştur")
-    show = commands.add_parser("show", help="Dizindeki kullanıcıları göster")
-    user = commands.add_parser("user", help="Kullanıcı ekle, rolünü değiştir, erişimini kaldır veya geri ver")
+                                 help=tr('Dizini yeni yayıncı anahtarıyla yeniden imzala (ARCHGUARD_NEW_ISSUER_KEY)'))
+    init = commands.add_parser("init", help=tr('Kuruluş için boş, imzalı kullanıcı dizini oluştur'))
+    show = commands.add_parser("show", help=tr('Dizindeki kullanıcıları göster'))
+    user = commands.add_parser("user", help=tr('Kullanıcı ekle, rolünü değiştir, erişimini kaldır veya geri ver'))
     user.add_argument("action", choices=("add", "role", "revoke", "restore"))
-    session = commands.add_parser("session", help="Oturum aç veya iptal et")
+    session = commands.add_parser("session", help=tr('Oturum aç veya iptal et'))
     session.add_argument("action", choices=("issue", "revoke"))
     for command in (init, show, user, session, rotate):
         command.add_argument("customer")
@@ -407,7 +408,7 @@ def main(argv=None, now=None):
     try:
         issuer = Issuer(seed)
     except ImportError:
-        print("Kimlik bağımlılıkları için python tools/project.py security çalıştırın.", file=sys.stderr)
+        print(tr('Kimlik bağımlılıkları için python tools/project.py security çalıştırın.'), file=sys.stderr)
         return 2
     except PermissionError as error:
         print(error, file=sys.stderr)
@@ -419,46 +420,43 @@ def main(argv=None, now=None):
         if args.command == "init":
             path = org_folder(HOME, args.customer, args.org) / DIRECTORY
             if path.exists():
-                raise ValueError("Dizin zaten var; yeniden oluşturmak geçmiş sürümleri geçersiz kılmaz, bu yüzden yapılmaz")
+                raise ValueError(tr('Dizin zaten var; yeniden oluşturmak geçmiş sürümleri geçersiz kılmaz, bu yüzden yapılmaz'))
             body = save(HOME, issuer, empty_directory(args.customer, args.org), now)
-            print(f"Dizin oluşturuldu · {args.customer}/{args.org} · sürüm {body['serial']}")
-            print(f"Kasayı bu yayıncıya bağlayın: python archguard.py secure {args.customer} {args.org} enroll")
+            print(tr('Dizin oluşturuldu · {0}/{1} · sürüm {2}', args.customer, args.org, body['serial']))
+            print(tr('Kasayı bu yayıncıya bağlayın: python archguard.py secure {0} {1} enroll', args.customer, args.org))
             return 0
         body = load(HOME, issuer, args.customer, args.org)
         if args.command == "rotate-issuer":
             successor = Issuer(new_seed)
             if successor.public == issuer.public:
-                raise ValueError("Yeni yayıncı anahtarı eskisiyle aynı")
+                raise ValueError(tr('Yeni yayıncı anahtarı eskisiyle aynı'))
             body = save(HOME, successor, body, now)
-            print(f"Dizin yeni yayıncıyla imzalandı · {args.customer}/{args.org} · yayıncı {key_id(successor.public)} · "
-                  f"sürüm {body['serial']}. Eski anahtarın oturumları kasa yeni anahtara bağlandığı anda geçersiz olur: "
-                  f"python archguard.py secure {args.customer} {args.org} enroll --replace")
+            print(tr('Dizin yeni yayıncıyla imzalandı · {0}/{1} · yayıncı {2} · sürüm {3}. Eski anahtarın oturumları kasa yeni anahtara bağlandığı anda geçersiz olur: python archguard.py secure {4} {5} enroll --replace', args.customer, args.org, key_id(successor.public), body['serial'], args.customer, args.org))
             return 0
         if args.command == "show":
-            print(f"{args.customer}/{args.org} · dizin sürümü {body['serial']} · yayıncı {body['issuer']}")
+            print(tr('{0}/{1} · dizin sürümü {2} · yayıncı {3}', args.customer, args.org, body['serial'], body['issuer']))
             for name, row in sorted(body["users"].items()):
-                print(f"  {name:<20} {row['role']:<9} {'etkin' if row['status'] == 'active' else 'erişimi kaldırıldı'}"
+                print(f"  {name:<20} {row['role']:<9} {'etkin' if row['status'] == 'active' else tr('erişimi kaldırıldı')}"
                       f" · {row['name']}")
-            print(f"  İptal edilmiş oturum: {len(body['revokedSessions'])}")
+            print(tr('  İptal edilmiş oturum: {0}', len(body['revokedSessions'])))
             return 0
         if args.command == "user":
             body = save(HOME, issuer, change_user(body, args.user, args.action, args.role, args.name, now), now)
-            print(f"{args.user} · {args.action} · dizin sürümü {body['serial']}")
+            print(tr('{0} · {1} · dizin sürümü {2}', args.user, args.action, body['serial']))
             return 0
         if args.action == "issue":
             row = body["users"].get(args.subject)
             if row is None or row["status"] != "active":
-                raise ValueError(f"{args.subject} etkin bir kullanıcı değil")
+                raise ValueError(tr('{0} etkin bir kullanıcı değil', args.subject))
             token = issuer.session(args.customer, args.org, args.subject, args.hours, now)
             claims = json.loads(unb64(token.split(".")[1]))
-            print(f"Oturum · {args.subject} ({row['role']}) · kimlik {claims['sid']} · "
-                  f"{args.hours:g} saat geçerli", file=sys.stderr)
+            print(tr('Oturum · {0} ({1}) · kimlik {2} · {3:g} saat geçerli', args.subject, row['role'], claims['sid'], args.hours), file=sys.stderr)
             print(token)
             return 0
         if not re.fullmatch("[0-9a-f]{24}", args.subject):
-            raise ValueError("Oturum kimliği 24 onaltılık karakter olmalı")
+            raise ValueError(tr('Oturum kimliği 24 onaltılık karakter olmalı'))
         body = save(HOME, issuer, dict(body, revokedSessions=dict(body["revokedSessions"], **{args.subject: now})), now)
-        print(f"Oturum iptal edildi · dizin sürümü {body['serial']}")
+        print(tr('Oturum iptal edildi · dizin sürümü {0}', body['serial']))
         return 0
     except (ValueError, FileNotFoundError, PermissionError) as error:
         print(error, file=sys.stderr)

@@ -1,4 +1,5 @@
 """One interactive, read-only Confluence request. No credentials are saved."""
+from i18n import tr
 import os
 import sys
 from getpass import getpass
@@ -82,10 +83,10 @@ def main():
             token = token or getpass("Confluence API belirteci (gizli): ").strip()
         rule, changed = sync_decision(email, token)
         print(f"ADR-017 §{rule['section']} · Confluence v{rule['version']} · "
-              + ("kopya güncellendi" if changed else "kopya zaten güncel"))
+              + (tr('kopya güncellendi') if changed else tr('kopya zaten güncel')))
         return 0
     except (OSError, ValueError, EOFError) as error:
-        print(f"Eşitleme başarısız: {error}", file=sys.stderr)
+        print(tr('Eşitleme başarısız: {0}', error), file=sys.stderr)
         return 2
 
 

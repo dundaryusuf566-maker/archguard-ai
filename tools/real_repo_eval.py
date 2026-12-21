@@ -8,6 +8,8 @@ read as well (--config-root) - and the runtime links found are compared with the
 in the file. Build-level links (project references, imports) are counted separately: they are real
 but are not what the documentation draws. The result goes to lab-local/real-repos.json.
 """
+__import__("sys").path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))  # i18n is in the project root
+from i18n import tr
 import argparse
 import json
 import os
@@ -60,7 +62,7 @@ def analyse(folder, entry, with_config, work):
                          env=dict(os.environ, PYTHONIOENCODING="utf-8"), timeout=1800)
     seconds = round(time.perf_counter() - began, 1)
     if run.returncode not in (0, 1) or not out.is_file():
-        raise RuntimeError(f"{entry['name']}: analiz çalışmadı: {(run.stderr or run.stdout)[-400:]}")
+        raise RuntimeError(tr('{0}: analiz çalışmadı: {1}', entry['name'], (run.stderr or run.stdout)[-400:]))
     after = json.loads(out.read_text(encoding="utf-8"))["architecture"]["after"]
     runtime = {(e["consumer"], e["provider"]) for e in after["edges"] if e["kind"] not in BUILD}
     build = {(e["consumer"], e["provider"]) for e in after["edges"] if e["kind"] in BUILD}
@@ -91,9 +93,7 @@ def main(argv=None):
             before, after = analyse(folder, entry, False, work), analyse(folder, entry, True, work)
             rows.append(dict(name=entry["name"], commit=entry["commit"], truth=len(entry["truth"]), source=entry["source"],
                              syntaxOnly=before, withConfig=after))
-            print(f"  {entry['name']} · doğru bağ {len(entry['truth'])} · yalnız sözdizimi: bulunan {before['truePositives']} "
-                  f"(%{before['recall']}) · yapılandırmayla: bulunan {after['truePositives']} (%{after['recall']}), "
-                  f"isabet %{after['precision']} · kaçan {len(after['missed'])} · beklenmeyen {len(after['unexpected'])}",
+            print(tr('  {0} · doğru bağ {1} · yalnız sözdizimi: bulunan {2} (%{3}) · yapılandırmayla: bulunan {4} (%{5}), isabet %{6} · kaçan {7} · beklenmeyen {8}', entry['name'], len(entry['truth']), before['truePositives'], before['recall'], after['truePositives'], after['recall'], after['precision'], len(after['missed']), len(after['unexpected'])),
                   flush=True)
     total = sum(r["truth"] for r in rows)
     report = dict(version=1, at=int(time.time()), repositories=rows,
@@ -101,8 +101,7 @@ def main(argv=None):
                   recallWithConfig=round(100 * sum(r["withConfig"]["truePositives"] for r in rows) / total, 1) if total else None)
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print(f"Sonuç · {total} doğru bağ · yalnız sözdizimi %{report['recallSyntaxOnly']} · yapılandırmayla "
-          f"%{report['recallWithConfig']} · {OUT}")
+    print(tr('Sonuç · {0} doğru bağ · yalnız sözdizimi %{1} · yapılandırmayla %{2} · {3}', total, report['recallSyntaxOnly'], report['recallWithConfig'], OUT))
     return 0
 
 

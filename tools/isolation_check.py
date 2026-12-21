@@ -16,6 +16,8 @@ customer). Every one holds the same three repositories. The check runs, with sig
 
     python tools/isolation_check.py          # writes lab-local/isolation.json
 """
+__import__("sys").path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))  # i18n is in the project root
+from i18n import tr
 from contextlib import redirect_stderr, redirect_stdout
 import io
 import json
@@ -255,7 +257,7 @@ def main():
     out = ROOT / "lab-local" / "isolation.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print(f"Sonuç · {'yalıtım doğrulandı' if result['ok'] else 'yalıtım başarısız'} · {out.relative_to(ROOT)}")
+    print(tr('Sonuç · {0} · {1}', 'yalıtım doğrulandı' if result['ok'] else 'yalıtım başarısız', out.relative_to(ROOT)))
     return 0 if result["ok"] else 1
 
 

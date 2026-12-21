@@ -14,6 +14,7 @@ SHA-256, and only a logged, proposable draft can be approved. If the proposed ru
 explicit ARCHGUARD_RULE line, the decision owner must approve by name. Approval writes a separate pilot
 file with its provenance; nothing is put into force by itself.
 """
+from i18n import tr
 import argparse
 import contextlib
 import hashlib
@@ -50,7 +51,7 @@ class Sections(adr.Paragraphs):
 def prepare(page):
     version, _ = adr.page_content(page)
     if not re.match(r"ADR-017\b", page.get("title", "")):
-        raise ValueError("ADR-017 başlığı bekleniyor")
+        raise ValueError(tr('ADR-017 başlığı bekleniyor'))
     parser = Sections()
     parser.feed(page["body"]["storage"]["value"])
     parser.close()
@@ -64,19 +65,19 @@ def prepare(page):
         if heading:
             current = heading[1]
             if current in sections:
-                raise ValueError("Tekrarlanan bölüm")
+                raise ValueError(tr('Tekrarlanan bölüm'))
             sections[current] = []
         elif current and "denetim kaydı" not in line.lower():
             sections[current].append(line)
     if not any(sections.values()):
-        raise ValueError("Numaralı ADR bölümü bulunamadı")
+        raise ValueError(tr('Numaralı ADR bölümü bulunamadı'))
     return dict(id="ADR-017", version=version, contract=CONTRACT, sections=sections)
 
 
 def review(source, text):
     prefix = "ARCHGUARD_DRAFT "
     if not text.startswith(prefix) or len(text.splitlines()) != 1:
-        raise ValueError("Tek bir ARCHGUARD_DRAFT satırı bekleniyor")
+        raise ValueError(tr('Tek bir ARCHGUARD_DRAFT satırı bekleniyor'))
     draft = json.loads(text[len(prefix):], object_pairs_hook=adr.unique_fields)
     if (not isinstance(draft, dict) or set(draft) != {"id", "section", "version", "contract", "check", "evidence"}
             or not isinstance(source, dict) or not isinstance(source.get("sections"), dict)
@@ -86,7 +87,7 @@ def review(source, text):
             or type(source.get("version")) is not int or draft["version"] != source["version"]
             or type(draft["section"]) is not int or draft["section"] < 1
             or draft["check"] != "preserve-required-fields"):
-        raise ValueError("Karar, sürüm, sözleşme veya kural uyuşmuyor")
+        raise ValueError(tr('Karar, sürüm, sözleşme veya kural uyuşmuyor'))
     lines = source["sections"].get(str(draft["section"]))
     quote = draft["evidence"]
     if (not isinstance(lines, list) or not all(isinstance(line, str) for line in lines)
@@ -94,7 +95,7 @@ def review(source, text):
             or quote not in re.split(r"(?<=[.!?])\s+", " ".join(lines))
             or not all(re.search(pattern, quote, re.I) for pattern in
                        ("zorunlu alan", "aynı sürüm", r"korunur|korunmalı|korunması zorunlu"))):
-        raise ValueError("Kaynak bölümünde destekleyici tam cümle bulunamadı")
+        raise ValueError(tr('Kaynak bölümünde destekleyici tam cümle bulunamadı'))
     return adr.parse_decision(adr.canonical(dict(draft, risk="high", status="pilot")))
 
 
@@ -170,13 +171,12 @@ def approve(result, source, text, explicit, out, owner=None, log_path=LOG):
     digest = hashlib.sha256(text.encode()).hexdigest()
     entry = logged(digest, log_path)
     if not entry or entry.get("verdict") != "önerilebilir":
-        raise ValueError("Taslak önce 'review' ile kaydedilmeli ve 'önerilebilir' sonucu almalı")
+        raise ValueError(tr("Taslak önce 'review' ile kaydedilmeli ve 'önerilebilir' sonucu almalı"))
     if result["verdict"] != "önerilebilir":
-        raise ValueError("Belirsizliği olan taslak onaylanamaz: " + result["reason"])
+        raise ValueError(tr('Belirsizliği olan taslak onaylanamaz: ') + result["reason"])
     differs = adr.canonical(result["rule"]) != adr.canonical(explicit)
     if differs and not owner:
-        raise ValueError("Taslak açık ARCHGUARD_RULE satırından farklı; karar sahibinin onayı gerekli "
-                         "(--owner-approved-by)")
+        raise ValueError(tr('Taslak açık ARCHGUARD_RULE satırından farklı; karar sahibinin onayı gerekli (--owner-approved-by)'))
     header = [f"# ArchGuard pilot kuralı · {source['id']} §{result['rule']['section']}",
               f"# Kaynak: {adr.PAGE_URL} · sürüm {source['version']}",
               f"# Taslak SHA-256: {digest}",
@@ -206,19 +206,19 @@ def readiness(data):
     if not isinstance(data, dict):
         return ["bilgi dosyası yok"]
     if data.get("site") != adr.SITE:
-        missing.append(f"site {adr.SITE} olmalı (ikinci site açılmaz)")
+        missing.append(tr('site {0} olmalı (ikinci site açılmaz)', adr.SITE))
     if data.get("rovoEnabled") is not True:
-        missing.append("Rovo erişimi bu sitede doğrulanmadı")
+        missing.append(tr('Rovo erişimi bu sitede doğrulanmadı'))
     if data.get("creditsChecked") is not True:
         missing.append("kredi durumu kontrol edilmedi")
     if "read:page:confluence" not in (data.get("scopes") or []):
-        missing.append("read:page:confluence kapsamı doğrulanmadı")
+        missing.append(tr('read:page:confluence kapsamı doğrulanmadı'))
     if data.get("paidTrial") is not False:
-        missing.append("ücretli deneme açılmayacağı açıkça yazılmadı (paidTrial: false)")
+        missing.append(tr('ücretli deneme açılmayacağı açıkça yazılmadı (paidTrial: false)'))
     if data.get("singleTrial") is not True:
-        missing.append("tek örnek deneme sınırı onaylanmadı")
+        missing.append(tr('tek örnek deneme sınırı onaylanmadı'))
     if not data.get("approvedBy"):
-        missing.append("proje sahibinin onayı yok")
+        missing.append(tr('proje sahibinin onayı yok'))
     return missing
 
 
@@ -230,9 +230,9 @@ def main(argv=None):
     check = sub.add_parser("review")
     check.add_argument("source", type=Path)
     check.add_argument("draft", type=Path)
-    check.add_argument("--explicit", type=Path, help="Karşılaştırılacak ARCHGUARD_RULE dosyası")
-    check.add_argument("--approve", type=Path, help="Yeni yerel pilot kural dosyası")
-    check.add_argument("--owner-approved-by", help="Taslak açık kuraldan farklıysa karar sahibinin adı")
+    check.add_argument("--explicit", type=Path, help=tr('Karşılaştırılacak ARCHGUARD_RULE dosyası'))
+    check.add_argument("--approve", type=Path, help=tr('Yeni yerel pilot kural dosyası'))
+    check.add_argument("--owner-approved-by", help=tr('Taslak açık kuraldan farklıysa karar sahibinin adı'))
     cases = sub.add_parser("evaluate")
     cases.add_argument("cases", type=Path, nargs="?", default=ROOT / "examples" / "adr-eval.json")
     ready = sub.add_parser("readiness")
@@ -253,15 +253,15 @@ def main(argv=None):
             out = ROOT / "lab-local" / "rovo-eval.json"
             out.parent.mkdir(exist_ok=True)
             out.write_text(json.dumps(rows, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-            print(f"Sonuç · {sum(r['passed'] for r in rows)}/{len(rows)} durum beklendiği gibi")
+            print(tr('Sonuç · {0}/{1} durum beklendiği gibi', sum(r['passed'] for r in rows), len(rows)))
             return 0 if all(r["passed"] for r in rows) else 1
         if args.command == "readiness":
             data = json.loads(args.file.read_text(encoding="utf-8")) if args.file.is_file() else None
             missing = readiness(data)
             for item in missing:
                 print(f"  ✗ {item}")
-            print("Sonuç · " + ("tek örnek canlı deneme için hazır" if not missing
-                                else "bilgi eksik; canlı aşama bekletiliyor"))
+            print(tr('Sonuç · ') + (tr('tek örnek canlı deneme için hazır') if not missing
+                                else tr('bilgi eksik; canlı aşama bekletiliyor')))
             return 0 if not missing else 1
         source = json.loads(args.source.read_text(encoding="utf-8-sig"), object_pairs_hook=adr.unique_fields)
         text = args.draft.read_text(encoding="utf-8-sig").strip()
@@ -270,20 +270,20 @@ def main(argv=None):
         log(dict(draft=digest, sourceVersion=source.get("version"), verdict=result["verdict"]))
         print(f"Taslak · {result['verdict']} · SHA-256 {digest[:16]}…")
         if result["rule"] is None:
-            print(f"Neden · {result['reason']}")
+            print(tr('Neden · {0}', result['reason']))
             return 2
         explicit = explicit_rule(args.explicit)
-        print(f"Kanıt · ADR-017 §{result['evidence']['section']} · v{source['version']} · {CONTRACT}")
+        print(tr('Kanıt · ADR-017 §{0} · v{1} · {2}', result['evidence']['section'], source['version'], CONTRACT))
         print("  " + result["evidence"]["paragraph"])
-        print("Önerilen etki · " + result["impact"])
+        print(tr('Önerilen etki · ') + result["impact"])
         print("Belirsizlik · " + result["reason"])
         same = adr.canonical(result["rule"]) == adr.canonical(explicit)
-        print("Açık kural · " + ("taslakla aynı" if same else f"farklı: {adr.canonical(explicit)}"))
+        print(tr('Açık kural · ') + (tr('taslakla aynı') if same else tr('farklı: {0}', adr.canonical(explicit))))
         for name, rows in simulate(explicit, result["rule"]).items():
-            print(f"Benzetim ({name}) · " + ("; ".join(rows) or "bulgu yok"))
+            print(f"Benzetim ({name}) · " + ("; ".join(rows) or tr('bulgu yok')))
         if args.approve:
             approve(result, source, text, explicit, args.approve, args.owner_approved_by)
-            print(f"Pilot dosyası yazıldı: {args.approve} · yürürlüğe alınmadı; yalnızca --adr ile kullanılır")
+            print(tr('Pilot dosyası yazıldı: {0} · yürürlüğe alınmadı; yalnızca --adr ile kullanılır', args.approve))
         return 0
     except (ValueError, OSError, EOFError) as error:
         print(error, file=sys.stderr)

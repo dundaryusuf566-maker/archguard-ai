@@ -2,6 +2,8 @@
 #   python tools/project.py docs      (once: pinned reportlab from requirements-docs.txt under .ci-bin/docs)
 #   python tools/render_plan.py [--date "17 ARALIK 2026"] [--out output/pdf/ArchGuard-AI-Yol-Haritasi.pdf]
 # Arial is used when present; Liberation Sans has identical metrics and keeps the layout on Linux.
+__import__("sys").path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))  # i18n is in the project root
+from i18n import tr
 from pathlib import Path
 import json
 import sys
@@ -18,7 +20,7 @@ FONTS=[('C:/Windows/Fonts/arial.ttf','C:/Windows/Fonts/arialbd.ttf'),
  ('/Library/Fonts/Arial.ttf','/Library/Fonts/Arial Bold.ttf')]
 regular,bold=next((pair for pair in FONTS if all(Path(f).exists() for f in pair)),(None,None))
 if regular is None:
- sys.exit('Arial veya Liberation Sans bulunamadı')
+ sys.exit(tr('Arial veya Liberation Sans bulunamadı'))
 fm.registerFont(TTFont('A',regular));fm.registerFont(TTFont('B',bold))
 args=sys.argv[1:]
 def option(name,default):

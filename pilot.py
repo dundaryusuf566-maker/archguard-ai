@@ -20,6 +20,7 @@ lab-local/pilot/report.json and report.md.
 The expected outputs come from how the examples were built. They show the tool finds what the
 examples contain; a false alarm rate on a real repository needs the second round.
 """
+from i18n import tr
 import argparse
 import json
 import os
@@ -125,17 +126,17 @@ def scope_problems(scope):
     problems = []
     for field in ("repository", "decision", "team", "owner", "end"):
         if not str(scope.get(field) or "").strip():
-            problems.append(f"'{field}' boş")
+            problems.append(tr("'{0}' boş", field))
     allowed, forbidden = set(scope.get("allowed") or []), set(scope.get("forbidden") or [])
     unknown = (allowed | forbidden) - LOCAL_OPS - LIVE_OPS
     if unknown:
-        problems.append("bilinmeyen işlem: " + ", ".join(sorted(unknown)))
+        problems.append(tr('bilinmeyen işlem: ') + ", ".join(sorted(unknown)))
     if scope.get("phase") != "yerel":
-        problems.append("ilk tur 'yerel' aşamasında olmalı")
+        problems.append(tr("ilk tur 'yerel' aşamasında olmalı"))
     elif allowed & LIVE_OPS:
-        problems.append("yerel aşamada canlı işleme izin verilmiş: " + ", ".join(sorted(allowed & LIVE_OPS)))
+        problems.append(tr('yerel aşamada canlı işleme izin verilmiş: ') + ", ".join(sorted(allowed & LIVE_OPS)))
     if not LIVE_OPS <= forbidden and scope.get("phase") == "yerel":
-        problems.append("yasak listesinde eksik canlı işlem: " + ", ".join(sorted(LIVE_OPS - forbidden)))
+        problems.append(tr('yasak listesinde eksik canlı işlem: ') + ", ".join(sorted(LIVE_OPS - forbidden)))
     return problems
 
 
@@ -233,9 +234,9 @@ def run_one(name, folder):
     actual["exit"] = result.returncode
     for key in ("exit", "findings", "violations", "impact", "direct", "teams", "unowned"):
         if actual[key] != expect[key]:
-            notes.append(f"{key}: beklenen {_show(expect[key])}, gerçek {_show(actual[key])}")
+            notes.append(tr('{0}: beklenen {1}, gerçek {2}', key, _show(expect[key]), _show(actual[key])))
     if network:
-        notes.append(f"{network} ağ bağlantısı denendi ve engellendi (beklenmeyen dış yazma)")
+        notes.append(tr('{0} ağ bağlantısı denendi ve engellendi (beklenmeyen dış yazma)', network))
     passed = not notes
     if passed:
         notes.append(_explain(name, actual))
@@ -281,8 +282,7 @@ def run(names):
     data["runs"].append(dict(at=int(time.time()), rows=rows))
     save(data)
     stops = sum(r["network"] for r in rows)
-    print(f"Sonuç · {sum(r['passed'] for r in rows)}/{len(rows)} senaryo beklendiği gibi · "
-          f"beklenmeyen dış yazma {stops}" + (" · PİLOTU DURDUR" if stops else ""))
+    print(tr('Sonuç · {0}/{1} senaryo beklendiği gibi · beklenmeyen dış yazma {2}', sum(r['passed'] for r in rows), len(rows), stops) + (tr(' · PİLOTU DURDUR') if stops else ""))
     return 0 if all(r["passed"] for r in rows) else 1
 
 
@@ -290,19 +290,19 @@ def run(names):
 def baseline_start(name):
     spec = SCENARIOS.get(name)
     if not spec or "brief" not in spec:
-        raise ValueError("Başlangıç ölçümü yalnızca currency ve layer için: " + ", ".join(
+        raise ValueError(tr('Başlangıç ölçümü yalnızca currency ve layer için: ') + ", ".join(
             k for k, v in SCENARIOS.items() if "brief" in v))
     data = state()
     if name in data["baseline"] and data["baseline"][name].get("answeredAt"):
-        raise ValueError(f"{name} için başlangıç ölçümü zaten alındı")
+        raise ValueError(tr('{0} için başlangıç ölçümü zaten alındı', name))
     if any(row["scenario"] == name for run_ in data["runs"] for row in run_["rows"]):
-        print("Uyarı · bu senaryonun araç çıktısı daha önce üretildi; elle inceleme önceden etkilenmiş olabilir.")
+        print(tr('Uyarı · bu senaryonun araç çıktısı daha önce üretildi; elle inceleme önceden etkilenmiş olabilir.'))
         data["baseline"][name] = dict(startedAt=time.time(), primed=True)
     else:
         data["baseline"][name] = dict(startedAt=time.time(), primed=False)
     save(data)
     print(spec["brief"])
-    print(f"Süre başladı. Bitirince: python pilot.py baseline answer {name} --services servis1,servis2 --team EkipAdı")
+    print(tr('Süre başladı. Bitirince: python pilot.py baseline answer {0} --services servis1,servis2 --team EkipAdı', name))
     return 0
 
 
@@ -310,20 +310,20 @@ def baseline_answer(name, services, team, note):
     data = state()
     entry = data["baseline"].get(name)
     if not entry or "startedAt" not in entry:
-        raise ValueError(f"Önce: python pilot.py baseline start {name}")
+        raise ValueError(tr('Önce: python pilot.py baseline start {0}', name))
     if entry.get("answeredAt"):
-        raise ValueError(f"{name} için yanıt zaten kaydedildi")
+        raise ValueError(tr('{0} için yanıt zaten kaydedildi', name))
     now = time.time()
     # Tool output seen between start and answer also counts as primed.
     seen = any(row["scenario"] == name and run_["at"] >= int(entry["startedAt"])
                for run_ in data["runs"] for row in run_["rows"])
     entry["primed"] = entry.get("primed", False) or seen
     if seen:
-        print("Uyarı · ölçüm başladıktan sonra araç çıktısı üretildi; ölçüm 'önceden görülmüş' sayılacak.")
+        print(tr("Uyarı · ölçüm başladıktan sonra araç çıktısı üretildi; ölçüm 'önceden görülmüş' sayılacak."))
     entry.update(answeredAt=now, seconds=round(now - entry["startedAt"]),
                  services=sorted({s.strip() for s in services.split(",") if s.strip()}), team=team, note=note or "")
     save(data)
-    print(f"Kaydedildi · {entry['seconds']} sn · {len(entry['services'])} servis · ekip {team}")
+    print(tr('Kaydedildi · {0} sn · {1} servis · ekip {2}', entry['seconds'], len(entry['services']), team))
     return 0
 
 
@@ -370,15 +370,15 @@ def report():
     critical = [i for i in data["issues"] if i.get("critical") and not i.get("closed")]
     missing = []
     if scope is None or scope_problems(scope):
-        missing.append("pilot kapsamı eksik (python pilot.py scope check)")
+        missing.append(tr('pilot kapsamı eksik (python pilot.py scope check)'))
     if len(ran) < len(SCENARIOS) or not all(row["passed"] for row in ran):
-        missing.append("beş senaryonun hepsi son çalıştırmada geçmedi")
+        missing.append(tr('beş senaryonun hepsi son çalıştırmada geçmedi'))
     if network:
-        missing.append(f"{network} beklenmeyen dış yazma girişimi")
+        missing.append(tr('{0} beklenmeyen dış yazma girişimi', network))
     if not any(row.get("handSeconds") is not None for row in comparison):
-        missing.append("başlangıç ölçümü yok")
+        missing.append(tr('başlangıç ölçümü yok'))
     if critical:
-        missing.append(f"{len(critical)} açık kritik sorun")
+        missing.append(tr('{0} açık kritik sorun', len(critical)))
     decision = data.get("decision")
     local = ("kabul" if decision and decision["value"] == "accept" and not missing else
              "red" if decision and decision["value"] == "reject" else "beklemede")
@@ -410,21 +410,19 @@ def markdown(r):
               f"- Aşama: {scope.get('phase', '—')}", f"- Bitiş koşulu: {scope.get('end', '—')}", ""]
     lines += ["## Senaryolar", "", "| Senaryo | Sonuç | Süre | Ağ girişimi | Gözlem |", "|---|---|---:|---:|---|"]
     for row in r["scenarios"]:
-        lines.append(f"| {row['title']} | {'geçti' if row['passed'] else 'kaldı'} | {row['ms']} ms | {row['network']} | "
+        lines.append(f"| {row['title']} | {tr('geçti') if row['passed'] else tr('kaldı')} | {row['ms']} ms | {row['network']} | "
                      f"{' '.join(row['observations'])} |")
     lines += ["", f"Yanlış alarm oranı: {'—' if r['falseAlarmPct'] is None else '%' + str(r['falseAlarmPct'])} "
               f"({r['falseAlarmBasis']}).", ""]
     lines += ["## Elle inceleme ve araç", ""]
     if not r["comparison"]:
-        lines.append("Başlangıç ölçümü alınmadı.")
+        lines.append(tr('Başlangıç ölçümü alınmadı.'))
     for row in r["comparison"]:
         if "status" in row:
             lines.append(f"- {row['scenario']}: {row['status']}")
             continue
-        lines.append(f"- {row['scenario']}: elle {row['handSeconds']} sn, araç {row['toolMs']} ms · elle kaçırılan: "
-                     f"{', '.join(row['missedByHand']) or 'yok'} · araçta olmayan: {', '.join(row['notInTool']) or 'yok'}"
-                     f" · ekip {'doğru' if row['teamMatches'] else 'farklı'} ({row['handTeam']} / {', '.join(row['toolTeams'])})"
-                     + (" · araç çıktısı önceden görülmüştü" if row["primed"] else ""))
+        lines.append(tr('- {0}: elle {1} sn, araç {2} ms · elle kaçırılan: {3} · araçta olmayan: {4} · ekip {5} ({6} / {7})', row['scenario'], row['handSeconds'], row['toolMs'], ', '.join(row['missedByHand']) or 'yok', ', '.join(row['notInTool']) or 'yok', 'doğru' if row['teamMatches'] else 'farklı', row['handTeam'], ', '.join(row['toolTeams']))
+                     + (tr(' · araç çıktısı önceden görülmüştü') if row["primed"] else ""))
     lines += ["", "## İkinci göz ve canlı test", "", f"- İkinci üye: {r['secondReviewer']}", f"- Canlı test: {r['liveTest']}", ""]
     lines += ["## Açık sorunlar", ""]
     lines += [f"- {'**kritik** · ' if i.get('critical') else ''}{i['text']} · sorumlu {i['owner']}"
@@ -441,7 +439,7 @@ def main(argv=None):
     sub = parser.add_subparsers(dest="command", required=True)
     scope = sub.add_parser("scope")
     scope.add_argument("action", choices=["init", "check", "owner"])
-    scope.add_argument("value", nargs="?", help="owner için sorumlunun adı")
+    scope.add_argument("value", nargs="?", help=tr('owner için sorumlunun adı'))
     base = sub.add_parser("baseline")
     base.add_argument("action", choices=["start", "answer"])
     base.add_argument("scenario")
@@ -474,24 +472,24 @@ def main(argv=None):
                 if SCOPE.exists():
                     raise ValueError(f"{SCOPE} zaten var")
                 shutil.copyfile(TEMPLATE, SCOPE)
-                print(f"Oluşturuldu: {SCOPE} · sorumlu için: python pilot.py scope owner \"Ad Soyad\"")
+                print(tr('Oluşturuldu: {0} · sorumlu için: python pilot.py scope owner "Ad Soyad"', SCOPE))
                 return 0
             if args.action == "owner":
                 data = load(SCOPE, None)
                 if data is None or not (args.value or "").strip():
-                    raise ValueError("Önce 'scope init'; sonra: python pilot.py scope owner \"Ad Soyad\"")
+                    raise ValueError(tr('Önce \'scope init\'; sonra: python pilot.py scope owner "Ad Soyad"'))
                 data["owner"] = args.value.strip()
                 SCOPE.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
             problems = scope_problems(load(SCOPE, {}))
             for item in problems:
                 print("  ✗ " + item)
-            print("Sonuç · " + ("kapsam tamam" if not problems else "kapsam eksik"))
+            print(tr('Sonuç · ') + ("kapsam tamam" if not problems else "kapsam eksik"))
             return 0 if not problems else 1
         if args.command == "baseline":
             if args.action == "start":
                 return baseline_start(args.scenario)
             if not args.services or not args.team:
-                raise ValueError("--services ve --team gerekli")
+                raise ValueError(tr('--services ve --team gerekli'))
             return baseline_answer(args.scenario, args.services, args.team, args.note)
         if args.command == "run":
             names = args.scenarios or list(SCENARIOS)
@@ -504,7 +502,7 @@ def main(argv=None):
             for row in rows:
                 print("  " + json.dumps(row, ensure_ascii=False))
             if not rows:
-                print("Karşılaştırılacak başlangıç ölçümü yok.")
+                print(tr('Karşılaştırılacak başlangıç ölçümü yok.'))
             return 0
         data = state()
         if args.command == "member":
@@ -513,20 +511,20 @@ def main(argv=None):
                 print(f"{args.name} inceleme yetkisiyle eklendi. Kimlik: python identity.py user add ... --role reviewer")
             else:
                 if args.name not in data["members"] or not args.setup or not args.explained:
-                    raise ValueError("Önce 'member add'; sonra --setup ve --explained ile")
+                    raise ValueError(tr("Önce 'member add'; sonra --setup ve --explained ile"))
                 data["members"][args.name].update(setup=args.setup, explained=args.explained, at=int(time.time()))
             save(data)
             return 0
         if args.command == "issue":
             if args.action == "add":
                 if not args.owner:
-                    raise ValueError("Her sorunun bir sorumlusu olmalı (--owner)")
+                    raise ValueError(tr('Her sorunun bir sorumlusu olmalı (--owner)'))
                 data["issues"].append(dict(text=args.text, owner=args.owner, critical=args.critical,
                                            at=int(time.time())))
             else:
                 hits = [i for i in data["issues"] if i["text"] == args.text]
                 if not hits:
-                    raise ValueError("Sorun bulunamadı")
+                    raise ValueError(tr('Sorun bulunamadı'))
                 hits[0]["closed"] = int(time.time())
             save(data)
             return 0

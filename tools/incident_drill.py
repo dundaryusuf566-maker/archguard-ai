@@ -11,6 +11,8 @@ to lab-local/incident-drill.json.
     3 Kota belirsizliği    an unread budget stops the external write, the job waits
     4 Yanlış ekip          a wrongly owned service is held back from notifications
 """
+__import__("sys").path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))  # i18n is in the project root
+from i18n import tr
 import json
 import sqlite3
 import sys
@@ -198,7 +200,7 @@ def run():
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     total = sum(len(r["checks"]) for r in results)
-    print(f"Sonuç · {sum(c['passed'] for r in results for c in r['checks'])}/{total} kontrol · {OUT}")
+    print(tr('Sonuç · {0}/{1} kontrol · {2}', sum(c['passed'] for r in results for c in r['checks']), total, OUT))
     return report
 
 

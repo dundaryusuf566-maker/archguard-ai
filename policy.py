@@ -15,6 +15,7 @@
 * Time-limited ``exceptions`` need an owner, a reason and an expiry date. Expired
   exceptions stop applying automatically (11.5.5).
 """
+from i18n import tr
 import argparse
 import contextlib
 import copy
@@ -87,7 +88,7 @@ def validate_document(document, *, complete=True):
     name = document.get("id", "?") if isinstance(document, dict) else "?"
 
     def fail(message):
-        raise PolicyError(f"Politika {name}: {message}")
+        raise PolicyError(tr('Politika {0}: {1}', name, message))
 
     if not isinstance(document, dict):
         fail("JSON nesnesi olmalı")
@@ -369,18 +370,17 @@ def preview_lines(result):
             return "politika yok"
         return item["id"] + (f" sürüm {item['version']}" if "version" in item else "") + f" ({item['digest'][:19]})"
     score = lambda value: "ölçülemedi" if value is None else f"{value:g}/100"
-    yield f"Politika önizlemesi · {name(result['current'])} -> {name(result['candidate'])}"
+    yield tr('Politika önizlemesi · {0} -> {1}', name(result['current']), name(result['candidate']))
     yield f"Mimari uyum · {score(result['score']['current'])} -> {score(result['score']['candidate'])}"
-    yield (f"Yeni {len(result['introduced'])} · Kapanan {len(result['resolved'])} · İstisnaya alınan "
-           f"{len(result['waived'])} · Değişmeyen {result['unchanged']} · Önemi değişen {len(result['severityChanges'])}")
+    yield (tr('Yeni {0} · Kapanan {1} · İstisnaya alınan {2} · Değişmeyen {3} · Önemi değişen {4}', len(result['introduced']), len(result['resolved']), len(result['waived']), result['unchanged'], len(result['severityChanges'])))
     for team, counts in result["teams"].items():
-        yield f"Takım {team} · yeni {counts['introduced']} · kapanan {counts['resolved']} · istisna {counts['waived']}"
+        yield tr('Takım {0} · yeni {1} · kapanan {2} · istisna {3}', team, counts['introduced'], counts['resolved'], counts['waived'])
     for label, items in (("Yeni", result["introduced"]), ("Kapanan", result["resolved"]), ("İstisna", result["waived"])):
         for item in items:
             yield (f"{label} · {item.get('ruleId', item['rule'])} · {item['consumer']} -> {item['provider']} · "
                    f"{item['kind']} · {item['topic']}")
     for item in result["expiredExceptions"]:
-        yield f"Süresi dolmuş istisna · {item}"
+        yield tr('Süresi dolmuş istisna · {0}', item)
 
 
 # --------------------------------------------------------------------------- scope merge
@@ -388,25 +388,25 @@ def preview_lines(result):
 def _relaxations(old, new):
     reasons = []
     if (new["type"], new["from"], new["to"]) != (old["type"], old["from"], old["to"]):
-        reasons.append("kapsadığı bağlantı değişti")
+        reasons.append(tr('kapsadığı bağlantı değişti'))
     if new.get("disabled") and not old.get("disabled"):
-        reasons.append("devre dışı bırakıldı")
+        reasons.append(tr('devre dışı bırakıldı'))
     if new["enforcement"] == "advisory" and old["enforcement"] == "mandatory":
         reasons.append("zorunluluk tavsiyeye indirildi")
     if SEVERITIES.index(new["severity"]) < SEVERITIES.index(old["severity"]):
-        reasons.append(f"önem {old['severity']} -> {new['severity']} düşürüldü")
+        reasons.append(tr('önem {0} -> {1} düşürüldü', old['severity'], new['severity']))
     return reasons
 
 
 def merge(documents):
     """Effective policy for the most specific scope, with provenance in ``origin``."""
     if not documents:
-        raise PolicyError("Birleştirilecek politika yok")
+        raise PolicyError(tr('Birleştirilecek politika yok'))
     for document in documents:
         validate_document(document, complete=False)
     names = [document["id"] for document in documents]
     if len(set(names)) != len(names):
-        raise PolicyError("Aynı politika kimliği birden fazla kez verildi")
+        raise PolicyError(tr('Aynı politika kimliği birden fazla kez verildi'))
     ordered = sorted(documents, key=lambda d: RANK[d["scope"]["level"]])
     rank = lambda document: RANK[document["scope"]["level"]]
     label = lambda document: f"{document['id']} ({document['scope']['level']})"
@@ -425,26 +425,21 @@ def merge(documents):
                     if old == value:
                         continue
                     if rank(previous) == rank(document):
-                        raise PolicyError(f"Çakışma: {section}.{key} için {label(previous)} ve {label(document)} "
-                                          "aynı öncelikte farklı değer veriyor")
+                        raise PolicyError(tr('Çakışma: {0}.{1} için {2} ve {3} aynı öncelikte farklı değer veriyor', section, key, label(previous), label(document)))
                     narrowing = section == "allows" and set(value) <= set(old)
                     if section == "layers":
                         layer_rule = checks.get("layer")
                         if layer_rule is None or layer_rule["enforcement"] == "mandatory":
-                            raise PolicyError(f"{label(document)}: {key} servisinin katmanı {label(previous)} "
-                                              f"tarafından {old} olarak belirlendi; zorunlu katman kuralı "
-                                              "alt kapsamda değiştirilemez")
+                            raise PolicyError(tr('{0}: {1} servisinin katmanı {2} tarafından {3} olarak belirlendi; zorunlu katman kuralı alt kapsamda değiştirilemez', label(document), key, label(previous), old))
                     locker = locks.get(section)
                     if locker is not None and rank(locker) < rank(document) and not narrowing:
-                        raise PolicyError(f"{label(document)}: {section}.{key} {label(locker)} tarafından kilitlendi; "
-                                          "alt kapsam yalnızca yeni anahtar ekleyebilir"
+                        raise PolicyError(tr('{0}: {1}.{2} {3} tarafından kilitlendi; alt kapsam yalnızca yeni anahtar ekleyebilir', label(document), section, key, label(locker))
                                           + (" veya izinleri daraltabilir" if section == "allows" else ""))
                     if section == "allows" and not narrowing:
                         layer_rule = checks.get("layer")
                         if layer_rule is None or layer_rule["enforcement"] == "mandatory":
                             added = ", ".join(sorted(set(value) - set(old)))
-                            raise PolicyError(f"{label(document)}: allows.{key} için yeni izin ({added}) "
-                                              f"{label(previous)} katman kuralını gevşetir; kural zorunlu")
+                            raise PolicyError(tr('{0}: allows.{1} için yeni izin ({2}) {3} katman kuralını gevşetir; kural zorunlu', label(document), key, added, label(previous)))
                 sections[section][key] = copy.deepcopy(value)
                 owners[(section, key)] = document
                 sources.setdefault(f"{section}.{key}", []).append(document["id"])
@@ -455,14 +450,14 @@ def merge(documents):
             old = checks.get(check)
             if old is not None and new != old:
                 if rank(check_owner[check]) == rank(document):
-                    raise PolicyError(f"Çakışma: checks.{check} için {label(check_owner[check])} ve {label(document)}")
+                    raise PolicyError(tr('Çakışma: checks.{0} için {1} ve {2}', check, label(check_owner[check]), label(document)))
                 if new["id"] != old["id"]:
-                    raise PolicyError(f"{label(document)}: checks.{check} kimliği değiştirilemez")
+                    raise PolicyError(tr('{0}: checks.{1} kimliği değiştirilemez', label(document), check))
                 if old["enforcement"] == "mandatory":
                     reasons = _relaxations(dict(old, type="check", **{"from": "", "to": ""}),
                                            dict(new, type="check", **{"from": "", "to": ""}))
                     if reasons:
-                        raise PolicyError(f"{label(document)}: zorunlu {old['id']} gevşetilemez ({', '.join(reasons)})")
+                        raise PolicyError(tr('{0}: zorunlu {1} gevşetilemez ({2})', label(document), old['id'], ', '.join(reasons)))
                 new = {**{k: old[k] for k in TEXT_KEYS if k in old}, **new}
             if old is None or new != old:
                 checks[check] = new
@@ -476,13 +471,11 @@ def merge(documents):
                 if new == old:
                     continue
                 if rank(rule_owner[rule["id"]]) == rank(document):
-                    raise PolicyError(f"Çakışma: {rule['id']} kuralı {label(rule_owner[rule['id']])} ve "
-                                      f"{label(document)} içinde farklı tanımlı")
+                    raise PolicyError(tr('Çakışma: {0} kuralı {1} ve {2} içinde farklı tanımlı', rule['id'], label(rule_owner[rule['id']]), label(document)))
                 if old["enforcement"] == "mandatory":
                     reasons = _relaxations(old, new)
                     if reasons:
-                        raise PolicyError(f"{label(document)}: {label(rule_owner[rule['id']])} içindeki zorunlu "
-                                          f"{rule['id']} kuralı gevşetilemez ({', '.join(reasons)})")
+                        raise PolicyError(tr('{0}: {1} içindeki zorunlu {2} kuralı gevşetilemez ({3})', label(document), label(rule_owner[rule['id']]), rule['id'], ', '.join(reasons)))
                 new = {**{k: old[k] for k in TEXT_KEYS if k in old}, **new}
             rules[rule["id"]] = new
             rule_owner[rule["id"]] = document
@@ -491,8 +484,7 @@ def merge(documents):
             locks.setdefault(section, document)
         for item in document.get("exceptions", []):
             if item["id"] in exceptions:
-                raise PolicyError(f"Çakışma: {item['id']} istisnası {label(exception_owner[item['id']])} ve "
-                                  f"{label(document)} içinde tanımlı")
+                raise PolicyError(tr('Çakışma: {0} istisnası {1} ve {2} içinde tanımlı', item['id'], label(exception_owner[item['id']]), label(document)))
             exceptions[item["id"]] = copy.deepcopy(item)
             exception_owner[item["id"]] = document
             sources[f"exceptions.{item['id']}"] = [document["id"]]
@@ -504,8 +496,7 @@ def merge(documents):
             check = next((c for c, meta in checks.items() if meta["id"] == item["rule"]), None)
             target, owner_doc = (checks[check], check_owner[check]) if check else (None, None)
         if target is not None and target["enforcement"] == "mandatory" and rank(holder) > rank(owner_doc):
-            raise PolicyError(f"{label(holder)}: {identifier} istisnası {label(owner_doc)} içindeki zorunlu "
-                              f"{item['rule']} kuralını gevşetir; istisnayı kuralın kapsamında onaylatın")
+            raise PolicyError(tr('{0}: {1} istisnası {2} içindeki zorunlu {3} kuralını gevşetir; istisnayı kuralın kapsamında onaylatın', label(holder), identifier, label(owner_doc), item['rule']))
     specific = ordered[-1]
     effective = {"schema": SCHEMA, "id": f"effective:{specific['id']}", "scope": dict(specific["scope"])}
     if "title" in specific:
@@ -598,12 +589,12 @@ class PolicyStore:
     def record(self, number):
         path = self._path(number)
         if not path.exists():
-            raise PolicyError(f"Politika sürümü bulunamadı: {number}")
+            raise PolicyError(tr('Politika sürümü bulunamadı: {0}', number))
         record = self._load(path)
         if content_digest(record["document"]) != record["digest"]:
-            raise PolicyError(f"Sürüm {number} kayıttan sonra değiştirilmiş; özet eşleşmiyor")
+            raise PolicyError(tr('Sürüm {0} kayıttan sonra değiştirilmiş; özet eşleşmiyor', number))
         if "approvedDigest" in record and record["approvedDigest"] != record["digest"]:
-            raise PolicyError(f"Sürüm {number} onaydan sonra değiştirilmiş")
+            raise PolicyError(tr('Sürüm {0} onaydan sonra değiştirilmiş', number))
         return record
 
     def state(self, number, head=None):
@@ -622,13 +613,13 @@ class PolicyStore:
         day = date.fromisoformat(self.clock()[:10])
         stale = [item["id"] for item in document.get("exceptions", []) if date.fromisoformat(item["expires"]) < day]
         if stale:
-            raise PolicyError("Süresi dolmuş istisna yeni taslağa eklenemez: " + ", ".join(stale))
+            raise PolicyError(tr('Süresi dolmuş istisna yeni taslağa eklenemez: ') + ", ".join(stale))
         with self._locked():
             numbers = self.numbers()
             if numbers:
                 first = self._load(self._path(numbers[0]))["policyId"]
                 if document["id"] != first:
-                    raise PolicyError(f"Bu depo {first} politikasını tutuyor, {document['id']} değil")
+                    raise PolicyError(tr('Bu depo {0} politikasını tutuyor, {1} değil', first, document['id']))
             head = self.head()
             number = (numbers[-1] if numbers else 0) + 1
             record = {"version": number, "policyId": document["id"], "digest": content_digest(document),
@@ -643,7 +634,7 @@ class PolicyStore:
         with self._locked():
             record = self.record(number)
             if self.state(number) != "draft":
-                raise PolicyError(f"Sürüm {number} taslak değil")
+                raise PolicyError(tr('Sürüm {0} taslak değil', number))
             if approver == record["author"]:
                 raise Unauthorized("Taslağı hazırlayan kişi kendi taslağını onaylayamaz")
             if approver not in self.approvers:
@@ -662,7 +653,7 @@ class PolicyStore:
             head = self.head()
             state = self.state(number, head)
             if state != "approved":
-                raise PolicyError(f"Sürüm {number} yürürlüğe alınamaz: durum {state}")
+                raise PolicyError(tr('Sürüm {0} yürürlüğe alınamaz: durum {1}', number, state))
             if actor not in self.activators:
                 raise Unauthorized(f"{actor} politika yayınlama yetkisine sahip değil")
             if record["base"] != head["active"]:
@@ -679,7 +670,7 @@ class PolicyStore:
     def rollback(self, actor, reason):
         """Return to the version that was active before the current one, in one atomic step."""
         if not _text(reason):
-            raise PolicyError("Geri alma için gerekçe gerekli")
+            raise PolicyError(tr('Geri alma için gerekçe gerekli'))
         with self._locked():
             if actor not in self.activators:
                 raise Unauthorized(f"{actor} politika geri alma yetkisine sahip değil")
@@ -688,7 +679,7 @@ class PolicyStore:
             forward = [item for item in head["activations"] if item["version"] == current and not item.get("rollback")]
             target = forward[-1]["previous"] if forward else None
             if current is None or target is None:
-                raise PolicyError("Geri dönülecek önceki sürüm yok")
+                raise PolicyError(tr('Geri dönülecek önceki sürüm yok'))
             record = self.record(target)
             head = {"active": target, "policyId": record["policyId"], "digest": record["digest"],
                     "activations": head["activations"] + [dict(version=target, at=self.clock(), by=actor,
@@ -744,56 +735,56 @@ def _emit(data, out):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="ArchGuard sürümlü mimari politikaları")
+    parser = argparse.ArgumentParser(description=tr('ArchGuard sürümlü mimari politikaları'))
     commands = parser.add_subparsers(dest="command", required=True)
-    up = commands.add_parser("upgrade", help="Eski politika dosyasını v1 şemasına dönüştür")
+    up = commands.add_parser("upgrade", help=tr('Eski politika dosyasını v1 şemasına dönüştür'))
     up.add_argument("legacy", type=Path)
     up.add_argument("--id", default="organization-default")
     up.add_argument("--name", default="default")
     up.add_argument("--owner")
     up.add_argument("--adr")
     up.add_argument("--out", type=Path)
-    check = commands.add_parser("validate", help="Politikayı doğrula")
+    check = commands.add_parser("validate", help=tr('Politikayı doğrula'))
     check.add_argument("policy", type=Path)
-    check.add_argument("--partial", action="store_true", help="Yalnızca kapsam katmanı, tam model değil")
-    combine = commands.add_parser("merge", help="Kuruluş, takım ve depo politikalarını birleştir")
+    check.add_argument("--partial", action="store_true", help=tr('Yalnızca kapsam katmanı, tam model değil'))
+    combine = commands.add_parser("merge", help=tr('Kuruluş, takım ve depo politikalarını birleştir'))
     combine.add_argument("policies", type=Path, nargs="+")
     combine.add_argument("--out", type=Path)
     combine.add_argument("--explain", action="append", default=[], metavar="ANAHTAR")
-    store = commands.add_parser("store", help="Politika sürüm geçmişi")
+    store = commands.add_parser("store", help=tr('Politika sürüm geçmişi'))
     store.add_argument("root", type=Path)
-    store.add_argument("--approvers", default="", help="Virgülle ayrılmış onaylayıcılar (yalnızca bağlanmamış depo)")
+    store.add_argument("--approvers", default="", help=tr('Virgülle ayrılmış onaylayıcılar (yalnızca bağlanmamış depo)'))
     actions = store.add_subparsers(dest="action", required=True)
-    tie = actions.add_parser("bind", help="Depoyu bir kuruluşa bağla; sonra kişi ve rol oturumdan alınır")
+    tie = actions.add_parser("bind", help=tr('Depoyu bir kuruluşa bağla; sonra kişi ve rol oturumdan alınır'))
     tie.add_argument("customer")
     tie.add_argument("org")
     tie.add_argument("--replace", action="store_true",
-                     help="Yayıncı anahtarı değişti: ARCHGUARD_PREVIOUS_ISSUER_KEY eski, ARCHGUARD_ISSUER_KEY yeni")
+                     help=tr('Yayıncı anahtarı değişti: ARCHGUARD_PREVIOUS_ISSUER_KEY eski, ARCHGUARD_ISSUER_KEY yeni'))
     draft = actions.add_parser("draft")
     draft.add_argument("policy", type=Path)
-    draft.add_argument("--author", help="Yalnızca bağlanmamış depo")
+    draft.add_argument("--author", help=tr('Yalnızca bağlanmamış depo'))
     for name in ("approve", "activate"):
         action = actions.add_parser(name)
         action.add_argument("version", type=int)
-        action.add_argument("--actor", help="Yalnızca bağlanmamış depo")
+        action.add_argument("--actor", help=tr('Yalnızca bağlanmamış depo'))
     back = actions.add_parser("rollback")
-    back.add_argument("--actor", help="Yalnızca bağlanmamış depo")
+    back.add_argument("--actor", help=tr('Yalnızca bağlanmamış depo'))
     back.add_argument("--reason", required=True)
     actions.add_parser("history")
     export = actions.add_parser("export")
     export.add_argument("version", type=int, nargs="?")
     export.add_argument("--out", type=Path)
-    view = commands.add_parser("preview", help="Aynı kaynakları yürürlükteki ve aday politikayla karşılaştır")
-    view.add_argument("--candidate", type=Path, help="Aday politika dosyası")
-    view.add_argument("--current", type=Path, help="Yürürlükteki politika dosyası")
-    view.add_argument("--store", type=Path, help="Politika deposu; --version ile aday sürüm seçilir")
+    view = commands.add_parser("preview", help=tr('Aynı kaynakları yürürlükteki ve aday politikayla karşılaştır'))
+    view.add_argument("--candidate", type=Path, help=tr('Aday politika dosyası'))
+    view.add_argument("--current", type=Path, help=tr('Yürürlükteki politika dosyası'))
+    view.add_argument("--store", type=Path, help=tr('Politika deposu; --version ile aday sürüm seçilir'))
     view.add_argument("--version", type=int)
     view.add_argument("--repo", type=Path, default=Path("."))
-    view.add_argument("--revision", help="Kaynakları bu Git sürümünden oku (çalışma ağacına dokunmaz)")
+    view.add_argument("--revision", help=tr('Kaynakları bu Git sürümünden oku (çalışma ağacına dokunmaz)'))
     for option in ("consumers", "producers", "python-root", "java-root", "csharp-root", "rust-root"):
         view.add_argument("--" + option, type=Path)
     view.add_argument("--catalog", type=Path)
-    view.add_argument("--events-config", type=Path, help="Go, Python ve TypeScript için olay SDK yapılandırması")
+    view.add_argument("--events-config", type=Path, help=tr('Go, Python ve TypeScript için olay SDK yapılandırması'))
     view.add_argument("--json-out", type=Path)
     args = parser.parse_args(argv)
     try:
@@ -804,14 +795,14 @@ def main(argv=None):
             document = _read(args.policy)
             if not is_versioned(document):
                 document = upgrade(document)
-                print("Eski biçim geçerli; v1 karşılığı da doğrulandı.")
+                print(tr('Eski biçim geçerli; v1 karşılığı da doğrulandı.'))
             validate_document(document, complete=not args.partial)
-            print(f"Geçerli · {document['id']} · {content_digest(document)}")
+            print(tr('Geçerli · {0} · {1}', document['id'], content_digest(document)))
         elif args.command == "merge":
             effective = merge([_read(path) for path in args.policies])
             _emit(effective, args.out)
             for key in args.explain:
-                print(f"{key} <- {' -> '.join(explain(effective, key)) or 'tanımsız'}", file=sys.stderr)
+                print(f"{key} <- {' -> '.join(explain(effective, key)) or tr('tanımsız')}", file=sys.stderr)
         elif args.command == "preview":
             return _preview_command(args)
         else:
@@ -831,13 +822,13 @@ def main(argv=None):
             else:
                 document = repo.export(args.version) if args.version else repo.active()
                 if document is None:
-                    raise PolicyError("Yürürlükte politika yok")
+                    raise PolicyError(tr('Yürürlükte politika yok'))
                 _emit(document, args.out)
     except identity.Denied as error:
-        print(f"Erişim reddedildi: {error}", file=sys.stderr)
+        print(tr('Erişim reddedildi: {0}', error), file=sys.stderr)
         return 2
     except ImportError:
-        print("Kimlik doğrulaması için python tools/project.py security çalıştırın.", file=sys.stderr)
+        print(tr('Kimlik doğrulaması için python tools/project.py security çalıştırın.'), file=sys.stderr)
         return 2
     except (PolicyError, ValueError, OSError) as error:
         print(f"Hata: {error}", file=sys.stderr)
@@ -859,24 +850,21 @@ def _store_for(args):
             data = identity.rebind(binding, identity.Issuer(previous).public, identity.Issuer(seed).public)
         else:
             data = identity.bind(binding, identity.Issuer(seed).public, args.customer, args.org)
-        print(f"Politika deposu {data['customer']}/{data['org']} kuruluşuna bağlı · yayıncı "
-              f"{identity.key_id(data['issuer'])}. Bundan sonra değişiklikler ARCHGUARD_SESSION ister.")
+        print(tr('Politika deposu {0}/{1} kuruluşuna bağlı · yayıncı {2}. Bundan sonra değişiklikler ARCHGUARD_SESSION ister.', data['customer'], data['org'], identity.key_id(data['issuer'])))
         return None, None
     named = getattr(args, "author", None) or getattr(args, "actor", None)
     if args.action not in MUTATING:
         return PolicyStore(args.root), None
     if identity.read_binding(binding) is not None:
         if named or args.approvers:
-            raise PolicyError("Bu depo bir kuruluşa bağlı: kişi ve rol oturumdan alınır; "
-                              "--author, --actor ve --approvers kullanılmaz")
+            raise PolicyError(tr('Bu depo bir kuruluşa bağlı: kişi ve rol oturumdan alınır; --author, --actor ve --approvers kullanılmaz'))
         who = identity.authorize(binding, session, f"policy.{args.action}")
         repo = PolicyStore(args.root, approvers={who.user}, activators={who.user})
         repo.context = dict(auth="session", session=who.session, role=who.role)
         return repo, who.user
     if not named:
-        raise PolicyError("--author veya --actor gerekli (depo bir kuruluşa bağlı değil)")
-    print("Uyarı: depo bir kuruluşa bağlı değil; kişi adı doğrulanmıyor. Bağlamak için: "
-          f"python policy.py store {args.root} bind MÜŞTERİ KURULUŞ", file=sys.stderr)
+        raise PolicyError(tr('--author veya --actor gerekli (depo bir kuruluşa bağlı değil)'))
+    print(tr('Uyarı: depo bir kuruluşa bağlı değil; kişi adı doğrulanmıyor. Bağlamak için: python policy.py store {0} bind MÜŞTERİ KURULUŞ', args.root), file=sys.stderr)
     approvers = [item.strip() for item in args.approvers.split(",") if item.strip()]
     return PolicyStore(args.root, approvers=approvers), named
 
@@ -890,7 +878,7 @@ def _preview_command(args):
     roots = dict(python_root=args.python_root, java_root=args.java_root, csharp_root=args.csharp_root,
                  rust_root=args.rust_root)
     if not any((args.consumers, args.producers, *roots.values())):
-        raise PolicyError("En az bir kaynak dizini gerekli")
+        raise PolicyError(tr('En az bir kaynak dizini gerekli'))
     if args.store:
         repo = PolicyStore(args.store)
         current = _read(args.current) if args.current else repo.active()
@@ -899,10 +887,10 @@ def _preview_command(args):
         elif args.version:
             candidate = repo.export(args.version)
         else:
-            raise PolicyError("--candidate veya --version gerekli")
+            raise PolicyError(tr('--candidate veya --version gerekli'))
     else:
         if not args.candidate:
-            raise PolicyError("--candidate gerekli")
+            raise PolicyError(tr('--candidate gerekli'))
         current = _read(args.current) if args.current else None
         candidate = _read(args.candidate)
     if not is_versioned(candidate):

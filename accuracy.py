@@ -20,6 +20,7 @@ report that no case explains is counted as an unlabelled false positive.
     python accuracy.py --baseline examples/accuracy/baseline.json        # regression gate
     python accuracy.py --update-baseline examples/accuracy/baseline.json # record a new reference
 """
+from i18n import tr
 import argparse
 import html
 import json
@@ -58,7 +59,7 @@ def markers(dataset):
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
             for case_id in MARKER.findall(line):
                 if case_id in found:
-                    raise ValueError(f"ACC[{case_id}] işareti birden fazla kez kullanılmış")
+                    raise ValueError(tr('ACC[{0}] işareti birden fazla kez kullanılmış', case_id))
                 found[case_id] = (path.relative_to(dataset).as_posix(), number)
     return found
 
@@ -68,15 +69,15 @@ def load(dataset):
     places = markers(dataset)
     ids = [case["id"] for case in data["cases"]]
     if len(set(ids)) != len(ids):
-        raise ValueError("expected.json içinde yinelenen vaka kimliği var")
+        raise ValueError(tr('expected.json içinde yinelenen vaka kimliği var'))
     missing, orphan = set(ids) - set(places), set(places) - set(ids)
     if missing or orphan:
-        raise ValueError("İşaret ve vaka eşleşmiyor: " + ", ".join(sorted(missing | orphan)))
+        raise ValueError(tr('İşaret ve vaka eşleşmiyor: ') + ", ".join(sorted(missing | orphan)))
     for case in data["cases"]:
         if case["language"] not in data["languages"] or case["kind"] not in KINDS or case["label"] not in LABELS:
-            raise ValueError(f"{case['id']}: geçersiz dil, tür veya etiket")
+            raise ValueError(tr('{0}: geçersiz dil, tür veya etiket', case['id']))
         if case["label"] != "ambiguous" and not case.get("target"):
-            raise ValueError(f"{case['id']}: hedef gerekli")
+            raise ValueError(tr('{0}: hedef gerekli', case['id']))
         case["file"], case["line"] = places[case["id"]]
     return data
 
@@ -247,23 +248,22 @@ def baseline_of(result):
 def lines(result):
     def pct(value):
         return "—" if value is None else f"%{value * 100:.0f}"
-    yield f"Doğruluk ölçümü · {result['dataset']}"
-    yield "Dil         Tür     DP  YP  YN  Belirsiz(bildirilen/sessiz)  Kesinlik  Duyarlılık"
+    yield tr('Doğruluk ölçümü · {0}', result['dataset'])
+    yield tr('Dil         Tür     DP  YP  YN  Belirsiz(bildirilen/sessiz)  Kesinlik  Duyarlılık')
     for row in result["metrics"]["rows"]:
         yield (f"{row['language']:<11} {row['kind']:<7} {row['tp']:>3} {row['fp']:>3} {row['fn']:>3}  "
                f"{row['flagged']:>3}/{row['silent']:<3}                    {pct(row['precision']):>6}  {pct(row['recall']):>8}")
     total = result["metrics"]["total"]
-    yield (f"Toplam · DP {total['tp']} · YP {total['fp']} · YN {total['fn']} · belirsiz bildirilen {total['flagged']} · "
-           f"sessiz {total['silent']} · kesinlik {pct(total['precision'])} · duyarlılık {pct(total['recall'])}")
+    yield (tr('Toplam · DP {0} · YP {1} · YN {2} · belirsiz bildirilen {3} · sessiz {4} · kesinlik {5} · duyarlılık {6}', total['tp'], total['fp'], total['fn'], total['flagged'], total['silent'], pct(total['precision']), pct(total['recall'])))
     for language, reason in result["unavailable"].items():
-        yield f"Ölçülemedi · {language} · {reason}"
+        yield tr('Ölçülemedi · {0} · {1}', language, reason)
     for case in result["cases"]:
         if case["outcome"] in ("fn", "fp", "silent"):
             yield f"{case['outcome'].upper():<7} {case['id']} · {case['file']}:{case['line']} · {case.get('note', '')}"
     for item in result["unlabelled"]:
-        yield f"ETİKETSİZ {item['language']} · {item['kind']} · {item['target'] or 'çözülemedi'} · {item['file']}:{item['line']}"
+        yield tr('ETİKETSİZ {0} · {1} · {2} · {3}:{4}', item['language'], item['kind'], item['target'] or 'çözülemedi', item['file'], item['line'])
     if result["critical"]:
-        yield "Kritik başarısızlık · " + ", ".join(result["critical"])
+        yield tr('Kritik başarısızlık · ') + ", ".join(result["critical"])
 
 
 def render_html(result):
@@ -297,16 +297,16 @@ th,td{{border-bottom:1px solid #D5E1E8;padding:6px 10px;text-align:left}}th{{bac
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Etiketli veri kümesiyle analiz doğruluğunu ölç")
+    parser = argparse.ArgumentParser(description=tr('Etiketli veri kümesiyle analiz doğruluğunu ölç'))
     parser.add_argument("--dataset", type=Path, default=DATASET)
-    parser.add_argument("--language", action="append", help="Yalnızca bu dili ölç (tekrarlanabilir)")
+    parser.add_argument("--language", action="append", help=tr('Yalnızca bu dili ölç (tekrarlanabilir)'))
     parser.add_argument("--json-out", type=Path)
     parser.add_argument("--html-out", type=Path)
-    parser.add_argument("--baseline", type=Path, help="Bu referansa göre gerilemeyi denetle")
+    parser.add_argument("--baseline", type=Path, help=tr('Bu referansa göre gerilemeyi denetle'))
     parser.add_argument("--update-baseline", type=Path, help="Sonucu yeni referans olarak yaz")
-    parser.add_argument("--allow-missing", action="store_true", help="Araç eksikliğinden ölçülemeyen dili hata sayma")
+    parser.add_argument("--allow-missing", action="store_true", help=tr('Araç eksikliğinden ölçülemeyen dili hata sayma'))
     parser.add_argument("--without-events-config", action="store_true",
-                        help="Veri kümesinin olay SDK yapılandırmasını kullanma (yalnızca pilot SDK)")
+                        help=tr('Veri kümesinin olay SDK yapılandırmasını kullanma (yalnızca pilot SDK)'))
     args = parser.parse_args(argv)
     try:
         result = measure(args.dataset.resolve(), args.language, not args.without_events_config)

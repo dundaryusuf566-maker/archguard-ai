@@ -7,6 +7,8 @@ PR gets exactly one comment, that duplicate, late, stale and foreign events chan
 a bad webhook signature or token is refused, and that a damaged report never reads as a pass.
 The result goes to lab-local/pr-provider-rehearsal.json.
 """
+__import__("sys").path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))  # i18n is in the project root
+from i18n import tr
 import hashlib
 import hmac
 import json
@@ -70,7 +72,7 @@ def gitlab_payload(iid, head, base, project=22):
 
 
 def blocked(*_args, **_kwargs):
-    raise OSError("prova: ağ erişimi kapalı")
+    raise OSError(tr('prova: ağ erişimi kapalı'))
 
 
 def run():
@@ -145,8 +147,7 @@ def run():
     report["foreignMarkerUntouched"] = untouched
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print(f"Sonuç · {sum(r['passed'] for r in rows)}/{len(rows)} olay beklendiği gibi · PR başına yorum "
-          f"GitHub {comments['github']}, GitLab {comments['gitlab']} · gönderilen 0")
+    print(tr('Sonuç · {0}/{1} olay beklendiği gibi · PR başına yorum GitHub {2}, GitLab {3} · gönderilen 0', sum(r['passed'] for r in rows), len(rows), comments['github'], comments['gitlab']))
     return report
 
 

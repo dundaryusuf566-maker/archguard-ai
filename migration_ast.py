@@ -1,4 +1,5 @@
 """Restrict dependency migrations to exact, statically parsed import paths."""
+from i18n import tr
 import ast
 import importlib
 from pathlib import Path
@@ -18,7 +19,7 @@ def parser(language):
         grammar = module.language_typescript if language == "typescript" else module.language
         return Parser(Language(grammar()))
     except (ImportError, ValueError, TypeError) as exc:
-        raise ValueError("Dil ayrıştırıcıları gerekli. python tools/project.py migrate") from exc
+        raise ValueError(tr('Dil ayrıştırıcıları gerekli. python tools/project.py migrate')) from exc
     finally:
         sys.path.remove(str(LOCAL))
 
@@ -54,7 +55,7 @@ def sites(lang, raw):
         return
     root = parser(lang).parse(raw).root_node
     if root.has_error:
-        raise ValueError(f"{lang}: kaynakta sözdizimi hatası")
+        raise ValueError(tr('{0}: kaynakta sözdizimi hatası', lang))
     stack = [root]
     while stack:
         node = stack.pop()
@@ -108,5 +109,5 @@ def rewrite(lang, data, mapping):
     for start, end, _, target, _ in reversed(edits):
         data = data[:start] + target.encode() + data[end:]
     if [(name, line) for name, _, _, line in sites(lang, data)] != expected:
-        raise ValueError("İçe aktarma konumları değişti")
+        raise ValueError(tr('İçe aktarma konumları değişti'))
     return data, [dict(original=src, replacement=dst, line=line) for _, _, src, dst, line in edits]

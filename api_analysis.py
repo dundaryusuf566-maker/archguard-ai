@@ -1,4 +1,5 @@
 """Offline API inventory and compatibility analysis. No execution of application code."""
+from i18n import tr
 import ast
 from collections import defaultdict
 import os
@@ -23,7 +24,7 @@ def dependencies():
         from google.protobuf import descriptor_pb2
         return graphql, yaml, protoc, descriptor_pb2
     except ImportError as exc:
-        raise ValueError("API ayrıştırıcıları gerekli. python tools/project.py api") from exc
+        raise ValueError(tr('API ayrıştırıcıları gerekli. python tools/project.py api')) from exc
     finally:
         sys.path.remove(str(LOCAL))
 
@@ -66,7 +67,7 @@ def protobuf(files, folder, ops):
         builtin = Path(protoc.__file__).parent / "_proto"
         if protoc.main(["protoc", f"-I{root}", f"-I{builtin}", "--include_source_info",
                         f"--descriptor_set_out={out}", *sorted(files)]):
-            raise ValueError("Protobuf tanımı veya import yolu geçersiz")
+            raise ValueError(tr('Protobuf tanımı veya import yolu geçersiz'))
         docs = pb.FileDescriptorSet.FromString(out.read_bytes()).file
     messages, enums = {}, {}
 
@@ -119,7 +120,7 @@ def load_spec(yaml, source):
             for key, value in node.value:
                 name = self.construct_object(key)
                 if name in data:
-                    raise ValueError("Yinelenen OpenAPI anahtarı")
+                    raise ValueError(tr('Yinelenen OpenAPI anahtarı'))
                 data[name] = self.construct_object(value)
 
     Loader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, Loader.mapping)
@@ -128,14 +129,14 @@ def load_spec(yaml, source):
 
 def openapi(doc, site, ops):
     if not isinstance(doc, dict) or not str(doc.get("openapi", "")).startswith("3."):
-        raise ValueError("OpenAPI 3.x gerekli")
+        raise ValueError(tr('OpenAPI 3.x gerekli'))
 
     def resolve(value):
         seen = set()
         while "$ref" in value:
             ref = value["$ref"]
             if not ref.startswith("#/") or ref in seen:
-                raise ValueError("Yalnızca yerel OpenAPI başvuruları desteklenir")
+                raise ValueError(tr('Yalnızca yerel OpenAPI başvuruları desteklenir'))
             seen.add(ref)
             value = doc
             for key in ref[2:].split("/"):
@@ -157,14 +158,14 @@ def openapi(doc, site, ops):
 
     for path, item in doc["paths"].items():
         if not path.startswith("/"):
-            raise ValueError("OpenAPI yolu geçersiz")
+            raise ValueError(tr('OpenAPI yolu geçersiz'))
         item = resolve(item)
         for verb, action in item.items():
             if verb not in {"get", "put", "post", "patch", "options", "delete", "head", "trace"}:
                 continue
             key = ("rest", site["service"], verb.upper() + " " + path)
             if key in ops:
-                raise ValueError("Yinelenen REST işlemi")
+                raise ValueError(tr('Yinelenen REST işlemi'))
             sig, required = {}, set()
             for param in item.get("parameters", []) + action.get("parameters", []):
                 param = resolve(param)
@@ -203,7 +204,7 @@ class Inventory:
         gql, yaml, _, _ = dependencies()
         protos, definitions = {}, defaultdict(list)
         if root.is_symlink() or not root.is_dir():
-            raise ValueError("API kökü normal bir dizin olmalı")
+            raise ValueError(tr('API kökü normal bir dizin olmalı'))
         for base, dirs, files in os.walk(root):
             dirs[:] = sorted(d for d in dirs if d not in IGNORED and d != "target"
                              and not (Path(base) / d).is_symlink())
@@ -232,7 +233,7 @@ class Inventory:
                         openapi(load_spec(yaml, path.read_bytes()), site, self.ops)
                 except (ValueError, SyntaxError, TypeError, KeyError, AttributeError, RecursionError,
                         gql.GraphQLError, yaml.YAMLError) as exc:
-                    raise ValueError(f"{site['file']}: API tanımı okunamadı") from exc
+                    raise ValueError(tr('{0}: API tanımı okunamadı', site['file'])) from exc
         if protos:
             protobuf(protos, prefix, self.ops)
         for service, nodes in definitions.items():
@@ -240,7 +241,7 @@ class Inventory:
                 schema = gql.build_ast_schema(gql.DocumentNode(definitions=tuple(nodes)))
                 gql.assert_valid_schema(schema)
             except (TypeError, gql.GraphQLError) as exc:
-                raise ValueError(f"{service}: GraphQL şeması geçersiz") from exc
+                raise ValueError(tr('{0}: GraphQL şeması geçersiz', service)) from exc
             self.schemas[service] = schema
             for typ in schema.type_map.values():
                 if typ.name.startswith("__") or not gql.is_composite_type(typ):

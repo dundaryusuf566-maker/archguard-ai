@@ -5,6 +5,8 @@ the minimum supported version and what to do when something is missing. It also
 verifies that dependency pins and lock files are consistent. Required tools that
 are missing or too old fail the check; optional ones fail only with --strict.
 """
+__import__("sys").path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))  # i18n is in the project root
+from i18n import tr
 import json
 import os
 import re
@@ -118,25 +120,25 @@ def consistency():
             package = json.loads((folder / "package.json").read_text(encoding="utf-8"))
             lock = json.loads((folder / "package-lock.json").read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as error:
-            problems.append(f"{name}: package.json veya package-lock.json okunamadı ({error})")
+            problems.append(tr('{0}: package.json veya package-lock.json okunamadı ({1})', name, error))
             continue
         if lock.get("lockfileVersion") != 3:
-            problems.append(f"{name}: package-lock.json lockfileVersion 3 olmalı")
+            problems.append(tr('{0}: package-lock.json lockfileVersion 3 olmalı', name))
         root = lock.get("packages", {}).get("", {})
         for key in ("dependencies", "devDependencies"):
             if (package.get(key) or {}) != (root.get(key) or {}):
-                problems.append(f"{name}: {key} package.json ile kilit dosyasında farklı; 'npm install' ile kilidi yenileyin")
+                problems.append(tr("{0}: {1} package.json ile kilit dosyasında farklı; 'npm install' ile kilidi yenileyin", name, key))
         for spec in {**package.get("dependencies", {}), **package.get("devDependencies", {})}.values():
             if not re.fullmatch(r"\d+\.\d+\.\d+", spec):
-                problems.append(f"{name}: bağımlılık tam sürüme sabitlenmemiş: {spec}")
+                problems.append(tr('{0}: bağımlılık tam sürüme sabitlenmemiş: {1}', name, spec))
     for path in sorted(ROOT.glob("requirements*.txt")):
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
             line = line.split("#", 1)[0].strip()
             if line and not PIN.match(line):
-                problems.append(f"{path.name}:{number}: tam sürüme sabitlenmemiş: {line}")
+                problems.append(tr('{0}:{1}: tam sürüme sabitlenmemiş: {2}', path.name, number, line))
     for manifest in (ROOT / "forge" / "manifest.yml", ROOT / "jira-graph" / "manifest.yml"):
         if "nodejs22.x" not in manifest.read_text(encoding="utf-8"):
-            problems.append(f"{manifest.relative_to(ROOT).as_posix()}: Forge çalışma ortamı nodejs22.x değil")
+            problems.append(tr('{0}: Forge çalışma ortamı nodejs22.x değil', manifest.relative_to(ROOT).as_posix()))
     return problems
 
 
@@ -177,34 +179,32 @@ def report(strict=False):
 
 def lines(result):
     mark = {"ok": "✓", "eksik": "✗", "eski": "!"}
-    yield "Araç zinciri"
+    yield tr('Araç zinciri')
     for row in result["tools"]:
         need = "gerekli" if row["required"] else "isteğe bağlı"
-        yield (f"  {mark[row['status']]} {row['tool']:<7} {row['version'] or '—':<10} en az {row['minimum']:<6} "
-               f"({need}) · doğrulanan: {row['tested']}")
+        yield (tr('  {0} {1:<7} {2:<10} en az {3:<6} ({4}) · doğrulanan: {5}', mark[row['status']], row['tool'], row['version'] or '—', row['minimum'], need, row['tested']))
         if row["hint"]:
             yield f"      → {row['hint']}"
-    yield "Ayrıştırıcılar"
+    yield tr('Ayrıştırıcılar')
     for row in result["parsers"]:
         yield f"  {'✓' if row['installed'] else '–'} {row['parser']:<9} {row['label']}" + (
             f" · kurulum: {row['hint']}" if row["hint"] else "")
     yield "  " + (f"✓ Chrome testi etkin ({result['browserSource']}): {result['browser']}" if result["browser"]
-                  else f"– Chrome testi kapalı ({result['browserSource']}): Chrome kurun veya ARCHGUARD_BROWSER ile "
-                       "chrome.exe yolunu verin")
-    yield "Sürüm sabitleme"
+                  else tr('– Chrome testi kapalı ({0}): Chrome kurun veya ARCHGUARD_BROWSER ile chrome.exe yolunu verin', result['browserSource']))
+    yield tr('Sürüm sabitleme')
     if result["lockProblems"]:
         for problem in result["lockProblems"]:
             yield f"  ✗ {problem}"
     else:
-        yield "  ✓ requirements*.txt tam sürüme sabit, üç npm kilidi package.json ile tutarlı, Forge nodejs22.x"
-    yield "Gizli değerler"
+        yield tr('  ✓ requirements*.txt tam sürüme sabit, üç npm kilidi package.json ile tutarlı, Forge nodejs22.x')
+    yield tr('Gizli değerler')
     if result["straySecrets"]:
         for item in result["straySecrets"]:
-            yield f"  ✗ {item['file']}: {item['kind']} · dosyadan silin, gizli değer yöneticisine veya ortama taşıyın"
-            yield "      ve değeri değiştirin (kasa: rekey, yayıncı: rotate-issuer); dosyaya yazılmış değer sızmış sayılır"
+            yield tr('  ✗ {0}: {1} · dosyadan silin, gizli değer yöneticisine veya ortama taşıyın', item['file'], item['kind'])
+            yield tr('      ve değeri değiştirin (kasa: rekey, yayıncı: rotate-issuer); dosyaya yazılmış değer sızmış sayılır')
     else:
-        yield "  ✓ Çalışma klasöründe anahtar, erişim veya oturum değeri yok"
-    yield "Sonuç · " + ("hazır" if result["ok"] else "eksik var" + (" (--strict)" if result["strict"] else ""))
+        yield tr('  ✓ Çalışma klasöründe anahtar, erişim veya oturum değeri yok')
+    yield tr('Sonuç · ') + (tr('hazır') if result["ok"] else "eksik var" + (" (--strict)" if result["strict"] else ""))
 
 
 def main(strict=False, json_out=None):

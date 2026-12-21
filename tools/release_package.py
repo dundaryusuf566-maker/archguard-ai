@@ -14,6 +14,8 @@
 The content digest depends only on the commit and the allowlist, so it is the same on every
 machine; the ZIP checksum is stable on one machine but may differ between zlib builds.
 """
+__import__("sys").path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))  # i18n is in the project root
+from i18n import tr
 import ast
 import hashlib
 import io
@@ -87,7 +89,7 @@ def pep440(version):
     """0.13.0-rc.1 -> 0.13.0rc1 (the form Python packaging requires)."""
     match = re.fullmatch(r"(\d+\.\d+\.\d+)(?:-(alpha|beta|rc)\.(\d+))?", version)
     if not match:
-        raise ValueError(f"PEP 440 karşılığı yok: {version}")
+        raise ValueError(tr('PEP 440 karşılığı yok: {0}', version))
     return match[1] + ({"alpha": "a", "beta": "b", "rc": "rc"}[match[2]] + match[3] if match[2] else "")
 
 
@@ -133,7 +135,7 @@ def version_problems(root):
     expected = found["package.json"]
     problems = []
     if not expected or not SEMVER.match(expected):
-        problems.append(f"package.json sürümü geçerli değil: {expected!r}")
+        problems.append(tr('package.json sürümü geçerli değil: {0!r}', expected))
     for place, value in found.items():
         if value != expected:
             hint = " (en üstteki başlık '## <sürüm> · ...' olmalı; 'Yayımlanmamış' başlıklar sürüme bağlanmalı)" \
@@ -144,7 +146,7 @@ def version_problems(root):
 
 def set_version(root, new):
     if not SEMVER.match(new):
-        raise ValueError(f"Sürüm SemVer biçiminde olmalı (ör. 0.12.0-rc.1): {new}")
+        raise ValueError(tr('Sürüm SemVer biçiminde olmalı (ör. 0.12.0-rc.1): {0}', new))
     for name in ("package.json", "package-lock.json"):
         path = root / name
         data = json.loads(path.read_bytes())
@@ -157,7 +159,7 @@ def set_version(root, new):
     readme = root / "README.md"
     raw = readme.read_bytes().decode("utf-8")
     if not README_LINE.search(raw):
-        raise ValueError("README.md içinde '**Sürüm** · `...`' satırı yok")
+        raise ValueError(tr("README.md içinde '**Sürüm** · `...`' satırı yok"))
     readme.write_bytes(README_LINE.sub(f"**Sürüm** · `{new}`", raw, count=1).encode("utf-8"))
     project = root / "pyproject.toml"
     if project.is_file():
@@ -191,10 +193,10 @@ def load_rules(text):
             continue
         sign, _, pattern = body.partition(" ")
         if sign not in "+-" or len(sign) != 1 or not pattern.strip():
-            raise ValueError(f"{ALLOWLIST}:{number}: '+ desen' veya '- desen  # gerekçe' bekleniyor")
+            raise ValueError(tr("{0}:{1}: '+ desen' veya '- desen  # gerekçe' bekleniyor", ALLOWLIST, number))
         reason = line.split(" #", 1)[1].strip() if " #" in line else ""
         if sign == "-" and not reason:
-            raise ValueError(f"{ALLOWLIST}:{number}: dışlama kuralı gerekçe ister ('# ...')")
+            raise ValueError(tr("{0}:{1}: dışlama kuralı gerekçe ister ('# ...')", ALLOWLIST, number))
         rules.append(dict(sign=sign, pattern=pattern.strip(), reason=reason, line=number,
                           regex=glob_regex(pattern.strip())))
     return rules
@@ -253,7 +255,7 @@ def build(root, out_dir):
     problems = []
     dirty = git(root, "status", "--porcelain", "--untracked-files=no").strip()
     if dirty:
-        problems.append("Commit'lenmemiş değişiklik var; paket yalnızca commit'li kaynaktan üretilir:\n    "
+        problems.append(tr("Commit'lenmemiş değişiklik var; paket yalnızca commit'li kaynaktan üretilir:\n    ")
                         + dirty.replace("\n", "\n    "))
     inv = release.inventory()
     problems += [f"envanter: {p['kind']} · {p['file']} · {p['reason']}" for p in inv["problems"]]
@@ -309,9 +311,9 @@ def safe_names(bundle):
         name = info.filename
         path = PurePosixPath(name)
         if name.startswith("/") or re.match(r"^[A-Za-z]:", name) or ".." in path.parts or "\\" in name:
-            problems.append(f"güvensiz yol: {name}")
+            problems.append(tr('güvensiz yol: {0}', name))
         elif stat.S_ISLNK(info.external_attr >> 16):
-            problems.append(f"sembolik bağlantı: {name}")
+            problems.append(tr('sembolik bağlantı: {0}', name))
         elif name.casefold() in seen:
             problems.append(f"yinelenen ad: {name}")
         else:
@@ -364,7 +366,7 @@ def python_imports(folder, files):
                 continue
             for top in tops:
                 if top not in local and top not in allowed:
-                    problems.append(f"{name}:{node.lineno}: '{top}' modülü pakette yok")
+                    problems.append(tr("{0}:{1}: '{2}' modülü pakette yok", name, node.lineno, top))
     return problems
 
 
@@ -401,7 +403,7 @@ def js_imports(folder, files):
                 resolved = "/".join(parts)
                 options = [resolved + suffix for suffix in ("", ".js", ".cjs", ".mjs", ".json", "/index.js")]
                 if not any(option in present for option in options):
-                    problems.append(f"{name}:{line}: '{spec}' pakette yok")
+                    problems.append(tr("{0}:{1}: '{2}' pakette yok", name, line, spec))
             else:
                 bare = spec[5:] if spec.startswith("node:") else spec
                 top = bare.split("/")[0] if not bare.startswith("@") else "/".join(bare.split("/")[:2])
@@ -409,7 +411,7 @@ def js_imports(folder, files):
                     continue
                 declared = nearest_package(folder, name) if declared is None else declared
                 if top not in declared:
-                    problems.append(f"{name}:{line}: '{top}' en yakın package.json içinde tanımlı değil")
+                    problems.append(tr("{0}:{1}: '{2}' en yakın package.json içinde tanımlı değil", name, line, top))
     return problems
 
 
@@ -456,10 +458,10 @@ def verify(zip_path, keep=None):
             names, problems = safe_names(bundle)
             prefixes = {name.split("/", 1)[0] for name in names}
             if len(prefixes) != 1:
-                problems.append(f"tek kök klasör bekleniyor, bulunan: {sorted(prefixes)[:5]}")
+                problems.append(tr('tek kök klasör bekleniyor, bulunan: {0}', sorted(prefixes)[:5]))
             prefix = next(iter(prefixes)) if len(prefixes) == 1 else ""
             if f"{prefix}/{MANIFEST}" not in names:
-                problems.append(f"{MANIFEST} yok")
+                problems.append(tr('{0} yok', MANIFEST))
             if not check("arşiv yapısı", problems, f"{len(names)} girdi · kök {prefix}/"):
                 result["ok"] = False
                 return result
@@ -477,15 +479,15 @@ def verify(zip_path, keep=None):
         present = [name for name in present if name != MANIFEST]
         problems = []
         if manifest.get("schema") != SCHEMA:
-            problems.append(f"bilinmeyen şema: {manifest.get('schema')}")
+            problems.append(tr('bilinmeyen şema: {0}', manifest.get('schema')))
         problems += [f"manifestte var, arşivde yok: {n}" for n in sorted(set(listed) - set(present))]
         problems += [f"arşivde var, manifestte yok: {n}" for n in sorted(set(present) - set(listed))]
         for name in sorted(set(listed) & set(present)):
             data = (root / name).read_bytes()
             if sha256(data) != listed[name]["sha256"] or len(data) != listed[name]["bytes"]:
-                problems.append(f"içerik değişmiş: {name}")
+                problems.append(tr('içerik değişmiş: {0}', name))
         if content_digest(list(listed.values())) != manifest.get("contentDigest"):
-            problems.append("içerik özeti manifestle uyuşmuyor")
+            problems.append(tr('içerik özeti manifestle uyuşmuyor'))
         check("dosya bütünlüğü", problems,
               f"{len(listed)} dosya · içerik özeti {str(manifest.get('contentDigest'))[:16]}…")
         result.update(version=manifest.get("version"), commit=manifest.get("commit"),
@@ -499,7 +501,7 @@ def verify(zip_path, keep=None):
         check("yerel veri ve sır yok", leaks)
         problems = version_problems(root)
         if manifest.get("version") != versions(root)["package.json"]:
-            problems.append(f"manifest sürümü {manifest.get('version')!r} ≠ package.json")
+            problems.append(tr('manifest sürümü {0!r} ≠ package.json', manifest.get('version')))
         check("sürüm tutarlılığı", problems, manifest.get("version"))
         critical, origin = critical_list(root)
         check("kritik modüller", [f"eksik: {name}" for name in critical if name not in listed],
@@ -527,7 +529,7 @@ def unpack_package(zip_path, destination):
             raise ValueError("; ".join(problems))
         prefixes = {name.split("/", 1)[0] for name in names}
         if len(prefixes) != 1:
-            raise ValueError("Pakette tek kök klasör yok")
+            raise ValueError(tr('Pakette tek kök klasör yok'))
         prefix = prefixes.pop() + "/"
         for name in names:
             if name.endswith("/"):

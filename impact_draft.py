@@ -13,6 +13,7 @@ Drafts for teams without an owner or without a verified team identity are marked
     python impact_draft.py lab-local/archguard.json [--catalog examples/services.json]
                            [--team-ids lab-local/team-ids.json] [--out lab-local/impact-drafts.json]
 """
+from i18n import tr
 import argparse
 import json
 import sys
@@ -129,7 +130,7 @@ def markdown(document):
             for item in service["items"]:
                 evidence = f" · kanıt {', '.join(item['evidence'])}" if item["evidence"] else " · kod kanıtı yok"
                 lines.append(f"  - {item['reason']} · {' → '.join(item['path'])}{evidence}")
-                lines.append(f"    Sonraki adım: {item['next']}")
+                lines.append(tr('    Sonraki adım: {0}', item['next']))
         lines.append("")
     return "\n".join(lines)
 
@@ -151,7 +152,7 @@ def main(argv=None):
     args.out.write_text(json.dumps(document, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(markdown(document))
     sendable = sum(d["sendable"] for d in document["teams"])
-    print(f"Taslak · {len(document['teams'])} ekip · gönderilebilir {sendable} · {args.out.name}")
+    print(tr('Taslak · {0} ekip · gönderilebilir {1} · {2}', len(document['teams']), sendable, args.out.name))
     return 0
 
 

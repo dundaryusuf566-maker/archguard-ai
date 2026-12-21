@@ -15,6 +15,7 @@ them is known, fresh and below 75% of its limit.
 
     python quota.py status [--needs forge,rovo]
 """
+from i18n import tr
 import argparse
 import json
 import sys
@@ -55,7 +56,7 @@ def entry(name, data, now):
     try:
         used, limit = data["used"], data["limit"]
         if not all(type(v) in (int, float) and v >= 0 for v in (used, limit)) or not limit:
-            raise ValueError("used/limit sayı olmalı")
+            raise ValueError(tr('used/limit sayı olmalı'))
         at = parse_time(data["measuredAt"])
     except (KeyError, TypeError, ValueError) as error:
         return dict(base, state="unknown", reason=f"ölçülmedi ({error})" if data else "ölçülmedi")
@@ -98,7 +99,7 @@ def allow(needs, rows):
     problems = []
     for name in needs:
         if name not in SOURCES:
-            raise ValueError(f"Bilinmeyen kota kaynağı: {name}")
+            raise ValueError(tr('Bilinmeyen kota kaynağı: {0}', name))
         row = rows[name]
         if row["state"] not in ("ok", "near"):
             problems.append(f"{row['label']}: {STATE_TEXT[row['state']]}" + (f" ({row['reason']})" if row.get("reason") else ""))
@@ -121,7 +122,7 @@ def show(row):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("command", choices=["status"])
-    parser.add_argument("--needs", default="", help="Virgülle ayrılmış kaynaklar: local,forge,pipelines,rovo")
+    parser.add_argument("--needs", default="", help=tr('Virgülle ayrılmış kaynaklar: local,forge,pipelines,rovo'))
     parser.add_argument("--file", type=Path, default=FILE)
     args = parser.parse_args(argv)
     rows = status(args.file)
@@ -132,10 +133,10 @@ def main(argv=None):
         return 0
     try:
         allow(needs, rows)
-        print("Sonuç · " + ", ".join(needs) + " için canlı iş başlatılabilir")
+        print(tr('Sonuç · ') + ", ".join(needs) + tr(' için canlı iş başlatılabilir'))
         return 0
     except QuotaRefused as error:
-        print("Sonuç · " + str(error))
+        print(tr('Sonuç · ') + str(error))
         return 1
     except ValueError as error:
         print(error, file=sys.stderr)

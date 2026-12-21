@@ -28,6 +28,7 @@ argument ``topicArg`` (default 0), keyword ``topicKeyword`` (Python) or property
 link per topic. ``payloadArg``/``handlerArg`` make the call count only when that
 argument is present.
 """
+from i18n import tr
 import hashlib
 import json
 import os
@@ -56,16 +57,16 @@ DEFAULTS = [
 def validate(data):
     """Return the effective SDK list (defaults first unless disabled)."""
     if not isinstance(data, dict) or data.get("version") != 1 or set(data) - {"version", "sdks", "includeDefaults"}:
-        raise ValueError("Olay SDK yapılandırması version: 1, sdks ve isteğe bağlı includeDefaults içermeli")
+        raise ValueError(tr('Olay SDK yapılandırması version: 1, sdks ve isteğe bağlı includeDefaults içermeli'))
     if not isinstance(data.get("includeDefaults", True), bool) or not isinstance(data.get("sdks", []), list):
-        raise ValueError("includeDefaults true/false, sdks bir liste olmalı")
+        raise ValueError(tr('includeDefaults true/false, sdks bir liste olmalı'))
     sdks = [dict(item) for item in DEFAULTS] if data.get("includeDefaults", True) else []
     seen = {item["id"] for item in sdks}
     for item in data.get("sdks", []):
         name = item.get("id") if isinstance(item, dict) else None
 
         def fail(message):
-            raise ValueError(f"Olay SDK'sı {name or '?'}: {message}")
+            raise ValueError(tr("Olay SDK'sı {0}: {1}", name or '?', message))
 
         if not isinstance(item, dict) or set(item) - KEYS:
             fail("bilinmeyen alan: " + ", ".join(sorted(set(item) - KEYS)) if isinstance(item, dict) else "nesne olmalı")

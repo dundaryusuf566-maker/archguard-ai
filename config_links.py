@@ -23,6 +23,7 @@ What cannot be resolved is reported, never guessed: an address variable without 
 unresolved reference ("config-value-missing"); a value naming a host that is no known service is
 listed as an external dependency (a database, a collector, a third-party API), not as a link.
 """
+from i18n import tr
 import json
 import re
 import sys
@@ -376,7 +377,7 @@ def config(index, scan, site, variable, default=None):
 
 if __name__ == "__main__":
     import argparse
-    parser = argparse.ArgumentParser(description="Yapılandırmadan çözülen servis bağlantılarını listeler")
+    parser = argparse.ArgumentParser(description=tr('Yapılandırmadan çözülen servis bağlantılarını listeler'))
     parser.add_argument("roots", nargs="+", type=Path)
     parser.add_argument("--config-root", action="append", type=Path, default=[])
     args = parser.parse_args()

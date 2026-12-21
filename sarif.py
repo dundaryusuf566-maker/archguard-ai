@@ -17,6 +17,7 @@ scanning and GitLab require. Every result carries a stable fingerprint so the sa
 reported as new on the next run. ``--validate`` checks the file against the official SARIF 2.1.0
 JSON schema in tools/schemas (needs: python tools/project.py sarif).
 """
+from i18n import tr
 import hashlib
 import json
 
@@ -183,27 +184,27 @@ def main(argv=None):
         gitlab = args[at + 1] if at + 1 < len(args) else None
         args = args[:at] + args[at + 2:]
     if len(args) != 2:
-        print("Kullanım: python sarif.py RAPOR.json ÇIKTI.sarif [--gitlab gl-code-quality.json] [--validate]",
+        print(tr('Kullanım: python sarif.py RAPOR.json ÇIKTI.sarif [--gitlab gl-code-quality.json] [--validate]'),
               file=sys.stderr)
         return 2
     try:
         document = write(json.loads(Path(args[0]).read_text(encoding="utf-8")), args[1], ".", gitlab)
     except (OSError, ValueError) as error:
-        print(f"Rapor okunamadı: {error}", file=sys.stderr)
+        print(tr('Rapor okunamadı: {0}', error), file=sys.stderr)
         return 2
     count = len(document["runs"][0]["results"])
-    print(f"SARIF 2.1.0 · {count} sonuç · {args[1]}")
+    print(tr('SARIF 2.1.0 · {0} sonuç · {1}', count, args[1]))
     if check:
         try:
             problems = validate(document)
         except ImportError:
-            print("Şema doğrulaması için: python tools/project.py sarif", file=sys.stderr)
+            print(tr('Şema doğrulaması için: python tools/project.py sarif'), file=sys.stderr)
             return 2
         if gitlab:
             problems += ["GitLab · " + p for p in validate(codequality(document), CODEQUALITY_SCHEMA)]
         for line in problems[:20]:
             print("  ✗ " + line)
-        print("Şema · " + ("geçerli" if not problems else f"{len(problems)} hata"))
+        print(tr('Şema · ') + (tr('geçerli') if not problems else tr('{0} hata', len(problems))))
         return 0 if not problems else 1
     return 0
 

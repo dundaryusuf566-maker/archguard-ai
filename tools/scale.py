@@ -1,4 +1,6 @@
 """Synthetic stress and real multi-language Git comparisons in isolated processes."""
+__import__("sys").path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))  # i18n is in the project root
+from i18n import tr
 import json
 import math
 from pathlib import Path
@@ -74,21 +76,21 @@ def validate_inputs(profile, limits, baseline):
 
     if baseline is not None and (not isinstance(baseline, dict) or baseline.get("profile") != profile
                                  or baseline.get("status") != "PASSED" or baseline.get("version") != 1):
-        raise ValueError("Referans rapor başarılı ve aynı yük profiline ait olmalı")
+        raise ValueError(tr('Referans rapor başarılı ve aynı yük profiline ait olmalı'))
     if not isinstance(limits, dict) or not number(limits.get("regressionPct")):
-        raise ValueError("Geçersiz tolerans")
+        raise ValueError(tr('Geçersiz tolerans'))
     for table in ([limits, baseline.get("measurements")] if baseline else [limits]):
         for name in ("large", "serial", "parallel"):
             if not isinstance(table, dict) or not isinstance(table.get(name), dict) or not all(
                     number(table[name].get(k)) for k in ("wallMs", "cpuMs", "peakRssMiB")):
-                raise ValueError("Geçersiz eşik veya referans ölçümü")
+                raise ValueError(tr('Geçersiz eşik veya referans ölçümü'))
 
 
 def assess(large, rows, limits, baseline=None):
     serial = [r for r in rows if r["workers"] == 1]
     parallel = [r for r in rows if r["workers"] != 1]
     if not serial or len(serial) != len(parallel):
-        raise ValueError("Eksik karşılaştırma")
+        raise ValueError(tr('Eksik karşılaştırma'))
     profile = dict(services=large["services"], mixed=serial[0]["services"],
                    workers=parallel[0]["workers"], repeats=len(serial))
     measurements = {"large": summary([large]), "serial": summary(serial), "parallel": summary(parallel)}
@@ -126,7 +128,7 @@ def main(args):
     output = ROOT / "lab-local"
     output.mkdir(exist_ok=True)
     if any(p and p.resolve() in {output / "scale.json", output / "scale.html"} for p in (args.limits, args.baseline)):
-        raise ValueError("Referans raporu ve eşikleri çıktıdan ayrı kaydedin")
+        raise ValueError(tr('Referans raporu ve eşikleri çıktıdan ayrı kaydedin'))
     report = run(profile, limits, prior)
     write_file(output / "scale.json", json.dumps(report, indent=2).encode())
     write_file(output / "scale.html", render(report).encode("utf-8"))

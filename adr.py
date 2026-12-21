@@ -1,4 +1,5 @@
 """Read explicit pilot decisions, without executing any page content."""
+from i18n import N_, tr
 import base64
 import hashlib
 import http.client
@@ -23,10 +24,10 @@ ROOT = Path(__file__).resolve().parent
 LOCAL_COPY = ROOT / "examples" / "ADR-017.md"
 SNAPSHOT = ROOT / "lab-local" / "ADR-017.json"
 SOURCE_KINDS = {
-    "snapshot": "Yerel Markdown kopyası (examples/ADR-017.md; Confluence ile eşitlenmez)",
-    "local": "Yerel karar dosyası (--adr)",
-    "synced": "Eşitlenmiş Confluence kopyası",
-    "confluence": "Canlı okunan Confluence sayfası",
+    "snapshot": N_("Yerel Markdown kopyası (examples/ADR-017.md; Confluence ile eşitlenmez)"),
+    "local": N_("Yerel karar dosyası (--adr)"),
+    "synced": N_("Eşitlenmiş Confluence kopyası"),
+    "confluence": N_("Canlı okunan Confluence sayfası"),
 }
 
 
@@ -52,14 +53,14 @@ class Paragraphs(HTMLParser):
 
 def unique_fields(pairs):
     if len(dict(pairs)) != len(pairs):
-        raise ValueError("ADR kaydında yinelenen alan")
+        raise ValueError(tr('ADR kaydında yinelenen alan'))
     return dict(pairs)
 
 
 def parse_decision(text):
     entries = [line.strip() for line in text.splitlines() if line.strip().startswith("ARCHGUARD_RULE")]
     if len(entries) != 1 or not entries[0].startswith("ARCHGUARD_RULE "):
-        raise ValueError("Sayfada tam bir ARCHGUARD_RULE kaydı bekleniyor")
+        raise ValueError(tr('Sayfada tam bir ARCHGUARD_RULE kaydı bekleniyor'))
     rule = json.loads(entries[0].split(" ", 1)[1], object_pairs_hook=unique_fields)
     if (not isinstance(rule, dict) or set(rule) != {"id", "section", "status", "contract", "check", "risk"}
             or not re.fullmatch(r"ADR-[0-9]{3,6}", str(rule["id"]))
@@ -67,7 +68,7 @@ def parse_decision(text):
             or not isinstance(rule["contract"], str) or not rule["contract"].strip()
             or rule["check"] != "preserve-required-fields"
             or rule["status"] not in ("pilot", "accepted") or rule["risk"] != "high"):
-        raise ValueError("Geçersiz, etkin olmayan veya desteklenmeyen ADR kuralı")
+        raise ValueError(tr('Geçersiz, etkin olmayan veya desteklenmeyen ADR kuralı'))
     rule["sha256"] = hashlib.sha256(entries[0].encode()).hexdigest()
     return rule
 
@@ -75,23 +76,23 @@ def parse_decision(text):
 def page_content(page):
     try:
         if str(page["id"]) != PAGE_ID or page["status"] != "current":
-            raise ValueError("Confluence sayfası geçersiz veya güncel değil")
+            raise ValueError(tr('Confluence sayfası geçersiz veya güncel değil'))
         parser = Paragraphs()
         parser.feed(page["body"]["storage"]["value"])
         parser.close()
         version = page["version"]["number"]
         if type(version) is not int or version < 1:
-            raise ValueError("Confluence sürümü geçersiz")
+            raise ValueError(tr('Confluence sürümü geçersiz'))
         return version, parser.lines
     except (KeyError, TypeError) as error:
-        raise ValueError("Eksik Confluence sayfa yanıtı") from error
+        raise ValueError(tr('Eksik Confluence sayfa yanıtı')) from error
 
 
 def page_decision(page):
     version, lines = page_content(page)
     rule = parse_decision("\n".join(lines))
     if rule["id"] != "ADR-017":
-        raise ValueError("Confluence karar kimliği geçersiz")
+        raise ValueError(tr('Confluence karar kimliği geçersiz'))
     return dict(rule, url=PAGE_URL, version=version, source="confluence")
 
 
@@ -103,9 +104,9 @@ def check_scope(page):
     """Refuse a page from another space, or with another title, even if the id matches (12.4.1)."""
     webui = str((page.get("_links") or {}).get("webui", ""))
     if f"/spaces/{SPACE_KEY}/pages/{PAGE_ID}" not in webui:
-        raise ValueError(f"Sayfa izin verilen {SPACE_KEY} alanında değil")
+        raise ValueError(tr('Sayfa izin verilen {0} alanında değil', SPACE_KEY))
     if not str(page.get("title", "")).startswith(PAGE_TITLE):
-        raise ValueError(f"Sayfa başlığı {PAGE_TITLE} ile başlamıyor")
+        raise ValueError(tr('Sayfa başlığı {0} ile başlamıyor', PAGE_TITLE))
     return page
 
 
@@ -113,7 +114,7 @@ def fetch_page(email=None, token=None):
     email = email or os.getenv("CONFLUENCE_EMAIL")
     token = token or os.getenv("CONFLUENCE_API_TOKEN")
     if not email or not token:
-        raise ValueError("Canlı ADR için CONFLUENCE_EMAIL ve CONFLUENCE_API_TOKEN gerekli")
+        raise ValueError(tr('Canlı ADR için CONFLUENCE_EMAIL ve CONFLUENCE_API_TOKEN gerekli'))
     auth = base64.b64encode(f"{email}:{token}".encode()).decode()
     connection = http.client.HTTPSConnection("api.atlassian.com", timeout=12)
     try:
@@ -121,13 +122,13 @@ def fetch_page(email=None, token=None):
                            headers={"Authorization": "Basic " + auth, "Accept": "application/json"})
         response = connection.getresponse()
         if response.status != 200:
-            raise ValueError(f"Confluence sayfası okunamadı (HTTP {response.status})")
+            raise ValueError(tr('Confluence sayfası okunamadı (HTTP {0})', response.status))
         body = response.read(2_000_001)
         if len(body) > 2_000_000:
-            raise ValueError("Confluence yanıtı boyut sınırını aşıyor")
+            raise ValueError(tr('Confluence yanıtı boyut sınırını aşıyor'))
         return check_scope(json.loads(body))
     except http.client.HTTPException as error:
-        raise ValueError("Confluence bağlantısı başarısız") from error
+        raise ValueError(tr('Confluence bağlantısı başarısız')) from error
     finally:
         connection.close()
 
@@ -147,10 +148,10 @@ def read_snapshot(path=SNAPSHOT):
     if (not isinstance(record, dict) or record.get("page") != PAGE_URL
             or type(record.get("version")) is not int or record["version"] < 1
             or not isinstance(record.get("line"), str)):
-        raise ValueError("Geçersiz Confluence kopyası")
+        raise ValueError(tr('Geçersiz Confluence kopyası'))
     rule = parse_decision(record["line"])
     if rule["id"] != "ADR-017" or rule["sha256"] != record.get("sha256"):
-        raise ValueError("ADR-017 kopyası doğrulanamadı")
+        raise ValueError(tr('ADR-017 kopyası doğrulanamadı'))
     result = dict(rule, version=record["version"], source="synced", url=PAGE_URL)
     if isinstance(record.get("syncedAt"), int):
         result["syncedAt"] = record["syncedAt"]
@@ -164,7 +165,7 @@ def read_snapshot(path=SNAPSHOT):
 
 def describe(decision):
     """Which of the three sources a decision came from, in words (12.4.1)."""
-    text = SOURCE_KINDS.get(decision.get("source"), "Bilinmeyen kaynak")
+    text = tr(SOURCE_KINDS.get(decision.get("source"), N_("Bilinmeyen kaynak")))
     if decision.get("source") in ("synced", "confluence"):
         text += f" · sayfa {PAGE_ID} · sürüm {decision['version']}"
     if decision.get("syncedAt"):
@@ -202,10 +203,10 @@ def _sync(email, token, path):
             if path.exists():
                 previous = read_snapshot(path)
                 if previous["version"] > rule["version"]:
-                    raise ValueError("Daha eski Confluence sürümü reddedildi")
+                    raise ValueError(tr('Daha eski Confluence sürümü reddedildi'))
                 if previous["version"] == rule["version"]:
                     if canonical(previous) != line:
-                        raise ValueError("Aynı Confluence sürümünde kural değişti")
+                        raise ValueError(tr('Aynı Confluence sürümünde kural değişti'))
                     previous.pop("stale", None)
                     return previous, False
             with tempfile.NamedTemporaryFile(dir=path.parent, delete=False, mode="w", encoding="utf-8") as tmp:
@@ -227,23 +228,23 @@ def sources(live=False, email=None, token=None):
     rows = []
     try:
         rule = parse_decision(LOCAL_COPY.read_text(encoding="utf-8-sig"))
-        rows.append(dict(kind="snapshot", label=SOURCE_KINDS["snapshot"], version=None, sha256=rule["sha256"]))
+        rows.append(dict(kind="snapshot", label=tr(SOURCE_KINDS["snapshot"]), version=None, sha256=rule["sha256"]))
     except (OSError, ValueError) as error:
-        rows.append(dict(kind="snapshot", label=SOURCE_KINDS["snapshot"], error=str(error)))
+        rows.append(dict(kind="snapshot", label=tr(SOURCE_KINDS["snapshot"]), error=str(error)))
     try:
         rule = read_snapshot()
         rows.append(dict(kind="synced", label=describe(rule), version=rule["version"], sha256=rule["sha256"],
                          stale=bool(rule.get("stale"))))
     except FileNotFoundError:
-        rows.append(dict(kind="synced", label=SOURCE_KINDS["synced"], error="henüz eşitlenmedi"))
+        rows.append(dict(kind="synced", label=tr(SOURCE_KINDS["synced"]), error=tr("henüz eşitlenmedi")))
     except ValueError as error:
-        rows.append(dict(kind="synced", label=SOURCE_KINDS["synced"], error=str(error)))
+        rows.append(dict(kind="synced", label=tr(SOURCE_KINDS["synced"]), error=str(error)))
     if live:
         try:
             rule = fetch_decision(email, token)
             rows.append(dict(kind="confluence", label=describe(rule), version=rule["version"], sha256=rule["sha256"]))
         except ValueError as error:
-            rows.append(dict(kind="confluence", label=SOURCE_KINDS["confluence"], error=str(error)))
+            rows.append(dict(kind="confluence", label=tr(SOURCE_KINDS["confluence"]), error=str(error)))
     found = [row["sha256"] for row in rows if "sha256" in row]
     return {"rows": rows, "compared": len(found), "agree": len(found) > 1 and len(set(found)) == 1}
 
@@ -251,14 +252,14 @@ def sources(live=False, email=None, token=None):
 if __name__ == "__main__":
     import sys
     if sys.argv[1:2] != ["sources"]:
-        print("Kullanım: python adr.py sources [--live]", file=sys.stderr)
+        print(tr('Kullanım: python adr.py sources [--live]'), file=sys.stderr)
         sys.exit(2)
     result = sources(live="--live" in sys.argv)
     for row in result["rows"]:
         detail = row.get("error") or f"kural özeti {row['sha256'][:12]}"
         print(f"  {row['label']} · {detail}")
     if result["compared"] < 2:
-        print("Sonuç · karşılaştırılacak ikinci kaynak yok")
+        print(tr('Sonuç · karşılaştırılacak ikinci kaynak yok'))
     else:
-        print("Sonuç · " + ("kaynaklardaki kural aynı" if result["agree"]
-                            else "kaynaklar farklı; analiz raporu hangisinin kullanıldığını yazar"))
+        print(tr('Sonuç · ') + (tr('kaynaklardaki kural aynı') if result["agree"]
+                            else tr('kaynaklar farklı; analiz raporu hangisinin kullanıldığını yazar')))

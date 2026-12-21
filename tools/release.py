@@ -29,6 +29,8 @@ Reports written in that folder must not contain its absolute path.
     python tools/release.py package [--out lab-local/release]
     python tools/release.py verify-package lab-local/release/ArchGuard-AI-<version>.zip
 """
+__import__("sys").path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))  # i18n is in the project root
+from i18n import tr
 import argparse
 import ast
 import io
@@ -222,7 +224,7 @@ def unpack(destination):
         for member in bundle.getmembers():
             target = (destination / member.name).resolve()
             if not str(target).startswith(str(destination.resolve())) or member.issym() or member.islnk():
-                raise ValueError(f"Arşivde güvensiz yol: {member.name}")
+                raise ValueError(tr('Arşivde güvensiz yol: {0}', member.name))
         try:
             bundle.extractall(destination, filter="data")  # Python's safe extraction filter
         except TypeError:  # interpreters without the filter argument; members were checked above
@@ -250,7 +252,7 @@ def child_environment():
     local_go = ROOT / ".ci-bin" / "go" / "bin"
     if (local_go / ("go.exe" if os.name == "nt" else "go")).is_file() and not shutil.which("go"):
         environment["PATH"] = str(local_go) + os.pathsep + environment.get("PATH", "")
-        notes.append(f"Go SDK çalışma kopyasından: {local_go.relative_to(ROOT).as_posix()}")
+        notes.append(tr('Go SDK çalışma kopyasından: {0}', local_go.relative_to(ROOT).as_posix()))
     return environment, notes
 
 
@@ -330,34 +332,34 @@ def main(argv=None):
         sys.stdout.reconfigure(errors="replace")
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
-    inv = commands.add_parser("inventory", help="Kaynakları sınıflandır ve sürüme hazır olup olmadığını denetle")
+    inv = commands.add_parser("inventory", help=tr('Kaynakları sınıflandır ve sürüme hazır olup olmadığını denetle'))
     inv.add_argument("--json-out", type=Path)
-    clean = commands.add_parser("clean-check", help="Commit'li kaynaklarla ayrı klasörde tam kurulum ve doğrulama")
-    clean.add_argument("--keep", action="store_true", help="Geçici klasörü silme")
-    clean.add_argument("--offline", action="store_true", help="npm önbelleğini kullan (setup --offline)")
+    clean = commands.add_parser("clean-check", help=tr("Commit'li kaynaklarla ayrı klasörde tam kurulum ve doğrulama"))
+    clean.add_argument("--keep", action="store_true", help=tr('Geçici klasörü silme'))
+    clean.add_argument("--offline", action="store_true", help=tr('npm önbelleğini kullan (setup --offline)'))
     clean.add_argument("--reuse-parsers", action="store_true",
-                       help="Ayrıştırıcıları indirmek yerine bu kopyanın .ci-bin klasöründen al (tam temiz değildir)")
+                       help=tr('Ayrıştırıcıları indirmek yerine bu kopyanın .ci-bin klasöründen al (tam temiz değildir)'))
     clean.add_argument("--allow-skip", action="append", default=[], metavar="TEXT")
-    clean.add_argument("--dir", type=Path, help="Geçici klasör yerine bu boş klasörü kullan")
+    clean.add_argument("--dir", type=Path, help=tr('Geçici klasör yerine bu boş klasörü kullan'))
     clean.add_argument("--json-out", type=Path, default=ROOT / "lab-local" / "clean-check.json")
     clean.add_argument("--package", type=Path, metavar="ZIP",
-                       help="Commit yerine doğrulanmış sürüm paketini aç ve onunla kur")
-    ver = commands.add_parser("version", help="Sürüm numarasının her yerde aynı olduğunu denetle")
-    ver.add_argument("--set", metavar="SÜRÜM", help="package.json, package-lock.json ve README'yi güncelle")
-    pack = commands.add_parser("package", help="Commit'li kaynaklardan izin listeli ZIP ve SHA-256 üret")
+                       help=tr('Commit yerine doğrulanmış sürüm paketini aç ve onunla kur'))
+    ver = commands.add_parser("version", help=tr('Sürüm numarasının her yerde aynı olduğunu denetle'))
+    ver.add_argument("--set", metavar="SÜRÜM", help=tr("package.json, package-lock.json ve README'yi güncelle"))
+    pack = commands.add_parser("package", help=tr("Commit'li kaynaklardan izin listeli ZIP ve SHA-256 üret"))
     pack.add_argument("--out", type=Path, default=ROOT / "lab-local" / "release")
-    check = commands.add_parser("verify-package", help="Paketi yeni klasöre açıp yeniden doğrula")
+    check = commands.add_parser("verify-package", help=tr('Paketi yeni klasöre açıp yeniden doğrula'))
     check.add_argument("zip", type=Path)
-    check.add_argument("--keep", type=Path, metavar="KLASÖR", help="Açılan paketi bu boş klasörde bırak")
+    check.add_argument("--keep", type=Path, metavar="KLASÖR", help=tr('Açılan paketi bu boş klasörde bırak'))
     for command in (pack, check):
         command.add_argument("--json-out", type=Path)
-    hand = commands.add_parser("handover", help="Devir provası: iki paketi kur, ağsız PR analizi, yükseltme ve geri dönüş")
-    hand.add_argument("--package", type=Path, help="Yeni paket (varsayılan: lab-local/release/ArchGuard-AI-<sürüm>.zip)")
-    hand.add_argument("--previous", type=Path, help="Önceki paket (varsayılan: lab-local/release/previous/ içindeki tek ZIP)")
-    hand.add_argument("--keep", type=Path, metavar="KLASÖR", help="Prova klasörünü silme; bu boş klasörü kullan")
-    hand.add_argument("--offline", action="store_true", help="Kurulumda yalnızca npm önbelleğini kullan")
+    hand = commands.add_parser("handover", help=tr('Devir provası: iki paketi kur, ağsız PR analizi, yükseltme ve geri dönüş'))
+    hand.add_argument("--package", type=Path, help=tr('Yeni paket (varsayılan: lab-local/release/ArchGuard-AI-<sürüm>.zip)'))
+    hand.add_argument("--previous", type=Path, help=tr('Önceki paket (varsayılan: lab-local/release/previous/ içindeki tek ZIP)'))
+    hand.add_argument("--keep", type=Path, metavar="KLASÖR", help=tr('Prova klasörünü silme; bu boş klasörü kullan'))
+    hand.add_argument("--offline", action="store_true", help=tr('Kurulumda yalnızca npm önbelleğini kullan'))
     hand.add_argument("--json-out", type=Path, default=ROOT / "lab-local" / "handover.json")
-    history = commands.add_parser("history-check", help="Tüm Git geçmişinde sır biçimli içerik ve yazar kimliklerini denetle")
+    history = commands.add_parser("history-check", help=tr('Tüm Git geçmişinde sır biçimli içerik ve yazar kimliklerini denetle'))
     history.add_argument("--json-out", type=Path)
     args = parser.parse_args(argv)
     if args.command == "handover":
@@ -371,24 +373,24 @@ def main(argv=None):
             import release_package
             verified = release_package.verify(args.package)
             if not verified["ok"]:
-                print("Paket doğrulanamadı; önce python tools/release.py verify-package çalıştırın.")
+                print(tr('Paket doğrulanamadı; önce python tools/release.py verify-package çalıştırın.'))
                 return 1
         before = inventory()
         if before["problems"] and not args.package:
-            print("Envanter temiz değil; önce python tools/release.py inventory sorunlarını giderin.")
+            print(tr('Envanter temiz değil; önce python tools/release.py inventory sorunlarını giderin.'))
             return 1
         if args.dir and args.dir.exists() and any(args.dir.iterdir()):
-            print("--dir boş bir klasör olmalı")
+            print(tr('--dir boş bir klasör olmalı'))
             return 2
         result = clean_check(args.keep, args.offline, args.reuse_parsers, args.allow_skip, args.dir, args.package)
         print(f"\nTemiz kurulum · {result['source']} · commit " + result["head"][:12] + f" · {result['seconds']} sn")
         for item in result["steps"]:
             print(f"  {'✓' if item['passed'] else '✗'} {item['step']} ({item['seconds']} sn)")
         if result["reuseParsers"]:
-            print("  Not: ayrıştırıcılar çalışma kopyasından alındı; indirme adımı sınanmadı.")
+            print(tr('  Not: ayrıştırıcılar çalışma kopyasından alındı; indirme adımı sınanmadı.'))
         for note in result["tools"]:
             print(f"  Not: {note}")
-        print("Sonuç · " + ("temiz kurulum başarılı" if result["ok"] else "temiz kurulum başarısız"))
+        print(tr('Sonuç · ') + (tr('temiz kurulum başarılı') if result["ok"] else tr('temiz kurulum başarısız')))
         args.json_out.parent.mkdir(parents=True, exist_ok=True)
         args.json_out.write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         return 0 if result["ok"] else 1
@@ -398,7 +400,7 @@ def main(argv=None):
         print(f"  {LABELS.get(category, category)}: {count}")
     for problem in result["problems"]:
         print(f"SORUN {problem['kind']} · {problem['file']} · {problem['reason']}")
-    print("Sonuç · " + ("sürüme hazır değil" if result["problems"] else "kaynaklar sürüme hazır"))
+    print(tr('Sonuç · ') + (tr('sürüme hazır değil') if result["problems"] else tr('kaynaklar sürüme hazır')))
     if args.json_out:
         args.json_out.parent.mkdir(parents=True, exist_ok=True)
         args.json_out.write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
@@ -414,34 +416,33 @@ def handover_command(args):
     if previous is None:
         found = sorted((folder / "previous").glob("*.zip"))
         if len(found) != 1:
-            print("Önceki paket bulunamadı. Bir önceki doğrulanmış paketi lab-local/release/previous/ klasörüne "
-                  "koyun (yanında .sha256 dosyasıyla) veya --previous ile verin.")
+            print(tr('Önceki paket bulunamadı. Bir önceki doğrulanmış paketi lab-local/release/previous/ klasörüne koyun (yanında .sha256 dosyasıyla) veya --previous ile verin.'))
             return 2
         previous = found[0]
     for path in (package, previous):
         if not Path(path).is_file():
-            print(f"Paket yok: {path}")
+            print(tr('Paket yok: {0}', path))
             return 2
     if args.keep and args.keep.exists() and any(args.keep.iterdir()):
-        print("--keep boş bir klasör olmalı")
+        print(tr('--keep boş bir klasör olmalı'))
         return 2
     result = release_handover.rehearse(package, previous, args.keep, bool(args.keep), args.offline)
     result.update(package=str(package), previous=str(previous))
-    print(f"\nDevir provası · {result['seconds']} sn")
+    print(tr('\nDevir provası · {0} sn', result['seconds']))
     for note in result["notes"]:
         print(f"  Not: {note}")
     if result["folder"]:
-        print(f"  Prova klasörü: {result['folder']}")
-    print("Sonuç · " + ("devir provası başarılı" if result["ok"] else "devir provası başarısız"))
+        print(tr('  Prova klasörü: {0}', result['folder']))
+    print(tr('Sonuç · ') + (tr('devir provası başarılı') if result["ok"] else tr('devir provası başarısız')))
     save(args.json_out, result)
     return 0 if result["ok"] else 1
 
 
 def history_command(args):
     result = history_check()
-    print(f"Git geçmişi · {result['commits']} commit · {result['blobs']} dosya sürümü tarandı")
+    print(tr('Git geçmişi · {0} commit · {1} dosya sürümü tarandı', result['commits'], result['blobs']))
     for item in result["reviewed"]:
-        print(f"  İncelendi: {item['path']} · {', '.join(item['labels'])} · {item['reason']}")
+        print(tr('  İncelendi: {0} · {1} · {2}', item['path'], ', '.join(item['labels']), item['reason']))
     for problem in result["exemptionProblems"]:
         print(f"SORUN {problem}")
     for author in result["authors"]:
@@ -450,8 +451,8 @@ def history_command(args):
     for item in result["findings"]:
         print(f"SORUN {item['path']} · {', '.join(item['labels'])} · ilk commit {item['commit'][:12]}")
     failed = bool(result["findings"] or result["exemptionProblems"])
-    print("Sonuç · " + ("geçmişte incelenmemiş sır biçimli içerik var; push öncesi temizlenmeli" if failed
-                        else "geçmişte incelenmemiş sır biçimli içerik yok"))
+    print(tr('Sonuç · ') + (tr('geçmişte incelenmemiş sır biçimli içerik var; push öncesi temizlenmeli') if failed
+                        else tr('geçmişte incelenmemiş sır biçimli içerik yok')))
     save(args.json_out, result)
     return int(failed)
 
@@ -469,7 +470,7 @@ def load_exemptions(text):
         parts = body.split()
         reason = line.split("#", 1)[1].strip() if "#" in line else ""
         if len(parts) != 2 or not re.fullmatch(r"[0-9a-f]{40}", parts[0]) or not reason:
-            problems.append(f"{HISTORY_EXEMPTIONS}:{number}: '<40 haneli blob> <yol>  # gerekçe' bekleniyor")
+            problems.append(tr("{0}:{1}: '<40 haneli blob> <yol>  # gerekçe' bekleniyor", HISTORY_EXEMPTIONS, number))
             continue
         rows[parts[0]] = dict(path=parts[1], reason=reason)
     return rows, problems
@@ -535,47 +536,47 @@ def package_commands(args):
             except ValueError as error:
                 print(error)
                 return 2
-            print(f"Sürüm {args.set} olarak yazıldı: package.json, package-lock.json, README.md")
+            print(tr('Sürüm {0} olarak yazıldı: package.json, package-lock.json, README.md', args.set))
         found = release_package.versions(ROOT)
-        print("Sürüm · " + str(found["package.json"]))
+        print(tr('Sürüm · ') + str(found["package.json"]))
         for place, value in found.items():
             print(f"  {'✓' if value == found['package.json'] else '✗'} {place}: {value}")
         problems = release_package.version_problems(ROOT)
         for problem in problems:
             print("SORUN " + problem)
-        print("Sonuç · " + ("tutarsız" if problems else "tutarlı"))
+        print(tr('Sonuç · ') + (tr('tutarsız') if problems else tr('tutarlı')))
         return int(bool(problems))
     if args.command == "package":
         result = release_package.build(ROOT, args.out)
         if not result["ok"]:
             for problem in result["problems"]:
                 print("SORUN " + problem)
-            print("Sonuç · paket üretilmedi")
+            print(tr('Sonuç · paket üretilmedi'))
             save(args.json_out, result)
             return 1
-        print(f"Sürüm paketi · {result['version']} · commit {result['commit'][:12]} · {result['seconds']} sn")
-        print(f"  {Path(result['zip']).name} · {result['files']} dosya · {result['bytes'] // 1024} KB")
+        print(tr('Sürüm paketi · {0} · commit {1} · {2} sn', result['version'], result['commit'][:12], result['seconds']))
+        print(tr('  {0} · {1} dosya · {2} KB', Path(result['zip']).name, result['files'], result['bytes'] // 1024))
         print(f"  SHA-256       {result['sha256']}")
-        print(f"  İçerik özeti  {result['contentDigest']}  (aynı commit için her makinede aynı)")
+        print(tr('  İçerik özeti  {0}  (aynı commit için her makinede aynı)', result['contentDigest']))
         for item in result["excluded"]:
-            print(f"  Dışarıda: {item['path']} · {item['reason']}")
+            print(tr('  Dışarıda: {0} · {1}', item['path'], item['reason']))
         shown = Path(result["zip"]).resolve()
         shown = shown.relative_to(ROOT).as_posix() if shown.is_relative_to(ROOT) else shown.as_posix()
-        print("Sonuç · paket hazır; şimdi: python tools/release.py verify-package " + shown)
+        print(tr('Sonuç · paket hazır; şimdi: python tools/release.py verify-package ') + shown)
         save(args.json_out, result)
         return 0
     if args.keep and args.keep.exists() and any(args.keep.iterdir()):
-        print("--keep boş bir klasör olmalı")
+        print(tr('--keep boş bir klasör olmalı'))
         return 2
     result = release_package.verify(args.zip, args.keep)
-    print(f"Paket doğrulama · {args.zip.name} · sürüm {result.get('version')} · commit {str(result.get('commit'))[:12]}")
+    print(tr('Paket doğrulama · {0} · sürüm {1} · commit {2}', args.zip.name, result.get('version'), str(result.get('commit'))[:12]))
     for item in result["checks"]:
         print(f"  {'✓' if item['passed'] else '✗'} {item['step']}" + (f" · {item['note']}" if item.get("note") else ""))
         for problem in item["problems"]:
             print(f"      {problem}")
     if result.get("root"):
-        print(f"  Açılan paket: {result['root']}")
-    print("Sonuç · " + ("paket doğrulandı" if result["ok"] else "paket doğrulanamadı"))
+        print(tr('  Açılan paket: {0}', result['root']))
+    print(tr('Sonuç · ') + (tr('paket doğrulandı') if result["ok"] else tr('paket doğrulanamadı')))
     save(args.json_out, result)
     return 0 if result["ok"] else 1
 

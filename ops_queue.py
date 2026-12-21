@@ -13,6 +13,7 @@ itself: it waits as "needs-reconcile" until someone checks whether the write hap
     python ops_queue.py status [--db lab-local/ops/queue.sqlite]
     python ops_queue.py reconcile JOB --found|--not-found --by NAME
 """
+from i18n import tr
 import argparse
 import json
 import secrets
@@ -65,7 +66,7 @@ class Queue:
     def get(self, job):
         row = self.db.execute("SELECT * FROM jobs WHERE id=?", (job,)).fetchone()
         if row is None:
-            raise KeyError(f"İş bulunamadı: {job}")
+            raise KeyError(tr('İş bulunamadı: {0}', job))
         names = [c[0] for c in self.db.execute("SELECT * FROM jobs LIMIT 0").description]
         return dict(zip(names, row))
 
@@ -82,7 +83,7 @@ class Queue:
     def enqueue(self, org, repo, commit, policy):
         """Queue a scan pinned to one commit and policy version. A waiting duplicate is reused."""
         if not (isinstance(commit, str) and len(commit) >= 7):
-            raise ValueError("Commit kimliği gerekli")
+            raise ValueError(tr('Commit kimliği gerekli'))
         self._tx()
         try:
             same = self.db.execute("""SELECT id FROM jobs WHERE org=? AND repo=? AND commit_id=? AND
@@ -133,7 +134,7 @@ class Queue:
                                        (org,)).fetchone()
             if blocking:
                 self.db.execute("COMMIT")
-                raise Busy(f"{org}: {blocking[0]} işi {blocking[1]}")
+                raise Busy(tr('{0}: {1} işi {2}', org, blocking[0], blocking[1]))
             row = self.db.execute("SELECT id, attempts FROM jobs WHERE org=? AND state='queued' "
                                   "ORDER BY seq LIMIT 1", (org,)).fetchone()
             if row is None:
@@ -153,7 +154,7 @@ class Queue:
     def _owned(self, job, worker):
         current = self.get(job)
         if current["state"] != "running" or current["worker"] != worker or current["lease"] < self.clock():
-            raise PermissionError(f"{job} artık bu işçide değil ({current['state']})")
+            raise PermissionError(tr('{0} artık bu işçide değil ({1})', job, current['state']))
         return current
 
     def begin_external(self, job, worker, gate=None):
@@ -216,7 +217,7 @@ class Queue:
         """Someone checked the external system. Found: the write happened, the job is done.
         Not found: the job may run again, still pinned to its commit and policy version."""
         if not by:
-            raise ValueError("Kontrol eden kişi gerekli")
+            raise ValueError(tr('Kontrol eden kişi gerekli'))
         self._tx()
         try:
             current = self.get(job)
@@ -274,11 +275,10 @@ def main(argv=None):
         queue.db.execute("COMMIT")
         rows = queue.jobs()
         for row in rows:
-            print(f"  {row['id']} · {row['org']} · {row['repo']} · {row['commit_id'][:12]} · politika "
-                  f"{row['policy']} · {row['state']} · dış yazma {row['external']}"
+            print(tr('  {0} · {1} · {2} · {3} · politika {4} · {5} · dış yazma {6}', row['id'], row['org'], row['repo'], row['commit_id'][:12], row['policy'], row['state'], row['external'])
                   + (f" · {row['note']}" if row["note"] else ""))
         waiting = sum(r["state"] == "needs-reconcile" for r in rows)
-        print(f"Sonuç · {len(rows)} iş · kontrol bekleyen {waiting}")
+        print(tr('Sonuç · {0} iş · kontrol bekleyen {1}', len(rows), waiting))
         return 1 if waiting else 0
     except (ValueError, KeyError) as error:
         print(error, file=sys.stderr)

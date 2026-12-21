@@ -19,6 +19,7 @@ From a report written with ``--json-out`` this builds:
         --reason "..." --reviewer ayse --review-by 2027-03-01
     python review.py feedback bind --store lab-local/feedback.jsonl CUSTOMER ORG   (then ARCHGUARD_SESSION, no --reviewer)
 """
+from i18n import tr
 import argparse
 import hashlib
 import html
@@ -121,12 +122,12 @@ def load_feedback(path):
 
 def add_feedback(path, finding, verdict, reason, reviewer, review_by, policy=None, auth=None):
     if verdict not in VERDICTS:
-        raise ValueError("Karar " + ", ".join(VERDICTS) + " olmalı")
+        raise ValueError("Karar " + ", ".join(VERDICTS) + tr(' olmalı'))
     if not reason or not reason.strip() or not reviewer or not reviewer.strip():
-        raise ValueError("Gerekçe ve inceleyen gerekli")
+        raise ValueError(tr('Gerekçe ve inceleyen gerekli'))
     due = date.fromisoformat(review_by)
     if not today() <= due <= today() + timedelta(days=MAX_REVIEW_DAYS):
-        raise ValueError(f"Gözden geçirme tarihi bugünden itibaren en fazla {MAX_REVIEW_DAYS} gün sonrası olmalı")
+        raise ValueError(tr('Gözden geçirme tarihi bugünden itibaren en fazla {0} gün sonrası olmalı', MAX_REVIEW_DAYS))
     entry = {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "finding": finding,
              "verdict": verdict, "reason": reason.strip(), "reviewer": reviewer.strip(), "reviewBy": review_by}
     if policy:
@@ -330,12 +331,7 @@ def render_html(packet):
         for ev in finding["evidence"]:
             state = ev.get("state", "ok")
             text = f"<code>{e(ev['excerpt'])}</code>" if ev.get("excerpt") else e(ev.get("note", ""))
-            rows.append(f"<tr><td data-label='Rol'>{e(ev['role'])}</td>"
-                        f"<td data-label='Depo'>{e(ev.get('repository') or '—')}</td>"
-                        f"<td data-label='Commit'><code>{e((ev.get('commit') or 'bilinmiyor')[:12])}</code></td>"
-                        f"<td data-label='Konum'><code>{e(str(ev.get('file')))}:{e(str(ev.get('line')))}</code></td>"
-                        f"<td data-label='Durum' class='state-{e(state)} nowrap'>{e(states.get(state, state))}</td>"
-                        f"<td data-label='Satır'>{text}</td></tr>")
+            rows.append(tr("<tr><td data-label='Rol'>{0}</td><td data-label='Depo'>{1}</td><td data-label='Commit'><code>{2}</code></td><td data-label='Konum'><code>{3}:{4}</code></td><td data-label='Durum' class='state-{5} nowrap'>{6}</td><td data-label='Satır'>{7}</td></tr>", e(ev['role']), e(ev.get('repository') or '—'), e((ev.get('commit') or 'bilinmiyor')[:12]), e(str(ev.get('file'))), e(str(ev.get('line'))), e(state), e(states.get(state, state)), text))
         return "".join(rows) or "<tr><td colspan='6'>Kanıt yok</td></tr>"
 
     def chain(finding):
@@ -363,19 +359,10 @@ def render_html(packet):
                         f"{' (tarihi geldi)' if fb['due'] else ''}</p>")
         version = f["ruleVersion"]
         items.append(
-            f"<details data-status='{e(f['status'])}'"
-            f"{'' if f['status'] == 'existing' else ' open' if f['order'] <= 3 else ''}>"
-            f"<summary><span class='badge {e(f['status'])}' aria-label='{e(label)}'>{icon} {e(label)}</span>"
-            f"{f['order']}. {e(f.get('ruleId') or f['rule'] or '')} · {e(f['title'])}</summary>"
-            f"<p>Kimlik <code>{e(f['id'])}</code> · önem {e(str(f['severity']))}"
-            f"{' · gerekçe: ' + e(f['rationale']) if f.get('rationale') else ''}"
-            f"{' · ADR ' + e(f['adr']) if f.get('adr') else ''}</p>"
-            f"<p>Kural sürümü: <code>{e(json.dumps(version, ensure_ascii=False))}</code></p>"
-            f"<h3>Etki zinciri</h3><ul>{chain(f)}</ul>"
-            + (f"<p><strong>Önerilen düzeltme:</strong> {e(f['repair'])}</p>" if f.get("repair") else "")
+            tr("<details data-status='{0}'{1}><summary><span class='badge {2}' aria-label='{3}'>{4} {5}</span>{6}. {7} · {8}</summary><p>Kimlik <code>{9}</code> · önem {10}{11}{12}</p><p>Kural sürümü: <code>{13}</code></p><h3>Etki zinciri</h3><ul>{14}</ul>", e(f['status']), '' if f['status'] == 'existing' else ' open' if f['order'] <= 3 else '', e(f['status']), e(label), icon, e(label), f['order'], e(f.get('ruleId') or f['rule'] or ''), e(f['title']), e(f['id']), e(str(f['severity'])), ' · gerekçe: ' + e(f['rationale']) if f.get('rationale') else '', ' · ADR ' + e(f['adr']) if f.get('adr') else '', e(json.dumps(version, ensure_ascii=False)), chain(f))
+            + (tr('<p><strong>Önerilen düzeltme:</strong> {0}</p>', e(f['repair'])) if f.get("repair") else "")
             + feedback
-            + f"<h3>Kanıt</h3><table><thead><tr><th>Rol</th><th>Depo</th><th>Commit</th><th>Konum</th><th>Durum</th>"
-              f"<th>Satır</th></tr></thead><tbody>{evidence_rows(f)}</tbody></table></details>")
+            + tr('<h3>Kanıt</h3><table><thead><tr><th>Rol</th><th>Depo</th><th>Commit</th><th>Konum</th><th>Durum</th><th>Satır</th></tr></thead><tbody>{0}</tbody></table></details>', evidence_rows(f)))
     owner = "".join(f"<li>{e(x['rule'])} · {e(x['label'])} · {x['count']} · {e(x['note'])}</li>"
                     for x in s["ruleOwnerInput"]) or "<li>Yok</li>"
     return f"""<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8">
@@ -407,7 +394,7 @@ def main(argv=None):
         parser.add_argument("customer")
         parser.add_argument("org")
         parser.add_argument("--replace", action="store_true",
-                            help="Yayıncı anahtarı değişti: ARCHGUARD_PREVIOUS_ISSUER_KEY eski, ARCHGUARD_ISSUER_KEY yeni")
+                            help=tr('Yayıncı anahtarı değişti: ARCHGUARD_PREVIOUS_ISSUER_KEY eski, ARCHGUARD_ISSUER_KEY yeni'))
         args = parser.parse_args(argv[2:])
         seed = os.environ.pop("ARCHGUARD_ISSUER_KEY", None)
         previous = os.environ.pop("ARCHGUARD_PREVIOUS_ISSUER_KEY", None)
@@ -418,10 +405,9 @@ def main(argv=None):
             else:
                 data = identity.bind(binding_path(args.store), identity.Issuer(seed).public, args.customer, args.org)
         except (ValueError, PermissionError, ImportError) as error:
-            print(f"Hata: {error or 'python tools/project.py security çalıştırın'}", file=sys.stderr)
+            print(f"Hata: {error or tr('python tools/project.py security çalıştırın')}", file=sys.stderr)
             return 2
-        print(f"Geri bildirim kaydı {data['customer']}/{data['org']} kuruluşuna bağlı. "
-              "Bundan sonra geri bildirim ARCHGUARD_SESSION ister; --reviewer kullanılmaz.")
+        print(tr('Geri bildirim kaydı {0}/{1} kuruluşuna bağlı. Bundan sonra geri bildirim ARCHGUARD_SESSION ister; --reviewer kullanılmaz.', data['customer'], data['org']))
         return 0
     if argv[:2] == ["feedback", "add"]:
         parser = argparse.ArgumentParser(prog="review.py feedback add")
@@ -429,41 +415,41 @@ def main(argv=None):
         parser.add_argument("--finding", required=True)
         parser.add_argument("--verdict", choices=sorted(VERDICTS), required=True)
         parser.add_argument("--reason", required=True)
-        parser.add_argument("--reviewer", help="Yalnızca bir kuruluşa bağlanmamış kayıt için")
+        parser.add_argument("--reviewer", help=tr('Yalnızca bir kuruluşa bağlanmamış kayıt için'))
         parser.add_argument("--review-by", required=True, help="YYYY-AA-GG")
-        parser.add_argument("--policy", help="Politika özeti (isteğe bağlı)")
+        parser.add_argument("--policy", help=tr('Politika özeti (isteğe bağlı)'))
         args = parser.parse_args(argv[2:])
         session = os.environ.pop("ARCHGUARD_SESSION", None)
         try:
             reviewer, auth = args.reviewer, None
             if identity.read_binding(binding_path(args.store)) is not None:
                 if args.reviewer:
-                    raise ValueError("Kayıt bir kuruluşa bağlı: inceleyen oturumdan alınır, --reviewer kullanılmaz")
+                    raise ValueError(tr('Kayıt bir kuruluşa bağlı: inceleyen oturumdan alınır, --reviewer kullanılmaz'))
                 who = identity.authorize(binding_path(args.store), session, "review.feedback")
                 reviewer, auth = who.user, dict(auth="session", session=who.session, role=who.role)
             elif args.reviewer:
-                print("Uyarı: geri bildirim kaydı bir kuruluşa bağlı değil; inceleyen adı doğrulanmıyor.",
+                print(tr('Uyarı: geri bildirim kaydı bir kuruluşa bağlı değil; inceleyen adı doğrulanmıyor.'),
                       file=sys.stderr)
             entry = add_feedback(args.store, args.finding, args.verdict, args.reason, reviewer,
                                  args.review_by, args.policy, auth)
         except identity.Denied as error:
-            print(f"Erişim reddedildi: {error}", file=sys.stderr)
+            print(tr('Erişim reddedildi: {0}', error), file=sys.stderr)
             return 2
         except ImportError:
-            print("Kimlik doğrulaması için python tools/project.py security çalıştırın.", file=sys.stderr)
+            print(tr('Kimlik doğrulaması için python tools/project.py security çalıştırın.'), file=sys.stderr)
             return 2
         except ValueError as error:
             print(f"Hata: {error}", file=sys.stderr)
             return 2
-        print(f"Kaydedildi · {entry['finding']} · {VERDICTS[entry['verdict']]} · gözden geçirme {entry['reviewBy']}")
+        print(tr('Kaydedildi · {0} · {1} · gözden geçirme {2}', entry['finding'], VERDICTS[entry['verdict']], entry['reviewBy']))
         return 0
-    parser = argparse.ArgumentParser(description="ArchGuard raporundan geliştirici inceleme paketi üret")
+    parser = argparse.ArgumentParser(description=tr('ArchGuard raporundan geliştirici inceleme paketi üret'))
     parser.add_argument("report", type=Path)
-    parser.add_argument("--repo", type=Path, help="Kanıt satırları için Git deposu")
-    parser.add_argument("--commit", help="Kanıtın sabitleneceği commit (PR raporunda head kullanılır)")
+    parser.add_argument("--repo", type=Path, help=tr('Kanıt satırları için Git deposu'))
+    parser.add_argument("--commit", help=tr('Kanıtın sabitleneceği commit (PR raporunda head kullanılır)'))
     parser.add_argument("--catalog", type=Path)
-    parser.add_argument("--feedback", type=Path, help="Geri bildirim kaydı (JSONL)")
-    parser.add_argument("--no-excerpts", action="store_true", help="Kaynak satırlarını pakete koyma")
+    parser.add_argument("--feedback", type=Path, help=tr('Geri bildirim kaydı (JSONL)'))
+    parser.add_argument("--no-excerpts", action="store_true", help=tr('Kaynak satırlarını pakete koyma'))
     parser.add_argument("--json-out", type=Path)
     parser.add_argument("--html-out", type=Path)
     parser.add_argument("--markdown-out", type=Path)
