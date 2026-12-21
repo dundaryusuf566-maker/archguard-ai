@@ -149,13 +149,13 @@ def document_links(tracked, root=None):
             try:
                 relative = resolved.relative_to(root.resolve()).as_posix()
             except ValueError:
-                broken.append(dict(file=name, link=target, reason="depo dışı"))
+                broken.append(dict(file=name, link=target, reason=tr('depo dışı')))
                 continue
             if resolved.is_dir():
                 if not any(t.startswith(relative + "/") for t in tracked):
                     broken.append(dict(file=name, link=target, reason="izlenmeyen dizin"))
             elif relative not in tracked:
-                broken.append(dict(file=name, link=target, reason="yok" if not resolved.exists() else "izlenmiyor"))
+                broken.append(dict(file=name, link=target, reason=tr('yok') if not resolved.exists() else tr("izlenmiyor")))
     return broken
 
 
@@ -181,7 +181,7 @@ def inventory():
     for name in sorted(tracked):
         path = ROOT / name
         if path.is_symlink() or not path.is_file():
-            problems.append(dict(kind="missing", file=name, reason="İzlenen dosya çalışma kopyasında yok veya bağlantı"))
+            problems.append(dict(kind="missing", file=name, reason=tr('İzlenen dosya çalışma kopyasında yok veya bağlantı')))
             continue
         labels = list(hygiene.findings(Path(name), path.read_bytes()))
         if labels:
@@ -191,21 +191,21 @@ def inventory():
         rows.append(dict(file=name, category="source"))
     for name in sorted(untracked_files()):
         rows.append(dict(file=name, category="review"))
-        problems.append(dict(kind="untracked", file=name, reason="Git dışında; sürüme alın, yok sayın veya kaldırın"))
+        problems.append(dict(kind="untracked", file=name, reason=tr('Git dışında; sürüme alın, yok sayın veya kaldırın')))
     for name in sorted(ignored_files()):
         category = classify_ignored(name)
         rows.append(dict(file=name, category=category))
         if category == "review":
             problems.append(dict(kind="ignored-unknown", file=name,
-                                 reason="Yok sayılıyor ama rolü bilinmiyor; yerel veri mi, araç mı?"))
+                                 reason=tr('Yok sayılıyor ama rolü bilinmiyor; yerel veri mi, araç mı?')))
     for item in code_references(tracked):
         problems.append(dict(kind="local-reference", file=item["file"],
-                             reason=f"Kod yalnızca yerelde bulunan {item['resolved']} dosyasına başvuruyor"))
+                             reason=tr('Kod yalnızca yerelde bulunan {0} dosyasına başvuruyor', item['resolved'])))
     for item in document_links(tracked):
         problems.append(dict(kind="broken-link", file=item["file"], reason=f"{item['link']} · {item['reason']}"))
     for item in machine_paths(tracked):
         problems.append(dict(kind="machine-path", file=f"{item['file']}:{item['line']}",
-                             reason=f"Makineye özgü yol: {item['path']}"))
+                             reason=tr('Makineye özgü yol: {0}', item['path'])))
     counts = Counter(row["category"] for row in rows)
     head = git("rev-parse", "HEAD").decode().strip()
     return {"version": 1, "head": head, "counts": dict(sorted(counts.items())), "problems": problems,
@@ -270,7 +270,7 @@ def clean_check(keep=False, offline=False, reuse_parsers=False, allow_skip=(), f
     except subprocess.CalledProcessError:
         eol = ""
     if eol in ("true", "input") and not package:
-        tools.append(f"Git core.autocrlf={eol}: kaynaklar bu ayarın ürettiği satır sonlarıyla açıldı")
+        tools.append(tr('Git core.autocrlf={0}: kaynaklar bu ayarın ürettiği satır sonlarıyla açıldı', eol))
 
     def step(name, command, env=None):
         nonlocal ok
@@ -294,25 +294,25 @@ def clean_check(keep=False, offline=False, reuse_parsers=False, allow_skip=(), f
             head, source = manifest["commit"], f"paket {Path(package).name}"
         else:
             unpack(destination)
-        steps.append(dict(step="kaynakları aç", passed=True, exit=0, seconds=0.0,
-                          tail=[f"{source} · commit {head[:12]} · {sum(1 for _ in destination.rglob('*'))} öğe"]))
+        steps.append(dict(step=tr('kaynakları aç'), passed=True, exit=0, seconds=0.0,
+                          tail=[tr('{0} · commit {1} · {2} öğe', source, head[:12], sum(1 for _ in destination.rglob('*')))]))
         if step("kurulum", [python, "tools/project.py", "setup"] + (["--offline"] if offline else [])):
             for name in PARSERS:
                 local = ROOT / ".ci-bin" / name
                 if reuse_parsers and local.is_dir():
                     shutil.copytree(local, destination / ".ci-bin" / name, dirs_exist_ok=True)
-                    steps.append(dict(step=f"ayrıştırıcı {name} (çalışma kopyasından)", passed=True, exit=0,
+                    steps.append(dict(step=tr('ayrıştırıcı {0} (çalışma kopyasından)', name), passed=True, exit=0,
                                       seconds=0.0, tail=[]))
                 else:
-                    step(f"ayrıştırıcı {name}", [python, "tools/project.py", name])
+                    step(tr('ayrıştırıcı {0}', name), [python, "tools/project.py", name])
             step("doctor --strict", [python, "tools/project.py", "doctor", "--strict",
                                      "--json-out", "lab-local/doctor.json"])
-            step("katı test", [python, "tools/project.py", "check", "--strict",
+            step(tr('katı test'), [python, "tools/project.py", "check", "--strict",
                                *[arg for text in allow_skip for arg in ("--allow-skip", text)]])
-            step("tüm demolar", [python, "tools/project.py", *DEMO])
-            step("doğruluk", [python, "tools/project.py", "accuracy"])
+            step(tr('tüm demolar'), [python, "tools/project.py", *DEMO])
+            step(tr('doğruluk'), [python, "tools/project.py", "accuracy"])
             leaked = leaks(destination)
-            steps.append(dict(step="rapor yol sızıntısı", passed=not leaked, exit=int(bool(leaked)), seconds=0.0,
+            steps.append(dict(step=tr('rapor yol sızıntısı'), passed=not leaked, exit=int(bool(leaked)), seconds=0.0,
                               tail=leaked[:20]))
             ok = ok and not leaked
     finally:
@@ -323,7 +323,7 @@ def clean_check(keep=False, offline=False, reuse_parsers=False, allow_skip=(), f
             "allowedSkips": list(allow_skip), "tools": tools, "steps": steps}
 
 
-LABELS = {"source": "sürüme girecek kaynak", "rebuildable": "yeniden üretilebilir", "local": "yerel veri",
+LABELS = {"source": tr('sürüme girecek kaynak'), "rebuildable": tr('yeniden üretilebilir'), "local": "yerel veri",
           "review": "incelenecek"}
 
 
@@ -345,18 +345,18 @@ def main(argv=None):
     clean.add_argument("--package", type=Path, metavar="ZIP",
                        help=tr('Commit yerine doğrulanmış sürüm paketini aç ve onunla kur'))
     ver = commands.add_parser("version", help=tr('Sürüm numarasının her yerde aynı olduğunu denetle'))
-    ver.add_argument("--set", metavar="SÜRÜM", help=tr("package.json, package-lock.json ve README'yi güncelle"))
+    ver.add_argument("--set", metavar=tr("SÜRÜM"), help=tr("package.json, package-lock.json ve README'yi güncelle"))
     pack = commands.add_parser("package", help=tr("Commit'li kaynaklardan izin listeli ZIP ve SHA-256 üret"))
     pack.add_argument("--out", type=Path, default=ROOT / "lab-local" / "release")
     check = commands.add_parser("verify-package", help=tr('Paketi yeni klasöre açıp yeniden doğrula'))
     check.add_argument("zip", type=Path)
-    check.add_argument("--keep", type=Path, metavar="KLASÖR", help=tr('Açılan paketi bu boş klasörde bırak'))
+    check.add_argument("--keep", type=Path, metavar=tr("KLASÖR"), help=tr('Açılan paketi bu boş klasörde bırak'))
     for command in (pack, check):
         command.add_argument("--json-out", type=Path)
     hand = commands.add_parser("handover", help=tr('Devir provası: iki paketi kur, ağsız PR analizi, yükseltme ve geri dönüş'))
     hand.add_argument("--package", type=Path, help=tr('Yeni paket (varsayılan: lab-local/release/ArchGuard-AI-<sürüm>.zip)'))
     hand.add_argument("--previous", type=Path, help=tr('Önceki paket (varsayılan: lab-local/release/previous/ içindeki tek ZIP)'))
-    hand.add_argument("--keep", type=Path, metavar="KLASÖR", help=tr('Prova klasörünü silme; bu boş klasörü kullan'))
+    hand.add_argument("--keep", type=Path, metavar=tr("KLASÖR"), help=tr('Prova klasörünü silme; bu boş klasörü kullan'))
     hand.add_argument("--offline", action="store_true", help=tr('Kurulumda yalnızca npm önbelleğini kullan'))
     hand.add_argument("--json-out", type=Path, default=ROOT / "lab-local" / "handover.json")
     history = commands.add_parser("history-check", help=tr('Tüm Git geçmişinde sır biçimli içerik ve yazar kimliklerini denetle'))
@@ -383,19 +383,19 @@ def main(argv=None):
             print(tr('--dir boş bir klasör olmalı'))
             return 2
         result = clean_check(args.keep, args.offline, args.reuse_parsers, args.allow_skip, args.dir, args.package)
-        print(f"\nTemiz kurulum · {result['source']} · commit " + result["head"][:12] + f" · {result['seconds']} sn")
+        print(f"\nTemiz kurulum · {result['source']} · commit " + result["head"][:12] + tr(' · {0} sn', result['seconds']))
         for item in result["steps"]:
-            print(f"  {'✓' if item['passed'] else '✗'} {item['step']} ({item['seconds']} sn)")
+            print(tr('  {0} {1} ({2} sn)', '✓' if item['passed'] else '✗', item['step'], item['seconds']))
         if result["reuseParsers"]:
             print(tr('  Not: ayrıştırıcılar çalışma kopyasından alındı; indirme adımı sınanmadı.'))
         for note in result["tools"]:
-            print(f"  Not: {note}")
+            print(tr('  Not: {0}', note))
         print(tr('Sonuç · ') + (tr('temiz kurulum başarılı') if result["ok"] else tr('temiz kurulum başarısız')))
         args.json_out.parent.mkdir(parents=True, exist_ok=True)
         args.json_out.write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         return 0 if result["ok"] else 1
     result = inventory()
-    print(f"Kaynak envanteri · commit {result['head'][:12]}")
+    print(tr('Kaynak envanteri · commit {0}', result['head'][:12]))
     for category, count in result["counts"].items():
         print(f"  {LABELS.get(category, category)}: {count}")
     for problem in result["problems"]:
@@ -430,7 +430,7 @@ def handover_command(args):
     result.update(package=str(package), previous=str(previous))
     print(tr('\nDevir provası · {0} sn', result['seconds']))
     for note in result["notes"]:
-        print(f"  Not: {note}")
+        print(tr('  Not: {0}', note))
     if result["folder"]:
         print(tr('  Prova klasörü: {0}', result['folder']))
     print(tr('Sonuç · ') + (tr('devir provası başarılı') if result["ok"] else tr('devir provası başarısız')))
@@ -447,7 +447,7 @@ def history_command(args):
         print(f"SORUN {problem}")
     for author in result["authors"]:
         print(f"  Yazar: {author['identity']} · {author['commits']} commit"
-              + (" · yer tutucu kimlik" if author["placeholder"] else ""))
+              + (tr(' · yer tutucu kimlik') if author["placeholder"] else ""))
     for item in result["findings"]:
         print(f"SORUN {item['path']} · {', '.join(item['labels'])} · ilk commit {item['commit'][:12]}")
     failed = bool(result["findings"] or result["exemptionProblems"])
@@ -513,7 +513,7 @@ def history_check():
             findings.remove(item)
             reviewed.append(dict(item, reason=known["reason"]))
     found = {item["blob"] for item in reviewed}
-    problems += [f"kullanılmayan muafiyet: {blob} {row['path']}" for blob, row in exemptions.items() if blob not in found]
+    problems += [tr('kullanılmayan muafiyet: {0} {1}', blob, row['path']) for blob, row in exemptions.items() if blob not in found]
     authors = Counter(git("log", "--all", "--format=%an <%ae>").decode("utf-8", errors="replace").splitlines())
     rows = [dict(identity=identity, commits=count, placeholder=identity.endswith(("@localhost>", ".invalid>")))
             for identity, count in authors.most_common()]

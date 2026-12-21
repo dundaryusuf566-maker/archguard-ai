@@ -117,6 +117,6 @@ if __name__ == "__main__":
     out.mkdir(exist_ok=True)
     (out / "recovery.json").write_text(json.dumps(evidence, indent=2), encoding="utf8")
     html = health_view.render(evidence["health"], demo=True).replace(
-        "ÖRNEK KOTA VE KONTROLLÜ HATA", "KONTROLLÜ KESİNTİ VE ÖRNEK SAAT")
+        "ÖRNEK KOTA VE KONTROLLÜ HATA", "KONTROLLÜ KESİNTİ VE ÖRNEK SAAT")  # i18n: data (HTML panel, Tur 5)
     (out / "recovery.html").write_text(html, encoding="utf8")
     print(out / "recovery.html")

@@ -1,4 +1,6 @@
 """Detect common accidentally committed files and credential shapes without logging values."""
+__import__("sys").path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))  # i18n is in the project root
+from i18n import tr
 import os
 import re
 from pathlib import Path
@@ -18,9 +20,9 @@ PATTERNS = {
 # Secrets must live in a secret manager or the environment, never in files of the working folder
 # (12.1.3). These shapes are what our own keys and sessions look like when pasted into a file.
 PLACEMENT = {
-    "ArchGuard anahtarı": rb"ARCHGUARD_(?:NEW_)?(?:PREVIOUS_)?(?:VAULT|ISSUER)_KEY\s*[:=]\s*[\"']?[0-9a-f]{64}",
-    "erişim değeri": rb"ARCHGUARD_ACCESS_TOKEN\s*[:=]\s*[\"']?[0-9a-f]{64}",
-    "oturum değeri": rb"ags1\.[A-Za-z0-9_-]{40,}\.[A-Za-z0-9_-]{40,}",
+    tr("ArchGuard anahtarı"): rb"ARCHGUARD_(?:NEW_)?(?:PREVIOUS_)?(?:VAULT|ISSUER)_KEY\s*[:=]\s*[\"']?[0-9a-f]{64}",
+    tr("erişim değeri"): rb"ARCHGUARD_ACCESS_TOKEN\s*[:=]\s*[\"']?[0-9a-f]{64}",
+    tr("oturum değeri"): rb"ags1\.[A-Za-z0-9_-]{40,}\.[A-Za-z0-9_-]{40,}",
 }
 PLACEMENT_SKIP = {".git", "node_modules", ".ci-bin", "__pycache__", ".venv"}
 

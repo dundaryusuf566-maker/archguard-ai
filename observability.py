@@ -1,4 +1,5 @@
 """Local scan telemetry. Only allowlisted aggregate data leaves the vault."""
+from i18n import tr
 from contextlib import contextmanager
 from datetime import datetime, timezone
 import json
@@ -15,18 +16,18 @@ WINDOW = 86400
 MAX_SCANS = 100
 # 13.0.5: every alarm the panel can show has one concrete next step. docs/Olay-Kilavuzu.md has the detail.
 ALERT_ACTIONS = {
-    "quota_near": "Yeni canlı işi ertele; kalan bütçeyi 'python quota.py status' ile izle.",
-    "quota_stop": "Canlı işler durdu. Pencere yenilenene kadar yalnızca yerel tarama yap.",
-    "quota_unknown": "Sayaç okunamadı; dış işlem başlatma. Sayacı ve automation.json dosyasını onar (Olay-Kilavuzu §3).",
-    "empty": "Son 24 saatte tarama yok. Hattın ve zamanlanmış görevin çalıştığını kontrol et.",
-    "failure": "Son tarama hata verdi. Denetim kaydındaki nedeni oku; geçiciyse kendiliğinden yeniden denenir (Olay-Kilavuzu §1).",
-    "slow": "Tarama ortancanın iki katından yavaş. 'python tools/load_profile.py' ile hedeflerle karşılaştır.",
-    "memory_unknown": "Bellek ölçülemiyor. Ölçüm için 'python tools/project.py perf' kur.",
-    "memory": "Bellek 1 GiB'ı aştı. Çalışma alanını böl veya işçi sayısını düşür.",
-    "repeated": "Son beş taramanın ikisi hata verdi. Yeni iş ekleme; kök nedeni bul (Olay-Kilavuzu §1).",
-    "interrupted": "Yarım kalan tarama var. Bir sonraki tarama aynı commit ile yeniden başlar; dış yazma yapılmışsa 'python ops_queue.py status' ile kontrol et.",
-    "open": "Devre açık: art arda geçici hata. Bekleme süresi dolunca tek deneme yapılır (Olay-Kilavuzu §1).",
-    "half-open": "Devre deneme durumunda. Sıradaki tarama başarılı olursa normale döner.",
+    "quota_near": tr("Yeni canlı işi ertele; kalan bütçeyi 'python quota.py status' ile izle."),
+    "quota_stop": tr('Canlı işler durdu. Pencere yenilenene kadar yalnızca yerel tarama yap.'),
+    "quota_unknown": tr('Sayaç okunamadı; dış işlem başlatma. Sayacı ve automation.json dosyasını onar (Olay-Kilavuzu §3).'),
+    "empty": tr('Son 24 saatte tarama yok. Hattın ve zamanlanmış görevin çalıştığını kontrol et.'),
+    "failure": tr('Son tarama hata verdi. Denetim kaydındaki nedeni oku; geçiciyse kendiliğinden yeniden denenir (Olay-Kilavuzu §1).'),
+    "slow": tr("Tarama ortancanın iki katından yavaş. 'python tools/load_profile.py' ile hedeflerle karşılaştır."),
+    "memory_unknown": tr("Bellek ölçülemiyor. Ölçüm için 'python tools/project.py perf' kur."),
+    "memory": tr("Bellek 1 GiB'ı aştı. Çalışma alanını böl veya işçi sayısını düşür."),
+    "repeated": tr('Son beş taramanın ikisi hata verdi. Yeni iş ekleme; kök nedeni bul (Olay-Kilavuzu §1).'),
+    "interrupted": tr("Yarım kalan tarama var. Bir sonraki tarama aynı commit ile yeniden başlar; dış yazma yapılmışsa 'python ops_queue.py status' ile kontrol et."),
+    "open": tr('Devre açık: art arda geçici hata. Bekleme süresi dolunca tek deneme yapılır (Olay-Kilavuzu §1).'),
+    "half-open": tr('Devre deneme durumunda. Sıradaki tarama başarılı olursa normale döner.'),
 }
 
 

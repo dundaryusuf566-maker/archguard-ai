@@ -81,7 +81,7 @@ def run():
     socket.socket.connect = blocked
     try:
         gh, gl = Fake("github", 11), Fake("gitlab", 22)
-        secret = "prova-sırrı"
+        secret = "prova-sırrı"  # i18n: data
 
         def event(name, expect, action):
             try:
@@ -103,24 +103,24 @@ def run():
         # Someone else pastes a marker claiming a far later run; it must not block or be edited.
         gh.notes[gh.next], gh.authors[gh.next] = (7, f"<!-- archguard:v1 head={H1} base={B1} run=999 state=passed -->"), "mallory"
         gh.next += 1
-        event("GitHub · PR açıldı, risk var", ("create", "failed"), lambda: github(github_payload(7, H1, B1, action="opened"), FAILED, 100))
-        event("GitHub · aynı teslimat ikinci kez", ("skip", "duplicate"), lambda: github(github_payload(7, H1, B1), FAILED, 100))
-        event("GitHub · imzası bozuk teslimat", ("refused", "signature"), lambda: github(github_payload(7, H1, B1), FAILED, 101, False))
+        event(tr('GitHub · PR açıldı, risk var'), ("create", "failed"), lambda: github(github_payload(7, H1, B1, action="opened"), FAILED, 100))
+        event(tr('GitHub · aynı teslimat ikinci kez'), ("skip", "duplicate"), lambda: github(github_payload(7, H1, B1), FAILED, 100))
+        event(tr('GitHub · imzası bozuk teslimat'), ("refused", "signature"), lambda: github(github_payload(7, H1, B1), FAILED, 101, False))
         gh.open(7, H2, B1)
-        event("GitHub · eski commit'in geç gelen sonucu", ("skip", "stale-head"), lambda: github(github_payload(7, H1, B1), PASSED, 101))
-        event("GitHub · yeni commit düzeltti", ("update", "resolved"), lambda: github(github_payload(7, H2, B1), PASSED, 102))
-        event("GitHub · sırası karışmış eski çalıştırma", ("skip", "out-of-order"), lambda: github(github_payload(7, H2, B1), FAILED, 101))
-        event("GitHub · rapor bozuk (aynı commit)", ("update", "unknown"), lambda: github(github_payload(7, H2, B1), None, 103))
+        event(tr("GitHub · eski commit'in geç gelen sonucu"), ("skip", "stale-head"), lambda: github(github_payload(7, H1, B1), PASSED, 101))
+        event(tr('GitHub · yeni commit düzeltti'), ("update", "resolved"), lambda: github(github_payload(7, H2, B1), PASSED, 102))
+        event(tr('GitHub · sırası karışmış eski çalıştırma'), ("skip", "out-of-order"), lambda: github(github_payload(7, H2, B1), FAILED, 101))
+        event(tr('GitHub · rapor bozuk (aynı commit)'), ("update", "unknown"), lambda: github(github_payload(7, H2, B1), None, 103))
         gh.open(7, H2, B2)
         event("GitHub · hedef dal ilerledi", ("skip", "stale-base"), lambda: github(github_payload(7, H2, B1), PASSED, 104))
-        event("GitHub · başka depo", ("refused", "repository"), lambda: github(github_payload(7, H2, B2, repo_id=99, name="evil/shop"), PASSED, 105))
-        event("GitHub · aynı ad, farklı kimlik", ("refused", "repository"), lambda: github(github_payload(7, H2, B2, repo_id=12), PASSED, 105))
+        event(tr('GitHub · başka depo'), ("refused", "repository"), lambda: github(github_payload(7, H2, B2, repo_id=99, name="evil/shop"), PASSED, 105))
+        event(tr('GitHub · aynı ad, farklı kimlik'), ("refused", "repository"), lambda: github(github_payload(7, H2, B2, repo_id=12), PASSED, 105))
         gh.open(8, H1, B1)
-        event("GitHub · rapor bozuk, önceki yorum yok", ("skip", "report-invalid"), lambda: github(github_payload(8, H1, B1), None, 106))
+        event(tr('GitHub · rapor bozuk, önceki yorum yok'), ("skip", "report-invalid"), lambda: github(github_payload(8, H1, B1), None, 106))
         gh.open(9, H1, B1, source=55)
-        event("GitHub · çataldan gelen PR", ("skip", "other-repository"), lambda: github(github_payload(9, H1, B1), FAILED, 107))
+        event(tr('GitHub · çataldan gelen PR'), ("skip", "other-repository"), lambda: github(github_payload(9, H1, B1), FAILED, 107))
         gh.open(7, H2, B2, state="closed")
-        event("GitHub · PR kapandı", ("skip", "closed"), lambda: github(github_payload(7, H2, B2), FAILED, 108))
+        event(tr('GitHub · PR kapandı'), ("skip", "closed"), lambda: github(github_payload(7, H2, B2), FAILED, 108))
 
         def gitlab(payload, report, run_id, token=secret):
             if not pr_review.verify_gitlab(secret, token):
@@ -128,12 +128,12 @@ def run():
             return pr_review.publish(pr_review.gitlab_event(payload, ALLOW), report, gl, run_id)
 
         gl.open(3, H1, B1)
-        event("GitLab · MR açıldı, risk var", ("create", "failed"), lambda: gitlab(gitlab_payload(3, H1, B1), FAILED, 5))
-        event("GitLab · aynı teslimat ikinci kez", ("skip", "duplicate"), lambda: gitlab(gitlab_payload(3, H1, B1), FAILED, 5))
-        event("GitLab · yanlış belirteç", ("refused", "token"), lambda: gitlab(gitlab_payload(3, H1, B1), PASSED, 6, "yanlış"))
+        event(tr('GitLab · MR açıldı, risk var'), ("create", "failed"), lambda: gitlab(gitlab_payload(3, H1, B1), FAILED, 5))
+        event(tr('GitLab · aynı teslimat ikinci kez'), ("skip", "duplicate"), lambda: gitlab(gitlab_payload(3, H1, B1), FAILED, 5))
+        event(tr('GitLab · yanlış belirteç'), ("refused", "token"), lambda: gitlab(gitlab_payload(3, H1, B1), PASSED, 6, "yanlış"))  # i18n: data
         gl.open(3, H2, B1)
-        event("GitLab · yeni commit düzeltti", ("update", "resolved"), lambda: gitlab(gitlab_payload(3, H2, B1), PASSED, 6))
-        event("GitLab · kısa commit kimliği", ("refused", "commit"), lambda: gitlab(gitlab_payload(3, H2[:12], B1), PASSED, 7))
+        event(tr('GitLab · yeni commit düzeltti'), ("update", "resolved"), lambda: gitlab(gitlab_payload(3, H2, B1), PASSED, 6))
+        event(tr('GitLab · kısa commit kimliği'), ("refused", "commit"), lambda: gitlab(gitlab_payload(3, H2[:12], B1), PASSED, 7))
     finally:
         socket.socket.connect = original
     writes = [r for f in (gh, gl) for r in f.requests if r[0] != "GET"]

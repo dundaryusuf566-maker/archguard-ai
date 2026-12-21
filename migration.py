@@ -174,11 +174,11 @@ def preview(files, roots, rules, policy):
             raise ValueError(tr('Git uygulaması planlanan içerikle eşleşmedi'))
         after = inspect(folder, roots, policy)
     delta = verify(before, after, edits, policy)
-    reasons = ["Hedef modüllerin çalışma zamanı uyumluluğu ayrıca doğrulanmalı"]
+    reasons = [tr('Hedef modüllerin çalışma zamanı uyumluluğu ayrıca doğrulanmalı')]
     if len(changed) > 1:
         reasons.append(tr('Birden fazla dosya değişiyor'))
     if len({e["language"] for e in edits}) > 1:
-        reasons.append("Birden fazla dil etkileniyor")
+        reasons.append(tr('Birden fazla dil etkileniyor'))
     if any(v["rule"] == "cycle" for v in delta["resolved"]):
         reasons.append(tr('Döngüye katılan bağlantılar değişiyor'))
     candidate = dict(files=sorted(changed), moves=edits, patch=patch, delta=delta,

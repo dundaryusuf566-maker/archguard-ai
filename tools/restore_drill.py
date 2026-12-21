@@ -121,7 +121,7 @@ def verify(dest, master):
     try:
         vault = Vault(dest, manifest["customer"], manifest["org"], master)
     except WrongKey:
-        return ["anahtar bu yedeği açmıyor"]
+        return ["anahtar bu yedeği açmıyor"]  # i18n: data
     try:
         if vault.version != manifest["keyVersion"]:
             problems.append(tr('anahtar sürümü {0}, beklenen {1}', vault.version, manifest['keyVersion']))
@@ -190,39 +190,38 @@ def run():
         home, dest, target = base / "live", base / "backup", base / "restored"
         jobs = sample(home, master)
         manifest = backup(home, dest)
-        check("yedek ayrı klasöre alındı", len(manifest["files"]) >= 5, f"{len(manifest['files'])} dosya")
+        check(tr('yedek ayrı klasöre alındı'), len(manifest["files"]) >= 5, tr('{0} dosya', len(manifest['files'])))
         problems = verify(dest, master)
-        check("yedek tek başına doğrulandı", not problems, "; ".join(problems) or
-              f"anahtar sürümü {manifest['keyVersion']}, {manifest['audits']} denetim kaydı, "
-              f"politika sürümü {manifest['policy']['active']}")
+        check(tr('yedek tek başına doğrulandı'), not problems, "; ".join(problems) or
+              tr('anahtar sürümü {0}, {1} denetim kaydı, politika sürümü {2}', manifest['keyVersion'], manifest['audits'], manifest['policy']['active']))
         wrong = verify(dest, secrets.token_hex(32))
-        check("yanlış anahtar reddedildi", wrong == ["anahtar bu yedeği açmıyor"], "; ".join(wrong))
+        check(tr('yanlış anahtar reddedildi'), wrong == ["anahtar bu yedeği açmıyor"], "; ".join(wrong))
         spoiled = base / "spoiled"
         shutil.copytree(dest, spoiled)
         head = spoiled / "policy-store" / "HEAD.json"
         head.write_text(head.read_text(encoding="utf-8").replace('"active": 2', '"active": 1'), encoding="utf-8")
         bad = verify(spoiled, master)
-        check("değiştirilmiş yedek dosyası fark edildi", any("özet" in p for p in bad), "; ".join(bad))
+        check(tr('değiştirilmiş yedek dosyası fark edildi'), any(p.startswith(tr("özet tutmuyor: {0}").split("{0}")[0]) for p in bad), "; ".join(bad))
         changed = restore(dest, target, master)
-        check("geri yüklenen kopya doğrulandı, yarım işler işaretlendi", jobs["writing"] in changed,
-              f"{len(changed)} iş kontrol bekliyor")
+        check(tr('geri yüklenen kopya doğrulandı, yarım işler işaretlendi'), jobs["writing"] in changed,
+              tr('{0} iş kontrol bekliyor', len(changed)))
         writes, notes, states = drain(target, jobs)
-        check("yarım kalan PR yorumu kendiliğinden tekrar yazılmadı",
+        check(tr('yarım kalan PR yorumu kendiliğinden tekrar yazılmadı'),
               jobs["writing"] not in writes and states["writing"] == "needs-reconcile",
               f"durum {states['writing']}")
-        check("kontrol beklenirken aynı kuruluşun sıradaki işi bekledi",
+        check(tr('kontrol beklenirken aynı kuruluşun sıradaki işi bekledi'),
               states["waiting"] == "queued" and not writes, notes[0] if notes else "")
-        check("tamamlanmış iş yeniden çalışmadı", states["done"] == "done")
+        check(tr('tamamlanmış iş yeniden çalışmadı'), states["done"] == "done")
         queue = Queue(target / "queue.sqlite")
         queue.reconcile(jobs["writing"], found=True, by="tatbikat")
         queue.close()
         writes, notes, states = drain(target, jobs)
-        check("kontrolden sonra yalnızca sıradaki iş bir kez çalıştı",
+        check(tr('kontrolden sonra yalnızca sıradaki iş bir kez çalıştı'),
               writes == [jobs["waiting"]] and states["writing"] == "done" and states["waiting"] == "done",
-              f"{len(writes)} dış yazma")
+              tr('{0} dış yazma', len(writes)))
     report = dict(version=1, at=int(time.time()), checks=checks,
                   passed=all(c["passed"] for c in checks),
-                  note="Örnek kuruluşla geçici klasörde yapılan prova; gerçek kasa ve politika deposu kullanılmadı.")
+                  note=tr('Örnek kuruluşla geçici klasörde yapılan prova; gerçek kasa ve politika deposu kullanılmadı.'))
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(tr('Sonuç · {0}/{1} kontrol · {2}', sum(c['passed'] for c in checks), len(checks), OUT))

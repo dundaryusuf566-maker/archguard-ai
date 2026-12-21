@@ -59,6 +59,10 @@ archguard check old.json new.json --producers src --consumers src --architecture
 
 Measured on five public microservice repositories (Google microservices-demo, dotnet/eShop, spring-petclinic-microservices, robot-shop, bank-of-anthos): 62 of 65 documented links found (95.4%), 0 wrong links; syntax alone found 0%. Repeat it with `python tools/real_repo_eval.py`. The rate is optimistic because the resolver was tuned on these repositories; see [Real repository measurement](docs/en/Real-Repository-Measurement.md) for the honest details.
 
+## Software bill of materials
+
+`python tools/project.py sbom` writes a CycloneDX 1.6 SBOM of every dependency to `lab-local/sbom/`. It covers the Python pins, the three npm lock files, the analyzers, the Docker image and the optional compilers, with licences and hashes. It validates the file against the official schema and checks every licence against `tools/license-policy.json`. The same commit gives the same file on every machine; CI keeps it as an artifact. Licences outside the allow-list are listed there with their reason. What is processed, and where it goes: [Data processing](docs/en/Data-Processing.md).
+
 ## Policies
 
 See the [policy guide](docs/en/Policy-Guide.md): layers, rules, severities, scopes, approval, impact preview, time-limited exceptions and rollback.
@@ -70,10 +74,10 @@ See the [policy guide](docs/en/Policy-Guide.md): layers, rules, severities, scop
 | Command output, errors, `--help`, JSON report descriptions | ✓ | ✓ |
 | PR/MR comment, SARIF, GitLab Code Quality | ✓ | ✓ |
 | Guides in [docs/en/](docs/en/) | ✓ | ✓ |
-| Browser dashboard and HTML impact map | ✓ | redesigned bilingual in the next round |
+| Browser dashboard, HTML impact map and the HTML pages of the review, accuracy, health, scale and readiness reports | ✓ | redesigned bilingual in the next round |
 | Forge and Jira app screens, roadmap and change history | ✓ | not yet |
 
-Messages live in `locales/en.messages.json` (700 messages). The tests fail if a message in the code has no English, if placeholders differ, or if a Turkish message is not wrapped for translation. Your own data (service, team and contract names) is never translated.
+Messages live in `locales/en.messages.json` (1,287 messages). The tests fail if a message in the code has no English, if placeholders differ, or if a Turkish string in the code is left outside the catalog (HTML fragments, regular expressions and stored values are skipped on purpose and marked in the code). Your own data (service, team and contract names) is never translated.
 
 ## Status and limits
 
@@ -91,6 +95,7 @@ The project is a release candidate verified on a local Windows machine, in a Lin
 | [Incident guide](docs/en/Incident-Guide.md) | Timeout, corrupt cache, unknown quota, wrong team |
 | [Support](docs/en/Support.md) | Data flow, removing access, deleting records, troubleshooting |
 | [Architecture guide](docs/en/Architecture-Guide.md) | Graph, rules and score, event SDKs, accuracy, six languages, APIs, several repositories, digital twin, patches, batch moves |
+| [Data processing](docs/en/Data-Processing.md) | What is read, produced and sent, network connections, retention, SBOM |
 | [Security](docs/en/Security.md) | Encrypted vault, signed sessions, roles, key rotation, retention, isolation, health, recovery |
 | [Ownership](docs/en/Ownership.md) · [Contract repair](docs/en/Contract-Repair.md) | Review order and scoring; restoring required fields |
 | [Production readiness](docs/en/Production-Readiness.md) · [Scale testing](docs/en/Scale-Testing.md) · [Pilot](docs/en/Pilot-Guide.md) | Local readiness, performance thresholds, pilot steps |

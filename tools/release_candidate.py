@@ -49,24 +49,24 @@ import release_package  # noqa: E402
 
 PY = sys.executable
 STEPS = ("package", "verify", "clean", "readiness", "load", "revoke", "incidents", "restore", "rollback")
-LABELS = dict(package="Paket", verify="Paket doğrulama", clean="Temiz kurulum (paketten)", readiness="Hazırlık",
-              load="Ölçek ve süre", revoke="Yetki iptali", incidents="Kesinti senaryoları",
-              restore="Yedek ve geri yükleme", rollback="Sürüm geri alma (devir provası)")
+LABELS = dict(package=tr('Paket'), verify=tr('Paket doğrulama'), clean="Temiz kurulum (paketten)", readiness=tr('Hazırlık'),
+              load=tr('Ölçek ve süre'), revoke="Yetki iptali", incidents=tr('Kesinti senaryoları'),
+              restore=tr('Yedek ve geri yükleme'), rollback=tr('Sürüm geri alma (devir provası)'))
 LOCKS = ("package-lock.json", "forge/package-lock.json", "jira-graph/package-lock.json")
-CHOICES = dict(local=("yayınla", "bekle"), cloud=("bekle", "kapsam-dışı"), github=("bekle", "kapsam-dışı"))
+CHOICES = dict(local=("yayınla", "bekle"), cloud=("bekle", "kapsam-dışı"), github=("bekle", "kapsam-dışı"))  # i18n: data
 # What each feature rests on, and whether it was ever exercised live.
 FEATURES = (
-    ("Sözleşme ve etki analizi (6 dil)", ("clean", "readiness"), "gerekmez"),
-    ("Mimari politika, geçmiş ve geri alma", ("clean",), "gerekmez"),
-    ("PR özeti, kanıt ve düzeltme önizlemesi", ("clean",), "gerekmez"),
-    ("Şifreli kasa, oturumlar ve yetki iptali", ("revoke", "restore"), "gerekmez"),
-    ("Saklama ve kuruluş yalıtımı", ("clean",), "gerekmez"),
-    ("Kuyruk, kota ve olay kılavuzu", ("incidents", "restore", "load"), "gerekmez"),
-    ("Paket, kurulum ve sürüm geri alma", ("package", "verify", "clean", "rollback"), "gerekmez"),
-    ("Bitbucket PR doğrulaması ve Forge", ("clean",), "canlı doğrulanmadı (B2)"),
-    ("Teamwork Graph ve Jira kayıtları", ("clean",), "canlı doğrulanmadı (J2)"),
-    ("Confluence ADR ve Rovo taslakları", ("clean",), "canlı doğrulanmadı (C2)"),
-    ("GitHub uyarlaması", (), "yok (15.0)"),
+    (tr('Sözleşme ve etki analizi (6 dil)'), ("clean", "readiness"), tr('gerekmez')),
+    (tr('Mimari politika, geçmiş ve geri alma'), ("clean",), tr('gerekmez')),
+    (tr('PR özeti, kanıt ve düzeltme önizlemesi'), ("clean",), tr('gerekmez')),
+    (tr('Şifreli kasa, oturumlar ve yetki iptali'), ("revoke", "restore"), tr('gerekmez')),
+    (tr('Saklama ve kuruluş yalıtımı'), ("clean",), tr('gerekmez')),
+    (tr('Kuyruk, kota ve olay kılavuzu'), ("incidents", "restore", "load"), tr('gerekmez')),
+    (tr('Paket, kurulum ve sürüm geri alma'), ("package", "verify", "clean", "rollback"), tr('gerekmez')),
+    (tr('Bitbucket PR doğrulaması ve Forge'), ("clean",), tr('canlı doğrulanmadı (B2)')),
+    (tr('Teamwork Graph ve Jira kayıtları'), ("clean",), tr('canlı doğrulanmadı (J2)')),
+    (tr('Confluence ADR ve Rovo taslakları'), ("clean",), tr('canlı doğrulanmadı (C2)')),
+    (tr('GitHub uyarlaması'), (), tr('yok (15.0)')),
 )
 
 
@@ -94,7 +94,7 @@ def run(command, timeout=3600):
                              timeout=timeout, env=dict(__import__("os").environ, PYTHONIOENCODING="utf-8"))
         code, text = out.returncode, (out.stdout + out.stderr)
     except subprocess.TimeoutExpired:
-        code, text = -1, "zaman aşımı"
+        code, text = -1, tr('zaman aşımı')
     return code, text.strip().splitlines()[-8:], round(time.time() - began, 1)
 
 
@@ -129,10 +129,10 @@ def preflight(steps=STEPS):
         if step == "revoke" and passed:
             data = json.loads((ROOT / "lab-local/security.json").read_text(encoding="utf-8"))
             passed = data.get("sessions", {}).get("revokedUserNextRequest") == "refused"
-            note = "kaldırılan kullanıcının sonraki isteği reddedildi" if passed else "iptal doğrulanamadı"
+            note = tr('kaldırılan kullanıcının sonraki isteği reddedildi') if passed else tr('iptal doğrulanamadı')
         rows.append(dict(step=step, label=LABELS[step], passed=passed, exit=code, seconds=seconds, note=note,
                          tail=[] if passed else tail))
-        print(f"  {'✓' if passed else '✗'} {LABELS[step]} · {seconds} sn" + (f" · {note}" if note else ""))
+        print(tr('  {0} {1} · {2} sn', '✓' if passed else '✗', LABELS[step], seconds) + (f" · {note}" if note else ""))
         for line in ([] if passed else tail[-4:]):
             print("      " + line)
         if step in ("package", "verify") and not passed:
@@ -140,7 +140,7 @@ def preflight(steps=STEPS):
     failed = [r["label"] for r in rows if not r["passed"]]
     missing = [LABELS[s] for s in STEPS if s not in {r["step"] for r in rows}]
     result = dict(version=ver, commit=head, at=int(time.time()), steps=rows,
-                  status="tam" if not failed and not missing else "yalnızca doğrulanmış yerel kapsam",
+                  status="tam" if not failed and not missing else "yalnızca doğrulanmış yerel kapsam",  # i18n: data
                   failed=failed, notRun=missing)
     (out / "preflight.json").write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(tr('Sonuç · {0}', result['status']) + (tr(' · başarısız: {0}', ', '.join(failed)) if failed else "")
@@ -202,7 +202,7 @@ def record():
                 drills[key]["gates"] = {k: v["state"] for k, v in data["gates"].items()}
     passed = {row["step"] for row in pre["steps"] if row["passed"]}
     features = [dict(feature=name, evidence=[LABELS[s] for s in steps],
-                     local="doğrulandı" if steps and set(steps) <= passed else "eksik kanıt" if steps else "—",
+                     local=tr('doğrulandı') if steps and set(steps) <= passed else tr('eksik kanıt') if steps else "—",
                      live=live) for name, steps, live in FEATURES]
     rec = dict(version=ver, commit=head, commitDate=manifest["commitDate"], frozenAt=int(time.time()),
                package=dict(zip=zip_path.name, sha256=sha(zip_path.read_bytes()), contentDigest=manifest["contentDigest"],
@@ -221,28 +221,28 @@ def record():
 
 
 def markdown(rec):
-    lines = [f"# ArchGuard AI {rec['version']} · Sürüm kaydı", "",
+    lines = [tr('# ArchGuard AI {0} · Sürüm kaydı', rec['version']), "",
              f"- Commit: `{rec['commit']}` ({rec['commitDate']})",
-             f"- Paket: `{rec['package']['zip']}` · {rec['package']['files']} dosya",
+             tr('- Paket: `{0}` · {1} dosya', rec['package']['zip'], rec['package']['files']),
              f"- ZIP SHA-256: `{rec['package']['sha256']}`",
-             f"- İçerik özeti: `{rec['package']['contentDigest']}`",
-             f"- Kayıt özeti: `{rec['digest']}`", "",
-             "## Yayın öncesi doğrulama", "", f"Durum: **{rec['preflight']['status']}**", ""]
-    lines += [f"- {'✓' if s['passed'] else '✗'} {LABELS[s['step']]} · {s['seconds']} sn" for s in rec["preflight"]["steps"]]
-    lines += [f"- – {name} · çalışmadı" for name in rec["preflight"]["notRun"]]
-    lines += ["", "## Özellikler", "", "| Özellik | Yerel | Canlı | Kanıt |", "|---|---|---|---|"]
+             tr('- İçerik özeti: `{0}`', rec['package']['contentDigest']),
+             tr('- Kayıt özeti: `{0}`', rec['digest']), "",
+             tr('## Yayın öncesi doğrulama'), "", tr('Durum: **{0}**', rec['preflight']['status']), ""]
+    lines += [tr('- {0} {1} · {2} sn', '✓' if s['passed'] else '✗', LABELS[s['step']], s['seconds']) for s in rec["preflight"]["steps"]]
+    lines += [tr('- – {0} · çalışmadı', name) for name in rec["preflight"]["notRun"]]
+    lines += ["", tr('## Özellikler'), "", tr('| Özellik | Yerel | Canlı | Kanıt |'), "|---|---|---|---|"]
     lines += [f"| {f['feature']} | {f['local']} | {f['live']} | {', '.join(f['evidence']) or '—'} |" for f in rec["features"]]
-    lines += ["", "## Bağımlılık kilitleri", ""]
-    lines += [f"- `{path}` · {digest[:16] + '…' if digest else 'yok'}" for path, digest in rec["locks"].items()]
+    lines += ["", tr('## Bağımlılık kilitleri'), ""]
+    lines += [f"- `{path}` · {digest[:16] + '…' if digest else tr('yok')}" for path, digest in rec["locks"].items()]
     if rec["otherPackages"]:
-        lines += ["", "## Bu adaya ait olmayan paketler", ""]
+        lines += ["", tr('## Bu adaya ait olmayan paketler'), ""]
         lines += [f"- `{name}`" for name in rec["otherPackages"]]
-    lines += ["", f"## Açık bilinen sınırlar ({len(rec['openLimits'])})", ""]
+    lines += ["", tr('## Açık bilinen sınırlar ({0})', len(rec['openLimits'])), ""]
     lines += [f"- **{item['id']}** {item['text'][:140]}" for item in rec["openLimits"]]
     if rec.get("decision"):
         d = rec["decision"]
-        lines += ["", "## Karar", "", f"- Yerel araç: {d['local']}", f"- Bulut entegrasyonları: {d['cloud']}",
-                  f"- GitHub desteği: {d['github']}", f"- İmza: {d['by']} · {time.strftime('%Y-%m-%d %H:%M', time.localtime(d['at']))}"
+        lines += ["", tr('## Karar'), "", tr('- Yerel araç: {0}', d['local']), tr('- Bulut entegrasyonları: {0}', d['cloud']),
+                  tr('- GitHub desteği: {0}', d['github']), tr('- İmza: {0} · {1}', d['by'], time.strftime('%Y-%m-%d %H:%M', time.localtime(d['at'])))
                   + (f" · {d['note']}" if d.get("note") else "")]
     return "\n".join(lines) + "\n"
 
@@ -262,7 +262,7 @@ def decide(by, local, cloud, github, note=""):
         raise ValueError(tr("Yayın öncesi doğrulama tam değil; yerel araç için yalnızca 'bekle' seçilebilir"))
     rec["decision"] = dict(local=local, cloud=cloud, github=github, by=by.strip(), note=note, at=int(time.time()),
                            recordDigest=rec["digest"],
-                           meaning="Bu karar etiket, push, Forge dağıtımı veya duyuru yapmaz; her biri ayrı onay ister.")
+                           meaning=tr('Bu karar etiket, push, Forge dağıtımı veya duyuru yapmaz; her biri ayrı onay ister.'))
     path.write_text(json.dumps(rec, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     (path.parent / "record.md").write_text(markdown(rec), encoding="utf-8")
     print(tr('Karar kaydedildi · yerel araç {0} · bulut {1} · GitHub {2} · {3}', local, cloud, github, by))

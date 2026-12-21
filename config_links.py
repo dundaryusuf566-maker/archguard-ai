@@ -356,6 +356,16 @@ def analyze(roots, config_roots, scans=()):
     return scan
 
 
+def redact(raw):
+    """An address value as it may appear in a report: user name, password, query and fragment removed
+    (AMQP_URL=amqp://guest:guest@rabbitmq:5672/x?heartbeat=30 -> amqp://rabbitmq:5672/x)."""
+    text = str(raw)
+    text = re.sub(r"^([A-Za-z][A-Za-z0-9+.-]*://)[^/@\s]*@", r"\1", text)
+    if "://" not in text and "@" in text:
+        text = text.rsplit("@", 1)[1]  # user:password@host without a scheme
+    return re.split(r"[?#]", text, maxsplit=1)[0]
+
+
 def config(index, scan, site, variable, default=None):
     # Deployment configuration wins over a default written in the service's own files.
     value = index.env[site["service"]].get(variable) or index.shared_env.get(variable) or default
@@ -367,11 +377,11 @@ def config(index, scan, site, variable, default=None):
     provider = index.resolve_host(host) if host else None
     if provider and provider != site["service"]:
         scan["references"].append(dict(site, kind="config", target=variable, provider=provider,
-                                       value=str(raw), config=where))
+                                       value=redact(raw), config=where))
     elif host and not provider:
-        scan["external"].append(dict(site, target=variable, value=str(raw), host=host, config=where))
+        scan["external"].append(dict(site, target=variable, value=redact(raw), host=host, config=where))
     elif not host:
-        scan["unresolved"].append(dict(site, kind="config", target=variable, value=str(raw), config=where,
+        scan["unresolved"].append(dict(site, kind="config", target=variable, value=redact(raw), config=where,
                                        reason="config-value-unreadable"))
 
 

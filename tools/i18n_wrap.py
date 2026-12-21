@@ -1,6 +1,6 @@
 """Developer tool: wrap user-facing Turkish strings in tr() so they can be shown in English (Tur 2).
 
-    python tools/i18n_wrap.py MODULE.py [...] [--check]
+    python tools/i18n_wrap.py MODULE.py [...] [--check] [--broad]
 
 Only messages are touched - never data. A string is a message when it is an argument (at any
 depth) of print(), of a raised exception, of argparse help/description, or of .append()/.extend()
@@ -31,9 +31,37 @@ def is_turkish(node):
     return False
 
 
+CODE = re.compile(r"</?[a-zA-Z][^>]*>|\bconst |\bfunction\b|=>|^import |\nimport |\\b|\(\?:|\[\^")
+COMPARING = {"startswith", "endswith", "index", "find", "count", "replace", "split", "strip", "get", "pop",
+             "setdefault", "remove", "discard", "fullmatch", "match", "search", "sub", "findall", "compile",
+             "finditer", "subn", "escape", "getenv", "join", "rstrip", "lstrip", "partition", "removeprefix",
+             "removesuffix", "translate", "maketrans", "encode", "decode", "Path"}
+
+
 class Finder(ast.NodeVisitor):
-    def __init__(self):
-        self.found, self.stack, self.function = [], [], []
+    """Finds Turkish message strings. Narrow mode looks only in known message contexts (print, raise,
+    argparse help, render functions). Broad mode (--broad) takes every Turkish string except: docstrings,
+    dict keys, comparisons, subscripts, arguments of string/regex/lookup calls, code or HTML fragments,
+    and lines marked "# i18n: data" (values that are stored and compared, or patterns that read
+    Turkish text)."""
+
+    def __init__(self, broad=False, lines=()):
+        self.found, self.stack, self.function = [], [True] if broad else [], []
+        self.broad, self.lines = broad, lines
+
+    def skipped(self, node):
+        if not self.broad:
+            return False
+        text = node.value if isinstance(node, ast.Constant) else "".join(
+            v.value for v in node.values if isinstance(v, ast.Constant))
+        marked = any("# i18n: data" in self.lines[i - 1] for i in range(node.lineno, node.end_lineno + 1)
+                     if 0 < i <= len(self.lines))
+        return marked or bool(CODE.search(text))
+
+    def visit_Expr(self, node):
+        if isinstance(node.value, (ast.Constant, ast.JoinedStr)):
+            return  # docstrings and bare strings
+        self.generic_visit(node)
 
     def visit_FunctionDef(self, node):
         self.function.append(node.name)
@@ -49,8 +77,17 @@ class Finder(ast.NodeVisitor):
         func = node.func
         name = func.id if isinstance(func, ast.Name) else func.attr if isinstance(func, ast.Attribute) else ""
         owner = func.value.id if isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name) else ""
-        if name == "tr":
-            return  # already wrapped
+        if name in ("tr", "N_"):
+            for arg in list(node.args[1:]) + [k.value for k in node.keywords]:
+                self.visit(arg)  # the template is wrapped; the values passed into it may hold messages too
+            return
+        if self.broad and (name in COMPARING or owner in ("re", "os", "shutil", "subprocess")):
+            self.visit(func)
+            self.stack.append(False)
+            for arg in list(node.args) + [k.value for k in node.keywords]:
+                self.visit(arg)
+            self.stack.pop()
+            return
         message = (name in ("print", "write", "warn", "error", "exit", "add_argument_group")
                    or (name in ("append", "extend", "insert") and (owner in LISTS or (
                        self.function and RENDER.search(self.function[-1]))))
@@ -66,16 +103,16 @@ class Finder(ast.NodeVisitor):
                 self.visit(arg)
             return
         self.visit(func)
-        self.stack.append(message)
+        self.stack.append(message or (self.broad and self.stack[-1]))
         for arg in node.args:
             self.visit(arg)
         for keyword in node.keywords:
-            if keyword.arg not in ("file", "end", "sep", "flush", "encoding"):
+            if keyword.arg not in ("file", "end", "sep", "flush", "encoding", "errors", "mode", "key"):
                 self.visit(keyword.value)
         self.stack.pop()
 
     def visit_Yield(self, node):
-        self.stack.append(bool(self.function and RENDER.search(self.function[-1])))
+        self.stack.append(bool(self.function and RENDER.search(self.function[-1])) or self.broad)
         self.generic_visit(node)
         self.stack.pop()
 
@@ -104,14 +141,16 @@ class Finder(ast.NodeVisitor):
         self.stack.pop()
 
     def visit_Constant(self, node):
-        if self.stack and self.stack[-1] and is_turkish(node):
+        if self.stack and self.stack[-1] and is_turkish(node) and not self.skipped(node):
             self.found.append(node)
 
     def visit_JoinedStr(self, node):
-        if self.stack and self.stack[-1] and is_turkish(node):
+        if self.stack and self.stack[-1] and is_turkish(node) and not self.skipped(node):
             self.found.append(node)
             return
-        self.generic_visit(node)
+        for value in node.values:  # literal parts of an f-string are not separate strings
+            if isinstance(value, ast.FormattedValue):
+                self.visit(value)
 
 
 def template(node, source):
@@ -136,12 +175,14 @@ def template(node, source):
     return "".join(parts), args
 
 
-def rewrite(path, check=False):
+def rewrite(path, check=False, broad=False):
     raw = Path(path).read_bytes().decode("utf-8")
     crlf = "\r\n" in raw
     source = raw.replace("\r\n", "\n")  # line endings are restored on write
+    if "# i18n: skip-module" in source:
+        return [] if check else 0
     tree = ast.parse(source)
-    finder = Finder()
+    finder = Finder(broad, source.split("\n"))
     finder.visit(tree)
     if check:
         return [(path, n.lineno, ast.get_source_segment(source, n)[:80]) for n in finder.found]
@@ -172,10 +213,10 @@ def rewrite(path, check=False):
 
 
 if __name__ == "__main__":
-    check = "--check" in sys.argv
-    files = [a for a in sys.argv[1:] if a != "--check"]
+    check, broad = "--check" in sys.argv, "--broad" in sys.argv
+    files = [a for a in sys.argv[1:] if a not in ("--check", "--broad")]
     for name in files:
-        result = rewrite(name, check)
+        result = rewrite(name, check, broad)
         if check:
             for row in result:
                 print(*row, sep=" · ")

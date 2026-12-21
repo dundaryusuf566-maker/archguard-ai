@@ -261,7 +261,7 @@ def lines(result):
         if case["outcome"] in ("fn", "fp", "silent"):
             yield f"{case['outcome'].upper():<7} {case['id']} · {case['file']}:{case['line']} · {case.get('note', '')}"
     for item in result["unlabelled"]:
-        yield tr('ETİKETSİZ {0} · {1} · {2} · {3}:{4}', item['language'], item['kind'], item['target'] or 'çözülemedi', item['file'], item['line'])
+        yield tr('ETİKETSİZ {0} · {1} · {2} · {3}:{4}', item['language'], item['kind'], item['target'] or tr('çözülemedi'), item['file'], item['line'])
     if result["critical"]:
         yield tr('Kritik başarısızlık · ') + ", ".join(result["critical"])
 
@@ -273,8 +273,8 @@ def render_html(result):
         f"<tr><td>{esc(r['language'])}</td><td>{esc(r['kind'])}</td><td>{r['tp']}</td><td>{r['fp']}</td>"
         f"<td>{r['fn']}</td><td>{r['flagged']}</td><td>{r['silent']}</td><td>{pct(r['precision'])}</td>"
         f"<td>{pct(r['recall'])}</td></tr>" for r in result["metrics"]["rows"])
-    names = {"tp": "Bulundu", "fn": "Kaçırıldı", "fp": "Yanlış alarm", "clean": "Temiz", "flagged": "Bildirildi",
-             "silent": "Sessiz geçti", "unavailable": "Ölçülemedi"}
+    names = {"tp": "Bulundu", "fn": tr('Kaçırıldı'), "fp": tr('Yanlış alarm'), "clean": "Temiz", "flagged": "Bildirildi",
+             "silent": tr('Sessiz geçti'), "unavailable": tr('Ölçülemedi')}
     cases = "".join(
         f"<tr class='{esc(c['outcome'])}'><td>{esc(c['id'])}</td><td>{esc(c['label'])}</td><td>{esc(c['kind'])}</td>"
         f"<td>{esc(c.get('target') or '')}</td><td>{esc(c['file'])}:{c['line']}</td>"
@@ -283,7 +283,7 @@ def render_html(result):
     extra = "".join(f"<li>{esc(i['language'])} · {esc(i['kind'])} · {esc(i['target'] or 'çözülemedi')} · "
                     f"{esc(i['file'])}:{i['line']}</li>" for i in result["unlabelled"]) or "<li>Yok</li>"
     total = result["metrics"]["total"]
-    status = ("Kritik başarısızlık: " + ", ".join(result["critical"])) if result["critical"] else "Kritik vakaların tümü geçti"
+    status = (tr('Kritik başarısızlık: ') + ", ".join(result["critical"])) if result["critical"] else tr('Kritik vakaların tümü geçti')
     return f"""<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>ArchGuard doğruluk ölçümü</title>
 <style>body{{font:14px/1.5 system-ui,sans-serif;margin:32px;color:#102740}}table{{border-collapse:collapse;margin:12px 0 28px}}
 th,td{{border-bottom:1px solid #D5E1E8;padding:6px 10px;text-align:left}}th{{background:#EFF5F8}}
@@ -303,7 +303,7 @@ def main(argv=None):
     parser.add_argument("--json-out", type=Path)
     parser.add_argument("--html-out", type=Path)
     parser.add_argument("--baseline", type=Path, help=tr('Bu referansa göre gerilemeyi denetle'))
-    parser.add_argument("--update-baseline", type=Path, help="Sonucu yeni referans olarak yaz")
+    parser.add_argument("--update-baseline", type=Path, help=tr('Sonucu yeni referans olarak yaz'))
     parser.add_argument("--allow-missing", action="store_true", help=tr('Araç eksikliğinden ölçülemeyen dili hata sayma'))
     parser.add_argument("--without-events-config", action="store_true",
                         help=tr('Veri kümesinin olay SDK yapılandırmasını kullanma (yalnızca pilot SDK)'))
@@ -311,7 +311,7 @@ def main(argv=None):
     try:
         result = measure(args.dataset.resolve(), args.language, not args.without_events_config)
     except (ValueError, OSError, json.JSONDecodeError) as error:
-        print(f"Hata: {error}", file=sys.stderr)
+        print(tr('Hata: {0}', error), file=sys.stderr)
         return 2
     status = 0
     if args.baseline:

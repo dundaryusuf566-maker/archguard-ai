@@ -46,7 +46,7 @@ Going back to the previous version needs no reinstall: each version sits apart u
 | Decision text | The Confluence ADR page is read | Only the numbered section text goes to Rovo; no code and no ready rule line. |
 | Quota and readiness data | `lab-local/quota.json`, `rovo-readiness.json` | No; values entered by hand. |
 
-Retention periods and owners: `examples/retention.json`; summary in the [security guide (Turkish)](../../examples/security.md).
+Retention periods and owners: `examples/retention.json`; summary in the [security guide](Security.md#retention). Every network connection and every output that may hold personal data: [Data processing](Data-Processing.md).
 
 ## Removing access
 

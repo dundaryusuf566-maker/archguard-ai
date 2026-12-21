@@ -1,0 +1,153 @@
+{
+ "version": 1,
+ "about": "Licence policy for the SBOM (python tools/sbom.py --check). 'allowed' licences pass. Anything else must be listed under 'reviewed' with the reason it is acceptable, or the check fails. Python wheels carry no licence in requirements files, so every pinned requirement is listed under 'python' with its SPDX licence and where the value came from; changing a pin without updating this list fails the check, which forces a licence review on every upgrade.",
+ "allowed": [
+  "0BSD",
+  "Apache-2.0",
+  "BlueOak-1.0.0",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "CC0-1.0",
+  "ISC",
+  "MIT",
+  "MIT-0",
+  "MIT-CMU",
+  "PSF-2.0",
+  "Python-2.0",
+  "Unlicense",
+  "Zlib"
+ ],
+ "python": {
+  "attrs==26.1.0": {
+   "license": "MIT",
+   "basis": "package metadata"
+  },
+  "cffi==2.1.1": {
+   "license": "MIT-0",
+   "basis": "package metadata"
+  },
+  "charset-normalizer==3.5.1": {
+   "license": "MIT",
+   "basis": "package metadata"
+  },
+  "cryptography==51.0.1": {
+   "license": "Apache-2.0 OR BSD-3-Clause",
+   "basis": "project licence files (dual licence)"
+  },
+  "graphql-core==3.2.6": {
+   "license": "MIT",
+   "basis": "package metadata"
+  },
+  "grpcio==1.86.1": {
+   "license": "Apache-2.0",
+   "basis": "package metadata"
+  },
+  "grpcio-tools==1.71.0": {
+   "license": "Apache-2.0",
+   "basis": "package metadata"
+  },
+  "jsonschema==4.26.0": {
+   "license": "MIT",
+   "basis": "package metadata"
+  },
+  "jsonschema-specifications==2025.9.1": {
+   "license": "MIT",
+   "basis": "package metadata"
+  },
+  "pillow==12.2.0": {
+   "license": "MIT-CMU",
+   "basis": "package metadata"
+  },
+  "protobuf==5.29.6": {
+   "license": "BSD-3-Clause",
+   "basis": "package metadata"
+  },
+  "psutil==7.2.2": {
+   "license": "BSD-3-Clause",
+   "basis": "project licence file"
+  },
+  "pycparser==3.12": {
+   "license": "BSD-3-Clause",
+   "basis": "project licence file"
+  },
+  "pyyaml==6.0.3": {
+   "license": "MIT",
+   "basis": "package metadata"
+  },
+  "referencing==0.37.0": {
+   "license": "MIT",
+   "basis": "package metadata"
+  },
+  "reportlab==5.0.1": {
+   "license": "BSD-3-Clause",
+   "basis": "classifier 'BSD License' and the bundled licence text"
+  },
+  "rpds-py==2026.6.3": {
+   "license": "MIT",
+   "basis": "package metadata"
+  },
+  "setuptools==78.1.1": {
+   "license": "MIT",
+   "basis": "project licence file"
+  },
+  "tomli==2.2.1": {
+   "license": "MIT",
+   "basis": "project licence file"
+  },
+  "tree-sitter==0.25.2": {
+   "license": "MIT",
+   "basis": "classifier 'MIT License'"
+  },
+  "tree-sitter-c-sharp==0.23.1": {
+   "license": "MIT",
+   "basis": "package metadata"
+  },
+  "tree-sitter-go==0.25.0": {
+   "license": "MIT",
+   "basis": "package metadata"
+  },
+  "tree-sitter-java==0.23.5": {
+   "license": "MIT",
+   "basis": "package metadata"
+  },
+  "tree-sitter-rust==0.24.0": {
+   "license": "MIT",
+   "basis": "package metadata"
+  },
+  "tree-sitter-typescript==0.23.2": {
+   "license": "MIT",
+   "basis": "package metadata"
+  },
+  "typing-extensions==4.16.0": {
+   "license": "PSF-2.0",
+   "basis": "package metadata"
+  }
+ },
+ "reviewed": [
+  {
+   "match": "pkg:npm/%40forge/",
+   "license": "LicenseRef-Atlassian-Developer-Terms",
+   "reason": "Atlassian Forge SDK (npm metadata: 'SEE LICENSE IN LICENSE.txt'). Used only by the Forge and Jira apps in forge/ and jira-graph/, which run on Atlassian's own platform. Not part of the archguard command, the Docker image or the release package (node_modules is never packaged)."
+  },
+  {
+   "match": "pkg:deb/debian/git",
+   "license": "GPL-2.0-only",
+   "reason": "Unmodified Debian package installed in the Docker image and run as a separate program (git). Its source is available from Debian."
+  },
+  {
+   "match": "pkg:deb/debian/openjdk-17-jdk-headless",
+   "license": "GPL-2.0-only WITH Classpath-exception-2.0",
+   "reason": "Unmodified Debian package in the Docker image, used to parse Java sources with the JDK compiler API. The Classpath exception covers programs that use it."
+  },
+  {
+   "match": "pkg:generic/oasis/sarif-schema",
+   "license": "LicenseRef-OASIS-IPR",
+   "reason": "The OASIS SARIF 2.1.0 JSON schema, copied unchanged and used only to validate output. OASIS publishes its standards under its IPR policy; check those terms before shipping the schema in a commercial package."
+  },
+  {
+   "match": "pkg:docker/library/",
+   "license": "LicenseRef-Docker-Official-Image",
+   "reason": "Docker Official Images (golang, node, python on Debian bookworm). Each image bundles many open-source components under their own licences; the image build stages use them and only the python image ships. List the image's own contents with an image scanner (for example 'docker sbom' or syft) before redistributing it."
+  }
+ ]
+}

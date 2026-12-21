@@ -2,13 +2,23 @@
 
 ## Yayımlanmamış · 0.13.0-rc.1 sonrası
 
+### Tur 3 · SBOM ve veri işleme açıklaması
+
+- **SBOM:** `python tools/project.py sbom` (`tools/sbom.py`) CycloneDX 1.6 JSON yazar: `requirements-*.txt` içindeki 26 Python paketi, üç kilit dosyasındaki 165 npm paketi (SHA-512 özetleri ve bağımlılık grafiğiyle), Go ve Java analiz araçları (yalnızca standart kütüphane ve JDK; test bunu denetler), Docker temel imajları ve Debian paketleri, isteğe bağlı Windows derleyicileri (SHA-256), depoya kopyalanmış şemalar. Resmî CycloneDX 1.6.1 şemasıyla doğrulanır (`tools/schemas/cyclonedx/`). Aynı commit her makinede aynı dosyayı verir. CI her Linux çalıştırmasında SBOM'u yapıt olarak saklar.
+- **Lisans politikası:** `tools/license-policy.json` izinli lisansları, her Python sabitlemesinin lisansını ve kaynağını, izin dışı lisansların gerekçeli incelemesini tutar (Atlassian Forge SDK, imajdaki git ve OpenJDK, OASIS SARIF şeması, Docker temel imajları). Sabitleme değişip liste güncellenmezse test başarısız olur.
+- **Veri işleme açıklaması:** `docs/Veri-Isleme.md` ve `docs/en/Data-Processing.md`: okunan ve üretilen veriler, kişisel veri içerebilecek her çıktı, eksiksiz ağ bağlantısı listesi (analiz ağsız), saklama ve silme, güvenlik önlemleri, alt işleyen ve aktarım durumu, doğrulama komutları ve sınırlar.
+- **Düzeltme:** `--config-root` ile çözülen adres değerleri artık rapora kullanıcı adı, parola ve sorgu çıkarılarak yazılıyor (`amqp://guest:guest@rabbitmq/x` → `amqp://rabbitmq/x`). Öncesinde `DATABASE_URL` gibi bir değişkenin parolası rapora geçebiliyordu.
+- **Düzeltme:** sürüm paketi izin listesi 15.0'da eklenen dosyaları (`README.en.md`, `docs/en/`, `locales/`, `pyproject.toml`, `Dockerfile`, iş akışları, şemalar) kapsamıyordu; paket üretimi bu yüzden duracaktı. Kurallar eklendi ve her izlenen dosyanın bir kurala uyduğunu denetleyen test yazıldı.
+- `psutil` sabitlemesi `requirements-perf.txt` dosyasına taşındı. `NOTICE` kopyalanan şemaları ve SBOM'u anıyor.
+
 ### Tur 2 · Tam İngilizce
 
 - **Bütün kullanıcı iletileri İngilizce.** Komut çıktıları, hata iletileri, `--help` metinleri, PR/MR yorumu, SARIF ve JSON rapordaki açıklama alanları `ARCHGUARD_LANG=en` ile İngilizce. Türkçe varsayılan kalır ve çıktısı bayt bayt aynıdır.
-- **İleti kataloğu:** `locales/en.messages.json` (700 ileti). Kodda Türkçe ileti anahtardır: `tr("...")`, tablolarda `N_("...")`. `tools/i18n_wrap.py` iletileri sarmalar (`--check` sarmalanmamışları listeler), `tools/i18n_catalog.py --missing` çevirisi olmayanları gösterir.
+- **İleti kataloğu:** `locales/en.messages.json` (1.287 ileti; ilk geçişte 700'dü, geniş tarama Markdown raporları, doğrulama hatalarını, prova ve tatbikat çıktılarını da kapsayınca arttı). Kodda Türkçe ileti anahtardır: `tr("...")`, tablolarda `N_("...")`. `tools/i18n_wrap.py` iletileri sarmalar (`--check --broad` katalog dışında kalan Türkçe dizeleri listeler; saklanan ve karşılaştırılan değerler `# i18n: data` ile işaretlenir), `tools/i18n_catalog.py --missing` çevirisi olmayanları gösterir.
+- **İngilizce kipte mantık:** saklanıp karşılaştırılan değerler (durumlar, kapı adları, rol anahtarları, Türkçe ADR metnini okuyan kalıplar) çevrilmez; tatbikatlar (`incident_drill`, `restore_drill`, `isolation_check`, `security_demo`, `pr_rehearsal`) İngilizce kipte de geçiyor.
 - **Test:** `test_i18n_messages.py` her iletinin İngilizcesini, yer tutucuların eşitliğini, sarmalanmamış ileti kalmadığını ve örnek analizin İngilizce çıktısında (kullanıcı verisi dışında) Türkçe kalmadığını denetler. `tools/strict_tests.py` testleri her zaman Türkçe çalıştırır, özeti kullanıcının dilinde yazar.
 - **İngilizce kılavuzlar** (`docs/en/`): mimari kılavuz, güvenlik, bilinen sınırlar, gerçek depo ölçümü, PR doğrulaması, olay kılavuzu, destek, sahiplik, sözleşme onarımı, üretim hazırlığı, ölçek testi, pilot, yayın kararı, kademeli dağıtım, demo. `README.en.md` güncellendi.
-- **Türkçe kalanlar** (dürüstçe listelendi, `docs/en/README.md`): tarayıcı paneli ve HTML etki haritası (Tur 5'te iki dilli yeniden tasarım), Forge ve Jira ekranları ile Atlassian kılavuzları (Tur 8 canlı denemeyle), CHANGELOG ve yol haritası geçmişi.
+- **Türkçe kalanlar** (dürüstçe listelendi, `docs/en/README.md`): HTML sayfalar — panel, etki haritası, inceleme/doğruluk/sağlık/ölçek/hazırlık sayfaları (Tur 5'te iki dilli yeniden tasarım), `examples/retention.json` kategori adları, Forge ve Jira ekranları ile Atlassian kılavuzları (Tur 8 canlı denemeyle), CHANGELOG ve yol haritası geçmişi.
 
 ### Tur 1 · Dinamik bağlantılar ve gerçek depolar
 

@@ -1,4 +1,6 @@
 """Offline comparison of ArchGuard workload metrics."""
+__import__("sys").path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))  # i18n is in the project root
+from i18n import tr
 from html import escape
 
 
@@ -12,8 +14,8 @@ def render(report):
     big = report["large"]
     passed = report["status"] == "PASSED"
     sections = []
-    names = {"serial": "Tek işçi", "parallel": f"{p['workers']} işçi"}
-    for key, title, unit in (("wallMs", "Geçen süre", "ms"), ("cpuMs", "CPU süresi", "ms"),
+    names = {"serial": tr('Tek işçi'), "parallel": tr('{0} işçi', p['workers'])}
+    for key, title, unit in (("wallMs", tr('Geçen süre'), "ms"), ("cpuMs", tr('CPU süresi'), "ms"),
                              ("peakRssMiB", "Tepe bellek", "MiB")):
         maximum = max(a[k][key] for k in names) or 1
         bars = []
@@ -43,9 +45,9 @@ def render(report):
                    "<th>CPU</th><th>Bellek</th></tr>" + "".join(deltas) +
                    "</table><p>Negatif değer, ölçülen kaynağın daha az kullanıldığını gösterir.</p>") if deltas else ""
     reasons = " · ".join(map(escape, report["reasons"]))
-    matched = "Raporlar aynı" if "reportMismatch" not in report["reasons"] else "Sonuçlar farklı"
-    comparison = (f"Referansa göre izin verilen artış %{fmt(report['limits']['regressionPct'])}."
-                  if report["baseline"] else "Bu çalışmada önceki bir rapor referans alınmadı.")
+    matched = tr('Raporlar aynı') if "reportMismatch" not in report["reasons"] else tr('Sonuçlar farklı')
+    comparison = (tr('Referansa göre izin verilen artış %{0}.', fmt(report['limits']['regressionPct']))
+                  if report["baseline"] else tr('Bu çalışmada önceki bir rapor referans alınmadı.'))
     return """<!doctype html><html lang="tr"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">

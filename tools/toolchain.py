@@ -22,26 +22,26 @@ PIN = re.compile(r"^[A-Za-z0-9_.-]+==[0-9][^\s;]*(\s*;\s*.+)?$")
 # minimum, tested versions and install hint; "required" tools block the check
 TOOLS = {
     "python": dict(minimum=(3, 10), required=True, tested="3.10.12 (Linux), 3.13.18 (Linux), 3.13.14 (Windows)",
-                   hint="https://www.python.org/downloads/ veya 'winget install Python.Python.3.13'"),
+                   hint=tr("https://www.python.org/downloads/ veya 'winget install Python.Python.3.13'")),
     "git": dict(minimum=(2, 30), required=True, tested="2.43 (Linux), 2.56.1 (Windows)",
-                hint="'winget install Git.Git' veya paket yöneticiniz"),
-    "node": dict(minimum=(20, 0), required=True, tested="22.23 (Linux), 24.20 (Windows); Forge çalışma ortamı nodejs22.x",
-                 hint="'winget install OpenJS.NodeJS.LTS'; Forge uygulamaları için 22 sürümü"),
+                hint=tr("'winget install Git.Git' veya paket yöneticiniz")),
+    "node": dict(minimum=(20, 0), required=True, tested=tr('22.23 (Linux), 24.20 (Windows); Forge çalışma ortamı nodejs22.x'),
+                 hint=tr("'winget install OpenJS.NodeJS.LTS'; Forge uygulamaları için 22 sürümü")),
     "npm": dict(minimum=(10, 0), required=True, tested="10.9 (Linux), 11.19 (Windows)",
-                hint="Node.js ile birlikte gelir"),
+                hint=tr('Node.js ile birlikte gelir')),
     "go": dict(minimum=(1, 22), required=True, tested="1.24.7 (Linux), 1.27.5 (Windows)",
-               hint="'winget install GoLang.Go' veya Go SDK'yı .ci-bin/go altına açın; ardından tools/project.py setup"),
-    "jdk": dict(minimum=(17, 0), required=False, tested="21.0.13 (Linux ve Windows)",
-                hint="'winget install EclipseAdoptium.Temurin.21.JDK'; kurduktan sonra yeni konsol gerekmez"),
+               hint=tr("'winget install GoLang.Go' veya Go SDK'yı .ci-bin/go altına açın; ardından tools/project.py setup")),
+    "jdk": dict(minimum=(17, 0), required=False, tested=tr('21.0.13 (Linux ve Windows)'),
+                hint=tr("'winget install EclipseAdoptium.Temurin.21.JDK'; kurduktan sonra yeni konsol gerekmez")),
 }
 PARSERS = {
-    "csharp": ("C# ayrıştırıcısı", "python tools/project.py csharp"),
-    "rust": ("Rust ayrıştırıcısı", "python tools/project.py rust"),
-    "api": ("Protobuf, GraphQL ve OpenAPI ayrıştırıcıları", "python tools/project.py api"),
-    "migrate": ("Altı dilli geçiş ayrıştırıcıları", "python tools/project.py migrate"),
-    "security": ("Şifreli kasa (cryptography)", "python tools/project.py security"),
-    "perf": ("Kaynak ölçümü (psutil)", "python tools/project.py perf"),
-    "sarif": ("SARIF şema doğrulaması (jsonschema)", "python tools/project.py sarif"),
+    "csharp": (tr('C# ayrıştırıcısı'), "python tools/project.py csharp"),
+    "rust": (tr('Rust ayrıştırıcısı'), "python tools/project.py rust"),
+    "api": (tr('Protobuf, GraphQL ve OpenAPI ayrıştırıcıları'), "python tools/project.py api"),
+    "migrate": (tr('Altı dilli geçiş ayrıştırıcıları'), "python tools/project.py migrate"),
+    "security": (tr('Şifreli kasa (cryptography)'), "python tools/project.py security"),
+    "perf": (tr('Kaynak ölçümü (psutil)'), "python tools/project.py perf"),
+    "sarif": (tr('SARIF şema doğrulaması (jsonschema)'), "python tools/project.py sarif"),
 }
 
 
@@ -151,7 +151,7 @@ def report(strict=False):
         if version and name == "jdk" and version[0] == 1:
             version = version[1:]
         ok = version is not None and version[:2] >= rule["minimum"]
-        status = "ok" if ok else ("eksik" if version is None else "eski")
+        status = "ok" if ok else ("eksik" if version is None else tr('eski'))
         if not ok and (rule["required"] or strict):
             failed = True
         rows.append(dict(tool=name, status=status, version=".".join(map(str, version)) if version else None,
@@ -181,7 +181,7 @@ def lines(result):
     mark = {"ok": "✓", "eksik": "✗", "eski": "!"}
     yield tr('Araç zinciri')
     for row in result["tools"]:
-        need = "gerekli" if row["required"] else "isteğe bağlı"
+        need = tr('gerekli') if row["required"] else tr('isteğe bağlı')
         yield (tr('  {0} {1:<7} {2:<10} en az {3:<6} ({4}) · doğrulanan: {5}', mark[row['status']], row['tool'], row['version'] or '—', row['minimum'], need, row['tested']))
         if row["hint"]:
             yield f"      → {row['hint']}"
@@ -189,7 +189,7 @@ def lines(result):
     for row in result["parsers"]:
         yield f"  {'✓' if row['installed'] else '–'} {row['parser']:<9} {row['label']}" + (
             f" · kurulum: {row['hint']}" if row["hint"] else "")
-    yield "  " + (f"✓ Chrome testi etkin ({result['browserSource']}): {result['browser']}" if result["browser"]
+    yield "  " + (tr('✓ Chrome testi etkin ({0}): {1}', result['browserSource'], result['browser']) if result["browser"]
                   else tr('– Chrome testi kapalı ({0}): Chrome kurun veya ARCHGUARD_BROWSER ile chrome.exe yolunu verin', result['browserSource']))
     yield tr('Sürüm sabitleme')
     if result["lockProblems"]:
@@ -204,7 +204,7 @@ def lines(result):
             yield tr('      ve değeri değiştirin (kasa: rekey, yayıncı: rotate-issuer); dosyaya yazılmış değer sızmış sayılır')
     else:
         yield tr('  ✓ Çalışma klasöründe anahtar, erişim veya oturum değeri yok')
-    yield tr('Sonuç · ') + (tr('hazır') if result["ok"] else "eksik var" + (" (--strict)" if result["strict"] else ""))
+    yield tr('Sonuç · ') + (tr('hazır') if result["ok"] else tr('eksik var') + (" (--strict)" if result["strict"] else ""))
 
 
 def main(strict=False, json_out=None):

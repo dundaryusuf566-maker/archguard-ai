@@ -69,41 +69,41 @@ def validate(data):
             raise ValueError(tr("Olay SDK'sı {0}: {1}", name or '?', message))
 
         if not isinstance(item, dict) or set(item) - KEYS:
-            fail("bilinmeyen alan: " + ", ".join(sorted(set(item) - KEYS)) if isinstance(item, dict) else "nesne olmalı")
+            fail("bilinmeyen alan: " + ", ".join(sorted(set(item) - KEYS)) if isinstance(item, dict) else tr('nesne olmalı'))
         if not isinstance(name, str) or not ID.match(name) or name in seen:
-            fail("benzersiz ve geçerli bir id gerekli")
+            fail(tr('benzersiz ve geçerli bir id gerekli'))
         seen.add(name)
         if item.get("language") not in LANGUAGES:
-            fail("language " + "/".join(LANGUAGES) + " olmalı")
+            fail("language " + "/".join(LANGUAGES) + tr(' olmalı'))
         if ("module" in item) == ("client" in item):
-            fail("module veya client alanlarından tam olarak biri gerekli")
+            fail(tr('module veya client alanlarından tam olarak biri gerekli'))
         if "client" in item and item["language"] != "python":
-            fail("client yalnızca Python için desteklenir")
+            fail(tr('client yalnızca Python için desteklenir'))
         target = item.get("module") or item.get("client")
         if not isinstance(target, str) or not target.strip() or target != target.strip():
-            fail("module/client boş olamaz")
+            fail(tr('module/client boş olamaz'))
         if "client" in item and "." not in target:
-            fail("client modül.Sınıf biçiminde olmalı")
+            fail(tr('client modül.Sınıf biçiminde olmalı'))
         roles = [role for role in ("publish", "subscribe") if role in item]
         if not roles:
-            fail("publish veya subscribe listesi gerekli")
+            fail(tr('publish veya subscribe listesi gerekli'))
         for role in roles:
             names = item[role]
             if (not isinstance(names, list) or not names or len(set(names)) != len(names)
                     or any(not isinstance(n, str) or not IDENT.match(n) for n in names)):
-                fail(f"{role} benzersiz fonksiyon adlarından oluşan boş olmayan bir liste olmalı")
+                fail(tr('{0} benzersiz fonksiyon adlarından oluşan boş olmayan bir liste olmalı', role))
         if set(item.get("publish", [])) & set(item.get("subscribe", [])):
-            fail("aynı ad hem publish hem subscribe olamaz")
+            fail(tr('aynı ad hem publish hem subscribe olamaz'))
         for key in ("topicArg", "payloadArg", "handlerArg"):
             if key in item and (type(item[key]) is not int or not 0 <= item[key] <= 9):
-                fail(f"{key} 0-9 arası tam sayı olmalı")
+                fail(tr('{0} 0-9 arası tam sayı olmalı', key))
         for key in ("topicKeyword", "payloadKeyword", "handlerKeyword", "topicProperty"):
             if key in item and (not isinstance(item[key], str) or not IDENT.match(item[key])):
-                fail(f"{key} geçerli bir ad olmalı")
+                fail(tr('{0} geçerli bir ad olmalı', key))
         if "topicKeyword" in item and item["language"] != "python":
-            fail("topicKeyword yalnızca Python için geçerlidir")
+            fail(tr('topicKeyword yalnızca Python için geçerlidir'))
         if "topicProperty" in item and item["language"] != "typescript":
-            fail("topicProperty yalnızca TypeScript için geçerlidir")
+            fail(tr('topicProperty yalnızca TypeScript için geçerlidir'))
         sdks.append(dict(item, topicArg=item.get("topicArg", 0)))
     return sdks
 

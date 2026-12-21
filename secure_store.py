@@ -117,7 +117,7 @@ class Vault:
                         raise WrongKey(self.wrong_key_message())
                 elif self.read("check", "v1") is None:
                     if self.db.execute("SELECT 1 FROM data LIMIT 1").fetchone():
-                        raise WrongKey("Bu anahtar kasayı açmıyor")
+                        raise WrongKey(tr('Bu anahtar kasayı açmıyor'))
                     self.version = 1
                     self.write("check", "v1", True)
                     self.set_meta()
@@ -144,9 +144,8 @@ class Vault:
             except sqlite3.Error:
                 continue
             if stored.get("keyCheck") == self.key_check():
-                return (f"Bu anahtar iptal edildi (sürüm {stored['keyVersion']}); kasa şimdi anahtar sürümü "
-                        f"{expected} ile açılıyor")
-        return f"Bu anahtar kasayı açmıyor; kasa anahtar sürümü {expected} bekliyor"
+                return (tr('Bu anahtar iptal edildi (sürüm {0}); kasa şimdi anahtar sürümü {1} ile açılıyor', stored['keyVersion'], expected))
+        return tr('Bu anahtar kasayı açmıyor; kasa anahtar sürümü {0} bekliyor', expected)
 
     def file(self, name):
         path = self.folder / name
@@ -294,16 +293,14 @@ class Vault:
             if unreadable and not drop_legacy:
                 latest = time.strftime("%Y-%m-%d", time.gmtime(max(expiry for _, expiry in unreadable)))
                 raise RekeyRefused(
-                    f"{len(unreadable)} kayıt 12.1.3 öncesi biçimde ve adı bilinmeden yeniden şifrelenemez "
-                    f"(türler: {', '.join(sorted({k for k, _ in unreadable}))}; en geç {latest} tarihinde süresi "
-                    "dolar). Bekleyin veya --drop-legacy ile bu kayıtları bırakarak değiştirin.")
+                    tr('{0} kayıt 12.1.3 öncesi biçimde ve adı bilinmeden yeniden şifrelenemez (türler: {1}; en geç {2} tarihinde süresi dolar). Bekleyin veya --drop-legacy ile bu kayıtları bırakarak değiştirin.', len(unreadable), ', '.join(sorted({k for k, _ in unreadable})), latest))
             rotating = self.folder / ROTATING
             for leftover in (rotating, self.folder / MARKER):
                 leftover.unlink(missing_ok=True)
             fresh = Vault(self.folder.parent.parent, self.customer, self.org, new_master, self.clock, ROTATING)
             try:
                 if hmac.compare_digest(fresh.key_check(), self.key_check()):
-                    raise RekeyRefused("Yeni anahtar eskisiyle aynı")
+                    raise RekeyRefused(tr('Yeni anahtar eskisiyle aynı'))
                 with fresh.db:
                     fresh.db.execute("BEGIN IMMEDIATE")
                     fresh.db.execute("DELETE FROM data")
@@ -486,7 +483,7 @@ def main(argv):
         vault = Vault(HOME, args.customer, args.org, master)
         with contextlib.closing(vault.db):
             for note in vault.recovered:
-                print(f"Not: {note}", file=sys.stderr)
+                print(tr('Not: {0}', note), file=sys.stderr)
             if args.action == "enroll":
                 result = vault.enroll(identity.Issuer(seed).public, replace=args.replace)
             elif args.action == "rekey":
@@ -503,7 +500,7 @@ def main(argv):
             print(json.dumps(result, indent=2))
         return int(args.action == "scan" and result["result"] == "FAILED")
     except reliability.Paused as exc:
-        print(f"Tarama beklemede. {exc.seconds} saniye sonra tekrar deneyin.", file=sys.stderr)
+        print(tr('Tarama beklemede. {0} saniye sonra tekrar deneyin.', exc.seconds), file=sys.stderr)
         return 3
     except ImportError:
         print(tr('Kasa bağımlılıkları için python tools/project.py security çalıştırın.'), file=sys.stderr)

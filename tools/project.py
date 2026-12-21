@@ -1,4 +1,6 @@
 """Local setup and release checks. No service account or Forge CLI needed."""
+__import__("sys").path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))  # i18n is in the project root
+from i18n import tr
 import argparse
 import json
 import os
@@ -193,16 +195,7 @@ def demo(java=False, csharp=False, rust=False, api=False, workspace=False, twin=
         "--catalog", "examples/services.json", "--demo", "--out", folder / "Pilot.html")
 
 
-GUIDE = """Bir komut seçin. Sık kullanılan sıra:
-
-  python tools/project.py setup      Go aracını derler, npm paketlerini kilit dosyalarından kurar
-  python tools/project.py check      Tam test paketi (atlanan testleri ayrıca inceleyin)
-  python tools/project.py demo       Örnek raporlar: lab-local/Pilot.html ve lab-local/Review.html
-  python tools/project.py doctor     Araç sürümleri, ayrıştırıcılar ve sürüm sabitleme denetimi
-  python tools/project.py accuracy   Altı dilde doğruluk ölçümü
-
-Ek ayrıştırıcılar: csharp, rust, api, migrate, security, perf. Ayrıntı: python tools/project.py -h
-Yol haritası PDF'i: python tools/project.py docs, ardından python tools/render_plan.py"""
+GUIDE = tr("Bir komut seçin. Sık kullanılan sıra:\n\n  python tools/project.py setup      Go aracını derler, npm paketlerini kilit dosyalarından kurar\n  python tools/project.py check      Tam test paketi (atlanan testleri ayrıca inceleyin)\n  python tools/project.py demo       Örnek raporlar: lab-local/Pilot.html ve lab-local/Review.html\n  python tools/project.py doctor     Araç sürümleri, ayrıştırıcılar ve sürüm sabitleme denetimi\n  python tools/project.py accuracy   Altı dilde doğruluk ölçümü\n\nEk ayrıştırıcılar: csharp, rust, api, migrate, security, perf. Ayrıntı: python tools/project.py -h\nYol haritası PDF'i: python tools/project.py docs, ardından python tools/render_plan.py")
 
 
 def main():
@@ -238,6 +231,8 @@ def main():
     commands.add_parser("rust", help="Install the Rust parser under .ci-bin")
     commands.add_parser("migrate", help="Install import migration parsers under .ci-bin")
     commands.add_parser("accuracy", help="Measure six-language accuracy against examples/accuracy and its baseline")
+    sbom = commands.add_parser("sbom", help="Write the CycloneDX 1.6 SBOM and check dependency licences")
+    sbom.add_argument("--out", type=Path)
     doctor = commands.add_parser("doctor", help="Check tool versions, parsers and dependency pins")
     doctor.add_argument("--strict", action="store_true", help="Treat missing optional tools and parsers as failures")
     doctor.add_argument("--json-out", type=Path)
@@ -265,7 +260,7 @@ def main():
             "--no-deps", "--upgrade", "--target", ".ci-bin/docs", "-r", "requirements-docs.txt")
     elif options.action == "perf":
         run(PYTHON, "-m", "pip", "install", "--disable-pip-version-check", "--only-binary=:all:",
-            "--no-deps", "--upgrade", "--target", ".ci-bin/perf", "psutil==7.2.2")
+            "--no-deps", "--upgrade", "--target", ".ci-bin/perf", "-r", "requirements-perf.txt")
     elif options.action == "sarif":
         run(PYTHON, "-m", "pip", "install", "--disable-pip-version-check", "--only-binary=:all:",
             "--no-deps", "--upgrade", "--target", ".ci-bin/sarif", "-r", "requirements-sarif.txt")
@@ -290,6 +285,9 @@ def main():
     elif options.action == "accuracy":
         run(PYTHON, "accuracy.py", "--baseline", "examples/accuracy/baseline.json",
             "--json-out", "lab-local/accuracy.json", "--html-out", "lab-local/accuracy.html")
+    elif options.action == "sbom":
+        import sbom
+        raise SystemExit(sbom.main(["--check"] + (["--out", str(options.out)] if options.out else [])))
     elif options.action == "csharp":
         install_csharp()
     elif options.action == "api":

@@ -432,7 +432,7 @@ def project_references(file, root, projects, graph, implicit):
             state["implicit"] = True
 
     def reject(*args):
-        raise ValueError(f"{file}: XML DTD desteklenmiyor")
+        raise ValueError(tr('{0}: XML DTD desteklenmiyor', file))
 
     xml.StartDoctypeDeclHandler = reject
     xml.StartElementHandler = start

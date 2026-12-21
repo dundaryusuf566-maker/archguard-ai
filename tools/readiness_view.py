@@ -1,11 +1,13 @@
 """Self-contained Turkish overview of a local readiness run."""
+__import__("sys").path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))  # i18n is in the project root
+from i18n import tr
 from html import escape
 
 LABELS = {
-    "build.go": "Go analiz motoru", "build.java": "Java tarayıcısı", "build.jira": "Jira arayüzü",
+    "build.go": "Go analiz motoru", "build.java": tr('Java tarayıcısı'), "build.jira": tr('Jira arayüzü'),
     "fixture.go": "Go", "fixture.java": "Java", "fixture.rust": "Rust", "fixture.python": "Python",
-    "fixture.typescript": "TypeScript", "fixture.csharp": "C#", "migration": "Toplu yama doğrulaması",
-    "source-hygiene": "Kaynak dosyası taraması", "recovery": "İzolasyon ve kurtarma",
+    "fixture.typescript": "TypeScript", "fixture.csharp": "C#", "migration": tr('Toplu yama doğrulaması'),
+    "source-hygiene": tr('Kaynak dosyası taraması'), "recovery": tr('İzolasyon ve kurtarma'),
     "load": "Sentetik Git deposu", "regression": "Regresyon paketi",
 }
 
@@ -24,8 +26,8 @@ def render(report):
     cards = [
         ("Kontroller", f"{sum(r['status']=='passed' for r in rows)} / {len(rows)}"),
         ("Regresyon testi", fmt(total) if total else "—"),
-        ("Sentetik servis", fmt(load.get("services"))),
-        ("Kaynak dosyası", fmt(load.get("files"))),
+        (tr('Sentetik servis'), fmt(load.get("services"))),
+        (tr('Kaynak dosyası'), fmt(load.get("files"))),
     ]
     head = "".join(f"<article><small>{label}</small><b>{value}</b></article>" for label, value in cards)
 
@@ -33,31 +35,31 @@ def render(report):
         name, data = r["name"], r.get("metrics", {})
         ok = r["status"] == "passed"
         if not ok:
-            detail = "Kontrol tamamlanamadı · " + str(r.get("reason", ""))
+            detail = tr('Kontrol tamamlanamadı · ') + str(r.get("reason", ""))
         elif name.startswith("build."):
             detail = fmt(data["artifactBytes"]) + " bayt"
         elif name.startswith("fixture."):
-            detail = f"Önce {data['before']} → Sonra {data['after']}"
+            detail = tr('Önce {0} → Sonra {1}', data['before'], data['after'])
         elif name == "source-hygiene":
-            detail = f"{fmt(data['files'])} dosya · bilinen kalıplar"
+            detail = tr('{0} dosya · bilinen kalıplar', fmt(data['files']))
         elif name == "regression":
             detail = f"{data['python']} Python · {data['node']} Node.js · {data['skipped']} atlanan"
         elif name == "load":
-            detail = f"{fmt(data['edges'])} bağlantı · {fmt(data['reachable'])} erişilebilir servis"
+            detail = tr('{0} bağlantı · {1} erişilebilir servis', fmt(data['edges']), fmt(data['reachable']))
         elif name == "migration":
-            detail = f"{data['languages']} dil · tek Git yaması"
+            detail = tr('{0} dil · tek Git yaması', data['languages'])
         else:
-            detail = "Ortam değişkeni, zaman aşımı, bozuk önbellek"
+            detail = tr('Ortam değişkeni, zaman aşımı, bozuk önbellek')
         return (f"<tr><th>{escape(LABELS.get(name,name))}</th><td>{escape(detail)}</td>"
                 f"<td>{r['seconds']:.2f} sn</td><td><span class={'ok' if ok else 'bad'}>"
-                f"{'Geçti' if ok else 'Engellendi'}</span></td></tr>")
+                f"{tr('Geçti') if ok else 'Engellendi'}</span></td></tr>")
 
     def table(title, group):
         return (f"<section><h2>{title}</h2><table><tbody>" +
                 "".join(row(r) for r in group) + "</tbody></table></section>")
 
-    body = table("Derleme ve çalışma zamanı", [r for r in rows if r["name"].startswith("fixture.")])
-    body += table("Ürün ve dayanıklılık", [r for r in rows if not r["name"].startswith("fixture.")])
+    body = table(tr('Derleme ve çalışma zamanı'), [r for r in rows if r["name"].startswith("fixture.")])
+    body += table(tr('Ürün ve dayanıklılık'), [r for r in rows if not r["name"].startswith("fixture.")])
     return """<!doctype html><html lang="tr"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">

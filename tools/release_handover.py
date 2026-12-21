@@ -180,34 +180,34 @@ def rehearse(package, previous, workspace=None, keep=False, offline=False):
                             for f in report.get("findings", []))
         passed = code == 1 and report.get("result") == "FAILED" and removed_field
         record(f"PR analizi · {label} ({active})", passed,
-               f"çıkış {code}, sonuç {report.get('result')}, {len(report.get('findings', []))} bulgu"
-               + (", billing etkisi bulundu" if removed_field else ", beklenen bulgu yok"), tail, seconds)
+               tr('çıkış {0}, sonuç {1}, {2} bulgu', code, report.get('result'), len(report.get('findings', [])))
+               + (tr(', billing etkisi bulundu') if removed_field else tr(', beklenen bulgu yok')), tail, seconds)
         if passed:
             review = folder / "reports" / f"{label}-review.html"
             rcode, rtail, rseconds = run([sys.executable, str(folder / "releases" / active / "review.py"), str(out),
                                           "--repo", ".", "--catalog", "examples/services.json",
                                           "--html-out", str(review)], folder / "customer-repo", offline_env())
-            record(f"inceleme paketi · {label}", rcode == 0 and review.is_file(), review.name, rtail, rseconds)
+            record(tr('inceleme paketi · {0}', label), rcode == 0 and review.is_file(), review.name, rtail, rseconds)
         return report
 
     try:
         print(tr('Devir provası · {0}', folder), flush=True)
         packages = {}
-        for role, path in (("önceki", previous), ("yeni", package)):
+        for role, path in (("önceki", previous), ("yeni", package)):  # i18n: data
             verified = release_package.verify(path)
             failed = [c["step"] for c in verified["checks"] if not c["passed"]]
-            record(f"paket doğrula · {role}", verified["ok"],
+            record(tr('paket doğrula · {0}', role), verified["ok"],
                    f"{Path(path).name} · {verified.get('version')} · commit {str(verified.get('commit'))[:12]}"
-                   + (f" · başarısız: {', '.join(failed)}" if failed else ""))
+                   + (tr(' · başarısız: {0}', ', '.join(failed)) if failed else ""))
             packages[role] = verified
         if not state["ok"]:
             return finish(folder, steps, state, started, keep, removed, notes, history)
         if packages["önceki"].get("contentDigest") == packages["yeni"].get("contentDigest"):
-            record("iki farklı paket", False, "önceki ve yeni paketin içeriği aynı; geri dönüş anlamlı sınanamaz")
+            record(tr('iki farklı paket'), False, tr('önceki ve yeni paketin içeriği aynı; geri dönüş anlamlı sınanamaz'))
             return finish(folder, steps, state, started, keep, removed, notes, history)
 
         names = {}
-        for role, path in (("önceki", previous), ("yeni", package)):
+        for role, path in (("önceki", previous), ("yeni", package)):  # i18n: data
             info = packages[role]
             name = f"ArchGuard-AI-{info['version']}-{info['commit'][:12]}"
             target = folder / "releases" / name
@@ -229,13 +229,13 @@ def rehearse(package, previous, workspace=None, keep=False, offline=False):
                                    "{ console.error(e.message); process.exit(3); })"], folder, offline_env(), 60)
         attempts = net_log.read_text(encoding="utf-8").split() if net_log.is_file() else []
         blocked = code_py != 0 and code_js != 0 and "api.atlassian.com" in attempts and "api.bitbucket.org" in attempts
-        record("ağ engeli sınaması", blocked, "Atlassian ve Bitbucket istekleri engellendi ve kaydedildi" if blocked
-               else "engel çalışmadı", tail_py + tail_js)
+        record(tr('ağ engeli sınaması'), blocked, tr('Atlassian ve Bitbucket istekleri engellendi ve kaydedildi') if blocked
+               else tr('engel çalışmadı'), tail_py + tail_js)
         net_log.unlink(missing_ok=True)
         if not blocked:
             return finish(folder, steps, state, started, keep, removed, notes, history)
-        record("bulut kimlik bilgileri çıkarıldı", True,
-               f"{len(removed)} değişken: {', '.join(removed)}" if removed else "ortamda yoktu")
+        record(tr('bulut kimlik bilgileri çıkarıldı'), True,
+               tr('{0} değişken: {1}', len(removed), ', '.join(removed)) if removed else "ortamda yoktu")
 
         repo = folder / "customer-repo"
         source = folder / "releases" / names["önceki"][0]
@@ -244,7 +244,7 @@ def rehearse(package, previous, workspace=None, keep=False, offline=False):
             (shutil.copytree if (source / item).is_dir() else shutil.copy2)(source / item, repo / item)
         git = ["git", "-c", "user.name=ArchGuard Rehearsal", "-c", "user.email=rehearsal@example.invalid",
                "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false"]
-        for args in (["init", "-q", "-b", "main"], ["add", "-A"], ["commit", "-qm", "Örnek müşteri deposu"],
+        for args in (["init", "-q", "-b", "main"], ["add", "-A"], ["commit", "-qm", tr('Örnek müşteri deposu')],
                      ["checkout", "-qb", "pr/drop-currency"]):
             subprocess.run(git + args, cwd=repo, check=True, capture_output=True)
         contract = json.loads((repo / CHANGED).read_bytes())
@@ -253,30 +253,30 @@ def rehearse(package, previous, workspace=None, keep=False, offline=False):
         (repo / CHANGED).write_text(json.dumps(contract, indent=2) + "\n", encoding="utf-8")
         subprocess.run(git + ["commit", "-qam", "PR: currency alanı kaldırıldı"], cwd=repo, check=True,
                        capture_output=True)
-        record("örnek PR hazır", True, f"{CHANGED} içinden zorunlu 'currency' alanı kaldırıldı")
+        record(tr('örnek PR hazır'), True, tr("{0} içinden zorunlu 'currency' alanı kaldırıldı", CHANGED))
 
         activate(names["önceki"][0], "kurulum")
         first = analyse("1-onceki")
-        activate(names["yeni"][0], "yükseltme")
+        activate(names["yeni"][0], tr('yükseltme'))
         upgraded = analyse("2-yeni")
-        record("yükseltme sonucu", bool(upgraded),
-               "önceki sürümle aynı karar" if comparable(upgraded) == comparable(first)
-               else "karar önceki sürümden farklı; değişiklik CHANGELOG ile açıklanmalı")
-        activate(names["önceki"][0], "geri dönüş")
+        record(tr('yükseltme sonucu'), bool(upgraded),
+               tr('önceki sürümle aynı karar') if comparable(upgraded) == comparable(first)
+               else tr('karar önceki sürümden farklı; değişiklik CHANGELOG ile açıklanmalı'))
+        activate(names["önceki"][0], tr('geri dönüş'))
         changed = tree_digest(folder / "releases" / names["önceki"][0], names["önceki"][1])
-        record("geri dönüş · eski kurulum bozulmadı", not changed,
-               f"{len(names['önceki'][1]['files'])} dosya manifestle aynı" if not changed
-               else f"{len(changed)} dosya değişmiş: {', '.join(changed[:5])}")
+        record(tr('geri dönüş · eski kurulum bozulmadı'), not changed,
+               tr('{0} dosya manifestle aynı', len(names['önceki'][1]['files'])) if not changed
+               else tr('{0} dosya değişmiş: {1}', len(changed), ', '.join(changed[:5])))
         again = analyse("3-geri-donus")
-        record("geri dönüş · aynı sonuç", comparable(again) == comparable(first),
-               "ilk çalıştırmayla birebir aynı rapor" if comparable(again) == comparable(first)
-               else "rapor ilk çalıştırmadan farklı")
+        record(tr('geri dönüş · aynı sonuç'), comparable(again) == comparable(first),
+               tr('ilk çalıştırmayla birebir aynı rapor') if comparable(again) == comparable(first)
+               else tr('rapor ilk çalıştırmadan farklı'))
         attempts = net_log.read_text(encoding="utf-8").splitlines() if net_log.is_file() else []
-        record("analiz sırasında ağ girişimi yok", not attempts,
-               "0 girişim" if not attempts else f"{len(attempts)} girişim: {', '.join(attempts[:5])}")
+        record(tr('analiz sırasında ağ girişimi yok'), not attempts,
+               tr('0 girişim') if not attempts else tr('{0} girişim: {1}', len(attempts), ', '.join(attempts[:5])))
         return finish(folder, steps, state, started, keep, removed, notes, history)
     except Exception as error:  # report, do not hide, an unexpected failure of the rehearsal itself
-        record("prova beklenmedik hatayla durdu", False, f"{error.__class__.__name__}: {error}")
+        record(tr('prova beklenmedik hatayla durdu'), False, f"{error.__class__.__name__}: {error}")
         return finish(folder, steps, state, started, keep, removed, notes, history)
 
 

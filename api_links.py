@@ -1,4 +1,5 @@
 """Link only unique operation matches. Compare published APIs with the proposed snapshot."""
+from i18n import tr
 from collections import defaultdict
 import re
 
@@ -90,38 +91,38 @@ def differences(old, new):
         if kind == "graphql":
             continue
         if key not in new.ops:
-            yield key, site, "İşlem kaldırıldı"
+            yield key, site, tr('İşlem kaldırıldı')
             continue
         _, current, needed = new.ops[key]
         for field, value in sorted(sig.items()):
             if field not in current:
-                yield key, site, f"{field} kaldırıldı"
+                yield key, site, tr('{0} kaldırıldı', field)
             elif current[field] != value:
-                yield key, site, f"{field} tanımı değişti"
+                yield key, site, tr('{0} tanımı değişti', field)
         if kind == "rest":
             for field in sorted(needed - required):
                 if not field.startswith("response."):
-                    yield key, site, f"{field} artık zorunlu"
+                    yield key, site, tr('{0} artık zorunlu', field)
             for field in sorted(required - needed):
                 if field.startswith("response.") and field in current:
-                    yield key, site, f"{field} yanıt garantisi kaldırıldı"
+                    yield key, site, tr('{0} yanıt garantisi kaldırıldı', field)
         else:
             for field in sorted(current.keys() - sig.keys()):
                 if isinstance(current[field], tuple) and current[field][3] == 2:
-                    yield key, site, f"{field} artık zorunlu"
+                    yield key, site, tr('{0} artık zorunlu', field)
     gql, *_ = dependencies()
     for service, schema in old.schemas.items():
         keys = [k for k in old.ops if k[:2] == ("graphql", service)]
         if service not in new.schemas:
             for key in keys:
-                yield key, old.ops[key][0], "GraphQL şeması kaldırıldı"
+                yield key, old.ops[key][0], tr('GraphQL şeması kaldırıldı')
             continue
         for change in gql.find_breaking_changes(schema, new.schemas[service]):
             if change.description.startswith("Standard scalar "):
                 continue
             key = next((k for k in keys if re.search(r"(?<![\w.])" + re.escape(k[2]) + r"(?!\w)", change.description)), None)
             if key:
-                reason = "Alan kaldırıldı" if change.type == gql.BreakingChangeType.FIELD_REMOVED else change.description
+                reason = tr('Alan kaldırıldı') if change.type == gql.BreakingChangeType.FIELD_REMOVED else change.description
                 yield key, old.ops[key][0], reason
             else:
                 typ = change.description.split()[0]
@@ -149,9 +150,9 @@ def breaking(old, new, scans):
         contract = f"{kind} · {service} · {op}"
         publisher = dict(site, topic=contract)
         consumers = [dict(loc, topic=contract, subscriptionLine=loc["line"]) for loc in readers[key]]
-        finding = dict(contract=contract, rule="API uyumluluğu", protocol=kind, field=op, change=reason,
+        finding = dict(contract=contract, rule=tr('API uyumluluğu'), protocol=kind, field=op, change=reason,
                        path=site["file"], risk="high", producers=[publisher], consumers=consumers,
-                       repair={"manual": "Önceki API tanımını koruyun veya yeni bir sürüm yayımlayıp istemcileri taşıyın."})
+                       repair={"manual": tr('Önceki API tanımını koruyun veya yeni bir sürüm yayımlayıp istemcileri taşıyın.')})
         impact = analyze_impact(finding, graph)
         impact["edges"].extend({"publisher": publisher, "subscriber": caller} for caller in consumers)
         finding["impact"] = impact

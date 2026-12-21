@@ -35,7 +35,7 @@ def main(argv=None):
         if args.team_ids:
             catalog = load_catalog(args.catalog, args.team_ids)
     except (ValueError, OSError) as error:
-        print(f"Hata: {error}", file=sys.stderr)
+        print(tr('Hata: {0}', error), file=sys.stderr)
         return 2
     owners = {entry["team"] for entry in catalog.values() if entry["team"]}
     linked = sum("teamAri" in entry for entry in catalog.values())

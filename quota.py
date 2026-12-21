@@ -28,12 +28,12 @@ import observability
 ROOT = Path(__file__).resolve().parent
 FILE = ROOT / "lab-local" / "quota.json"
 SOURCES = {
-    "local": dict(label="Yerel istek bütçesi", maxAge=86400, unit="istek"),
-    "forge": dict(label="Forge çağrı rezervasyonu", maxAge=86400, unit="çağrı"),
-    "pipelines": dict(label="Bitbucket derleme dakikaları", maxAge=7 * 86400, unit="dakika"),
-    "rovo": dict(label="Rovo kredileri", maxAge=86400, unit="kredi"),
+    "local": dict(label=tr('Yerel istek bütçesi'), maxAge=86400, unit=tr('istek')),
+    "forge": dict(label=tr('Forge çağrı rezervasyonu'), maxAge=86400, unit=tr('çağrı')),
+    "pipelines": dict(label=tr('Bitbucket derleme dakikaları'), maxAge=7 * 86400, unit=tr('dakika')),
+    "rovo": dict(label=tr('Rovo kredileri'), maxAge=86400, unit=tr('kredi')),
 }
-STATE_TEXT = {"ok": "uygun", "near": "sınıra yakın", "stop": "durdu", "stale": "eski ölçüm", "unknown": "bilinmiyor"}
+STATE_TEXT = {"ok": tr('uygun'), "near": tr('sınıra yakın'), "stop": tr('durdu'), "stale": tr('eski ölçüm'), "unknown": tr('bilinmiyor')}
 STOP_AT = 0.75
 NEAR_AT = 0.70
 
@@ -59,13 +59,13 @@ def entry(name, data, now):
             raise ValueError(tr('used/limit sayı olmalı'))
         at = parse_time(data["measuredAt"])
     except (KeyError, TypeError, ValueError) as error:
-        return dict(base, state="unknown", reason=f"ölçülmedi ({error})" if data else "ölçülmedi")
+        return dict(base, state="unknown", reason=tr('ölçülmedi ({0})', error) if data else tr('ölçülmedi'))
     age = now - at
     if age < 0:
-        return dict(base, state="unknown", reason="ölçüm zamanı gelecekte")
+        return dict(base, state="unknown", reason=tr('ölçüm zamanı gelecekte'))
     out = dict(base, used=used, limit=limit, measuredAt=int(at), by=data.get("by"))
     if age > spec["maxAge"]:
-        return dict(out, state="stale", reason=f"{int(age // 3600)} saat önce okundu")
+        return dict(out, state="stale", reason=tr('{0} saat önce okundu', int(age // 3600)))
     share = used / limit
     state = "stop" if share >= STOP_AT else "near" if share >= NEAR_AT else "ok"
     return dict(out, state=state, share=round(100 * share, 1))
@@ -76,7 +76,7 @@ def local_entry(now):
     spec = SOURCES["local"]
     base = dict(source="local", label=spec["label"], unit=spec["unit"])
     if value["state"] == "unknown":
-        return dict(base, state="unknown", reason="automation.json veya güncel sayaç yok")
+        return dict(base, state="unknown", reason=tr('automation.json veya güncel sayaç yok'))
     state = {"ok": "ok", "near": "near", "stop": "stop"}[value["state"]]
     return dict(base, state=state, used=value["used"], limit=value["limit"], measuredAt=value["at"],
                 share=round(100 * value["used"] / value["limit"], 1))
@@ -104,19 +104,19 @@ def allow(needs, rows):
         if row["state"] not in ("ok", "near"):
             problems.append(f"{row['label']}: {STATE_TEXT[row['state']]}" + (f" ({row['reason']})" if row.get("reason") else ""))
     if problems:
-        raise QuotaRefused("Canlı iş başlatılmadı · " + "; ".join(problems))
+        raise QuotaRefused(tr('Canlı iş başlatılmadı · ') + "; ".join(problems))
     return True
 
 
 def show(row):
     if row["state"] == "unknown":
-        return f"{row['label']} · bilinmiyor · {row['reason']}"
+        return tr('{0} · bilinmiyor · {1}', row['label'], row['reason'])
     text = f"{row['label']} · {row['used']}/{row['limit']} {row['unit']}"
     if "share" in row:
         text += f" (%{row['share']})"
     text += " · " + STATE_TEXT[row["state"]]
     when = time.strftime("%Y-%m-%d %H:%M", time.localtime(row["measuredAt"]))
-    return text + f" · ölçüm {when}" + (f" · {row['reason']}" if row.get("reason") else "")
+    return text + tr(' · ölçüm {0}', when) + (f" · {row['reason']}" if row.get("reason") else "")
 
 
 def main(argv=None):

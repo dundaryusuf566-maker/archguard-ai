@@ -167,11 +167,11 @@ def describe(decision):
     """Which of the three sources a decision came from, in words (12.4.1)."""
     text = tr(SOURCE_KINDS.get(decision.get("source"), N_("Bilinmeyen kaynak")))
     if decision.get("source") in ("synced", "confluence"):
-        text += f" · sayfa {PAGE_ID} · sürüm {decision['version']}"
+        text += tr(' · sayfa {0} · sürüm {1}', PAGE_ID, decision['version'])
     if decision.get("syncedAt"):
-        text += " · eşitlendi " + time.strftime("%Y-%m-%d %H:%M", time.localtime(decision["syncedAt"]))
+        text += tr(' · eşitlendi ') + time.strftime("%Y-%m-%d %H:%M", time.localtime(decision["syncedAt"]))
     if decision.get("stale"):
-        text += " · son eşitleme başarısız; bu kopya güncel olmayabilir"
+        text += tr(' · son eşitleme başarısız; bu kopya güncel olmayabilir')
     return text
 
 
@@ -256,7 +256,7 @@ if __name__ == "__main__":
         sys.exit(2)
     result = sources(live="--live" in sys.argv)
     for row in result["rows"]:
-        detail = row.get("error") or f"kural özeti {row['sha256'][:12]}"
+        detail = row.get("error") or tr('kural özeti {0}', row['sha256'][:12])
         print(f"  {row['label']} · {detail}")
     if result["compared"] < 2:
         print(tr('Sonuç · karşılaştırılacak ikinci kaynak yok'))

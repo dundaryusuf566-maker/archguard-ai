@@ -1,4 +1,6 @@
 """Run the secure CLI in disposable workspaces with ephemeral credentials."""
+__import__("sys").path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))  # i18n is in the project root
+from i18n import tr
 from contextlib import redirect_stdout, redirect_stderr
 from hashlib import sha256
 import io
@@ -113,9 +115,10 @@ def sessions(home):
     admin("user", "revoke", "demo", "alpha", "bora")
     revoked = call("alpha", tokens["alpha"]["bora"], "summary", scan["report"], expected=2)
     events = call("alpha", tokens["alpha"]["can"], "audit")
-    for message, needle in ((wrong_site, "başka bir kuruluşa ait"), (legacy_after, "yalnızca imzalı oturum"),
-                            (revoked, "erişimi kaldırıldı")):
-        if needle not in message:
+    wrong = (tr("Oturum başka bir kuruluşa ait; istenen kuruluş için yetki yok"), tr("Kullanıcı dizini başka bir kuruluşa ait"))
+    for message, needles in ((wrong_site, wrong), (legacy_after, (tr("Bu kasa yalnızca imzalı oturum kabul ediyor"),)),
+                             (revoked, (tr("Kullanıcının erişimi kaldırıldı"),))):
+        if not any(needle in message for needle in needles):
             raise RuntimeError(f"Unexpected refusal: {message}")
     actors = sorted({e["actor"] for e in events if e.get("auth") == "session"})
     reasons = [e.get("reason") for e in events if e["status"] == "denied"]
@@ -135,7 +138,7 @@ def sessions(home):
     with redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO()):
         ss.main(["demo", "alpha", "retire-key"])
     retired = json.loads(out.getvalue())["removed"]
-    if "iptal edildi" not in old_key or after["report"] != scan["report"] or len(retired) != 1:
+    if tr("Bu anahtar iptal edildi (sürüm {0}); kasa şimdi anahtar sürümü {1} ile açılıyor").split("{0}")[0] not in old_key or after["report"] != scan["report"] or len(retired) != 1:
         raise RuntimeError(f"Unexpected key change: {old_key} {retired}")
     return dict(mode="signed-sessions", users=users, wrongSiteRead="refused (wrong-organization)",
                 keyRotation=dict(fromVersion=rotation["from"], toVersion=rotation["to"], rows=rotation["rows"],

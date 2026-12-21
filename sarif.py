@@ -162,7 +162,7 @@ def validate(document, schema=None):
         sys.path.pop(0)
     schema = schema or json.loads(SCHEMA.read_text(encoding="utf-8"))
     validator = jsonschema.Draft4Validator(schema)
-    return sorted(f"{'/'.join(map(str, e.absolute_path)) or '(kök)'}: {e.message}" for e in validator.iter_errors(document))
+    return sorted(f"{'/'.join(map(str, e.absolute_path)) or tr('(kök)')}: {e.message}" for e in validator.iter_errors(document))
 
 
 def write(report, out, base=".", gitlab=None):

@@ -156,18 +156,18 @@ def apply(document, now=None, local=LOCAL, temp=None):
             path = resolve(entry["path"], local, temp)
             info = path.stat()
         except FileNotFoundError:
-            skipped.append(dict(path=entry["path"], reason="zaten yok"))
+            skipped.append(dict(path=entry["path"], reason=tr('zaten yok')))
             continue
         except (OSError, ValueError) as error:
             skipped.append(dict(path=entry["path"], reason=str(error)))
             continue
         if path.is_symlink() or info.st_size != entry["bytes"] or info.st_mtime_ns != entry["mtime"]:
-            skipped.append(dict(path=entry["path"], reason="plandan sonra değişti"))
+            skipped.append(dict(path=entry["path"], reason=tr('plandan sonra değişti')))
             continue
         try:
             path.unlink()
         except OSError as error:
-            skipped.append(dict(path=entry["path"], reason=f"silinemedi: {error.__class__.__name__}"))
+            skipped.append(dict(path=entry["path"], reason=tr('silinemedi: {0}', error.__class__.__name__)))
             continue
         deleted.append(entry["path"])
         freed += entry["bytes"]
@@ -206,16 +206,16 @@ def plan_lines(document):
     for category in document["categories"]:
         name = category["name"]
         if category.get("external"):
-            yield f"  ↗ {category['label']} · sorumlu {category['owner']} · harici: {category.get('how', '')}"
+            yield tr("  ↗ {0} · sorumlu {1} · harici: {2}", category['label'], category['owner'], category.get('how', ''))
             continue
-        rule = "süresiz" if category.get("keep") else f"{category['maxAgeDays']} gün"
+        rule = tr('süresiz') if category.get("keep") else tr('{0} gün', category['maxAgeDays'])
         files, total = by.get(name, (0, 0))
         kept = document["kept"].get(name, {})
-        line = f"  {'✗' if files else '·'} {category['label']} · sorumlu {category['owner']} · {rule}"
+        line = tr("  {0} {1} · sorumlu {2} · {3}", '✗' if files else '·', category['label'], category['owner'], rule)
         if files:
-            line += f" · silinecek {files} dosya ({size(total)})"
+            line += tr(' · silinecek {0} dosya ({1})', files, size(total))
         if kept.get("files"):
-            line += f" · kalacak {kept['files']} dosya"
+            line += tr(' · kalacak {0} dosya', kept['files'])
         yield line
     if document["unclassified"]:
         yield tr('  ? Kuralı olmayan {0} dosya (silinmez, kural eklenmeli):', len(document['unclassified']))
@@ -243,7 +243,7 @@ def main(argv=None):
             return 0
         record = apply(json.loads(args.plan.read_text(encoding="utf-8")))
     except (ValueError, OSError, KeyError) as error:
-        print(f"Hata: {error}", file=sys.stderr)
+        print(tr('Hata: {0}', error), file=sys.stderr)
         return 2
     print(tr('Silindi · {0} dosya ({1}) · boş klasör {2}', record['deleted'], size(record['bytes']), record['emptyFoldersRemoved']))
     for item in record["skipped"]:

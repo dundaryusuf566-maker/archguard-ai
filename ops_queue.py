@@ -112,13 +112,13 @@ class Queue:
             if external in ("started", "unknown"):
                 # The write may have happened. Repeating it could post twice.
                 self._set(job, state="needs-reconcile", worker=None, lease=None, external="unknown",
-                          note="süre doldu; dış yazmanın sonucu bilinmiyor")
+                          note=tr('süre doldu; dış yazmanın sonucu bilinmiyor'))
                 state = "needs-reconcile"
             elif attempts >= MAX_ATTEMPTS:
-                self._set(job, state="failed", worker=None, lease=None, note=f"{attempts} denemede bitmedi")
+                self._set(job, state="failed", worker=None, lease=None, note=tr('{0} denemede bitmedi', attempts))
                 state = "failed"
             else:
-                self._set(job, state="queued", worker=None, lease=None, note="süre doldu; aynı commit ile yeniden")
+                self._set(job, state="queued", worker=None, lease=None, note=tr('süre doldu; aynı commit ile yeniden'))
                 state = "queued"
             self._event(job, "expired", state)
             changed[job] = state
@@ -188,7 +188,7 @@ class Queue:
             current = self._owned(job, worker)
             if current["external"] == "unknown":
                 self._set(job, state="needs-reconcile", worker=None, lease=None,
-                          note="dış yazmanın sonucu bilinmiyor")
+                          note=tr('dış yazmanın sonucu bilinmiyor'))
                 self._event(job, "needs-reconcile")
             else:
                 self._set(job, state="done", worker=None, lease=None)
@@ -222,12 +222,12 @@ class Queue:
         try:
             current = self.get(job)
             if current["state"] != "needs-reconcile":
-                raise ValueError(f"{job} kontrol beklemiyor ({current['state']})")
+                raise ValueError(tr('{0} kontrol beklemiyor ({1})', job, current['state']))
             if found:
-                self._set(job, state="done", external="done", note=f"yazma bulundu · {by}")
+                self._set(job, state="done", external="done", note=tr('yazma bulundu · {0}', by))
             else:
-                self._set(job, state="queued", external="none", note=f"yazma bulunamadı · {by}")
-            self._event(job, "reconciled", f"{'bulundu' if found else 'bulunamadı'} · {by}")
+                self._set(job, state="queued", external="none", note=tr('yazma bulunamadı · {0}', by))
+            self._event(job, "reconciled", f"{tr('bulundu') if found else tr('bulunamadı')} · {by}")
             self.db.execute("COMMIT")
         except BaseException:
             self.db.execute("ROLLBACK")
@@ -242,9 +242,9 @@ class Queue:
                     "SELECT id, external FROM jobs WHERE state='running'").fetchall():
                 if external in ("started", "unknown"):
                     self._set(job, state="needs-reconcile", worker=None, lease=None, external="unknown",
-                              note="yedekten geri yüklendi; dış yazma kontrol edilmeli")
+                              note=tr('yedekten geri yüklendi; dış yazma kontrol edilmeli'))
                 else:
-                    self._set(job, state="queued", worker=None, lease=None, note="yedekten geri yüklendi")
+                    self._set(job, state="queued", worker=None, lease=None, note=tr('yedekten geri yüklendi'))
                 self._event(job, "restored")
                 changed.append(job)
             self.db.execute("COMMIT")

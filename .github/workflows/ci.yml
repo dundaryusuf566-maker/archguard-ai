@@ -58,6 +58,10 @@ jobs:
           python -m pip install --no-deps -e .
           archguard version
           archguard check examples/published.json examples/proposed.json --consumers examples/consumers --producers examples/producers --sarif-out archguard.sarif || test $? -eq 1
+      - name: SBOM
+        if: runner.os == 'Linux'
+        shell: bash
+        run: python tools/project.py sbom
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -65,6 +69,7 @@ jobs:
           path: |
             lab-local/check.json
             lab-local/strict-tests.json
+            lab-local/sbom/*.cdx.json
           if-no-files-found: ignore
 
   image:

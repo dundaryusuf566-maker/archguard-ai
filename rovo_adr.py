@@ -94,7 +94,7 @@ def review(source, text):
             or not isinstance(quote, str) or len(quote) > 500
             or quote not in re.split(r"(?<=[.!?])\s+", " ".join(lines))
             or not all(re.search(pattern, quote, re.I) for pattern in
-                       ("zorunlu alan", "aynı sürüm", r"korunur|korunmalı|korunması zorunlu"))):
+                       ("zorunlu alan", "aynı sürüm", r"korunur|korunmalı|korunması zorunlu"))):  # i18n: data
         raise ValueError(tr('Kaynak bölümünde destekleyici tam cümle bulunamadı'))
     return adr.parse_decision(adr.canonical(dict(draft, risk="high", status="pilot")))
 
@@ -111,17 +111,16 @@ def assess(source, text):
     for line in lines:
         for sentence in re.split(r"(?<=[.!?])\s+", line):
             if HEDGE.search(sentence) and sentence != evidence:
-                uncertainty.append(("belirsiz zorunluluk", sentence))
+                uncertainty.append((tr('belirsiz zorunluluk'), sentence))
             if CONTRADICTION.search(sentence):
-                uncertainty.append(("çelişki veya istisna", sentence))
+                uncertainty.append((tr('çelişki veya istisna'), sentence))
             if INSTRUCTION.search(sentence):
-                uncertainty.append(("ilgisiz talimat (uygulanmadı)", sentence))
+                uncertainty.append((tr('ilgisiz talimat (uygulanmadı)'), sentence))
     if HEDGE.search(evidence):
-        uncertainty.append(("belirsiz zorunluluk", evidence))
-    impact = (f"{rule['contract']} sözleşmesinin üst düzey zorunlu alanları aynı sürümde korunur; alanı kaldıran "
-              "ya da isteğe bağlı yapan değişiklik yeni sürüm ister (yüksek risk).")
-    return {"verdict": "insan incelemesi" if uncertainty else "önerilebilir",
-            "reason": "; ".join(f"{kind}: {text}" for kind, text in uncertainty) or "belirsizlik bulunmadı",
+        uncertainty.append((tr('belirsiz zorunluluk'), evidence))
+    impact = (tr('{0} sözleşmesinin üst düzey zorunlu alanları aynı sürümde korunur; alanı kaldıran ya da isteğe bağlı yapan değişiklik yeni sürüm ister (yüksek risk).', rule['contract']))
+    return {"verdict": "insan incelemesi" if uncertainty else "önerilebilir",  # i18n: data
+            "reason": "; ".join(f"{kind}: {text}" for kind, text in uncertainty) or tr('belirsizlik bulunmadı'),
             "rule": rule, "evidence": {"section": rule["section"], "paragraph": " ".join(lines), "sentence": evidence},
             "impact": impact, "uncertainty": [dict(kind=k, sentence=t) for k, t in uncertainty]}
 
@@ -132,7 +131,7 @@ def simulate(explicit, candidate):
     base = archguard.parse_contract((ROOT / "examples/published.json").read_bytes(), "published.json")
     proposed = archguard.parse_contract((ROOT / "examples/proposed.json").read_bytes(), "proposed.json")
     outcome = {}
-    for name, rule in (("açık kural", explicit), ("taslak", candidate)):
+    for name, rule in ((tr('açık kural'), explicit), ("taslak", candidate)):
         findings = []
         with contextlib.redirect_stdout(io.StringIO()):
             archguard.compare(base, proposed, None, None, "examples/proposed.json", findings,
@@ -177,11 +176,11 @@ def approve(result, source, text, explicit, out, owner=None, log_path=LOG):
     differs = adr.canonical(result["rule"]) != adr.canonical(explicit)
     if differs and not owner:
         raise ValueError(tr('Taslak açık ARCHGUARD_RULE satırından farklı; karar sahibinin onayı gerekli (--owner-approved-by)'))
-    header = [f"# ArchGuard pilot kuralı · {source['id']} §{result['rule']['section']}",
-              f"# Kaynak: {adr.PAGE_URL} · sürüm {source['version']}",
+    header = [tr('# ArchGuard pilot kuralı · {0} §{1}', source['id'], result['rule']['section']),
+              tr('# Kaynak: {0} · sürüm {1}', adr.PAGE_URL, source['version']),
               f"# Taslak SHA-256: {digest}",
-              f"# Açık kuralla: {'farklı · karar sahibi ' + owner if differs else 'aynı'}",
-              "# Bu dosya varsayılan PR politikasını değiştirmez; yalnızca --adr ile kullanılır.", ""]
+              tr('# Açık kuralla: {0}', tr('farklı · karar sahibi ') + owner if differs else tr('aynı')),
+              tr('# Bu dosya varsayılan PR politikasını değiştirmez; yalnızca --adr ile kullanılır.'), ""]
     with Path(out).open("x", encoding="utf-8") as handle:
         handle.write("\n".join(header) + adr.canonical(result["rule"]) + "\n")
     return differs
@@ -204,13 +203,13 @@ def readiness(data):
     """12.4.5: a live Rovo trial waits until every item is known and true."""
     missing = []
     if not isinstance(data, dict):
-        return ["bilgi dosyası yok"]
+        return [tr('bilgi dosyası yok')]
     if data.get("site") != adr.SITE:
         missing.append(tr('site {0} olmalı (ikinci site açılmaz)', adr.SITE))
     if data.get("rovoEnabled") is not True:
         missing.append(tr('Rovo erişimi bu sitede doğrulanmadı'))
     if data.get("creditsChecked") is not True:
-        missing.append("kredi durumu kontrol edilmedi")
+        missing.append(tr('kredi durumu kontrol edilmedi'))
     if "read:page:confluence" not in (data.get("scopes") or []):
         missing.append(tr('read:page:confluence kapsamı doğrulanmadı'))
     if data.get("paidTrial") is not False:
@@ -276,7 +275,7 @@ def main(argv=None):
         print(tr('Kanıt · ADR-017 §{0} · v{1} · {2}', result['evidence']['section'], source['version'], CONTRACT))
         print("  " + result["evidence"]["paragraph"])
         print(tr('Önerilen etki · ') + result["impact"])
-        print("Belirsizlik · " + result["reason"])
+        print(tr('Belirsizlik · ') + result["reason"])
         same = adr.canonical(result["rule"]) == adr.canonical(explicit)
         print(tr('Açık kural · ') + (tr('taslakla aynı') if same else tr('farklı: {0}', adr.canonical(explicit))))
         for name, rows in simulate(explicit, result["rule"]).items():

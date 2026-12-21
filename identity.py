@@ -66,11 +66,11 @@ TASKS = {
     "review.feedback": ("reviewer", "operator", "admin"),
 }
 TASK_NAMES = {
-    "vault.summary": "Rapor özetini oku", "vault.scan": "Depoları tara", "vault.health": "Sağlık durumunu gör",
-    "vault.panel": "İzleme panelini üret", "vault.audit": "Denetim kaydını oku", "vault.delete": "Raporu sil",
-    "vault.purge": "Süresi dolan kayıtları temizle", "vault.clear-cache": "Önbelleği temizle",
-    "policy.draft": "Politika taslağı hazırla", "policy.approve": "Politika taslağını onayla",
-    "policy.activate": "Politikayı yürürlüğe al", "policy.rollback": "Önceki politikaya dön",
+    "vault.summary": tr('Rapor özetini oku'), "vault.scan": tr('Depoları tara'), "vault.health": tr('Sağlık durumunu gör'),
+    "vault.panel": tr('İzleme panelini üret'), "vault.audit": tr('Denetim kaydını oku'), "vault.delete": "Raporu sil",
+    "vault.purge": tr('Süresi dolan kayıtları temizle'), "vault.clear-cache": tr('Önbelleği temizle'),
+    "policy.draft": tr('Politika taslağı hazırla'), "policy.approve": tr('Politika taslağını onayla'),
+    "policy.activate": tr('Politikayı yürürlüğe al'), "policy.rollback": tr('Önceki politikaya dön'),
     "review.feedback": "Bulguya geri bildirim ver",
 }
 BINDING = "identity.json"
@@ -359,7 +359,7 @@ def change_user(body, user, action, role=None, name=None, now=0):
     current = users.get(user)
     if action == "add":
         if current is not None:
-            raise ValueError(f"{user} zaten var")
+            raise ValueError(tr('{0} zaten var', user))
         if role not in ROLES:
             raise ValueError(tr('Rol şunlardan biri olmalı: {0}', ', '.join(ROLES)))
         users[user] = dict(name=name or user, role=role, status="active", notBefore=0)
@@ -436,7 +436,7 @@ def main(argv=None, now=None):
         if args.command == "show":
             print(tr('{0}/{1} · dizin sürümü {2} · yayıncı {3}', args.customer, args.org, body['serial'], body['issuer']))
             for name, row in sorted(body["users"].items()):
-                print(f"  {name:<20} {row['role']:<9} {'etkin' if row['status'] == 'active' else tr('erişimi kaldırıldı')}"
+                print(f"  {name:<20} {row['role']:<9} {tr('etkin') if row['status'] == 'active' else tr('erişimi kaldırıldı')}"
                       f" · {row['name']}")
             print(tr('  İptal edilmiş oturum: {0}', len(body['revokedSessions'])))
             return 0

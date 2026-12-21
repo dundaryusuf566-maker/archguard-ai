@@ -138,7 +138,7 @@ def version_problems(root):
         problems.append(tr('package.json sürümü geçerli değil: {0!r}', expected))
     for place, value in found.items():
         if value != expected:
-            hint = " (en üstteki başlık '## <sürüm> · ...' olmalı; 'Yayımlanmamış' başlıklar sürüme bağlanmalı)" \
+            hint = tr(" (en üstteki başlık '## <sürüm> · ...' olmalı; 'Yayımlanmamış' başlıklar sürüme bağlanmalı)") \
                 if place == "CHANGELOG.md" else ""
             problems.append(f"{place}: {value!r} ≠ package.json {expected!r}{hint}")
     return problems
@@ -215,7 +215,7 @@ def select(tracked, rules):
             included.append(name)
         else:
             unreviewed.append(name)
-    unused = [f"{r['sign']} {r['pattern']} (satır {r['line']})" for r in rules if r["line"] not in used]
+    unused = [tr('{0} {1} (satır {2})', r['sign'], r['pattern'], r['line']) for r in rules if r["line"] not in used]
     return included, excluded, unreviewed, unused
 
 
@@ -259,18 +259,18 @@ def build(root, out_dir):
                         + dirty.replace("\n", "\n    "))
     inv = release.inventory()
     problems += [f"envanter: {p['kind']} · {p['file']} · {p['reason']}" for p in inv["problems"]]
-    problems += [f"sürüm: {p}" for p in version_problems(root)]
+    problems += [tr('sürüm: {0}', p) for p in version_problems(root)]
     try:
         rules = load_rules((root / ALLOWLIST).read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
-        return dict(ok=False, problems=problems + [f"izin listesi: {error}"])
+        return dict(ok=False, problems=problems + [tr('izin listesi: {0}', error)])
     tracked = set(release.tracked_files())
     included, excluded, unreviewed, unused = select(tracked, rules)
-    problems += [f"incelenmemiş dosya: {name} · {ALLOWLIST} içinde '+' veya '-' kuralı yok" for name in unreviewed]
-    problems += [f"kullanılmayan kural: {rule} · listeyi güncelleyin" for rule in unused]
-    problems += [f"yasak yol izin listesinde: {name}" for name in included if forbidden(name)]
+    problems += [tr("incelenmemiş dosya: {0} · {1} içinde '+' veya '-' kuralı yok", name, ALLOWLIST) for name in unreviewed]
+    problems += [tr('kullanılmayan kural: {0} · listeyi güncelleyin', rule) for rule in unused]
+    problems += [tr('yasak yol izin listesinde: {0}', name) for name in included if forbidden(name)]
     missing = [name for name in CRITICAL if name not in included]
-    problems += [f"kritik dosya pakette olmayacak: {name}" for name in missing]
+    problems += [tr('kritik dosya pakette olmayacak: {0}', name) for name in missing]
     if problems:
         return dict(ok=False, problems=problems)
     version = versions(root)["package.json"]
@@ -355,7 +355,7 @@ def python_imports(folder, files):
             tree = ast.parse(source.decode("utf-8-sig"), filename=name)
             compile(tree, name, "exec")
         except (SyntaxError, UnicodeError, ValueError) as error:
-            problems.append(f"{name}: derlenemiyor ({error.__class__.__name__}: {error})")
+            problems.append(tr('{0}: derlenemiyor ({1}: {2})', name, error.__class__.__name__, error))
             continue
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
@@ -426,7 +426,7 @@ def critical_list(root):
                     return value, "paketin kendi listesi"
     except (OSError, SyntaxError, ValueError):
         pass
-    return CRITICAL, "bu sürümün listesi"
+    return CRITICAL, tr('bu sürümün listesi')
 
 
 def verify(zip_path, keep=None):
@@ -440,18 +440,18 @@ def verify(zip_path, keep=None):
     sidecar = zip_path.with_name(zip_path.name + ".sha256")
     actual = sha256(zip_path.read_bytes())
     if not sidecar.is_file():
-        check("SHA-256 özeti", [f"{sidecar.name} bulunamadı"])
+        check(tr('SHA-256 özeti'), [tr('{0} bulunamadı', sidecar.name)])
     else:
         recorded = sidecar.read_text(encoding="utf-8").split()
         ok = len(recorded) >= 2 and recorded[0].lower() == actual and recorded[1].lstrip("*") == zip_path.name
-        check("SHA-256 özeti", [] if ok else [f"kayıtlı {recorded[:1]} ≠ hesaplanan {actual}"], actual)
+        check(tr('SHA-256 özeti'), [] if ok else [tr('kayıtlı {0} ≠ hesaplanan {1}', recorded[:1], actual)], actual)
     folder = Path(keep) if keep else Path(tempfile.mkdtemp(prefix="archguard-package-"))
     result = dict(zip=str(zip_path), sha256=actual, folder=str(folder) if keep else None, checks=checks)
     try:
         try:
             bundle = zipfile.ZipFile(zip_path)
         except zipfile.BadZipFile as error:
-            check("arşiv yapısı", [f"ZIP açılamadı: {error}"])
+            check(tr('arşiv yapısı'), [tr('ZIP açılamadı: {0}', error)])
             result["ok"] = False
             return result
         with bundle:
@@ -462,7 +462,7 @@ def verify(zip_path, keep=None):
             prefix = next(iter(prefixes)) if len(prefixes) == 1 else ""
             if f"{prefix}/{MANIFEST}" not in names:
                 problems.append(tr('{0} yok', MANIFEST))
-            if not check("arşiv yapısı", problems, f"{len(names)} girdi · kök {prefix}/"):
+            if not check(tr('arşiv yapısı'), problems, tr('{0} girdi · kök {1}/', len(names), prefix)):
                 result["ok"] = False
                 return result
             folder.mkdir(parents=True, exist_ok=True)
@@ -480,39 +480,38 @@ def verify(zip_path, keep=None):
         problems = []
         if manifest.get("schema") != SCHEMA:
             problems.append(tr('bilinmeyen şema: {0}', manifest.get('schema')))
-        problems += [f"manifestte var, arşivde yok: {n}" for n in sorted(set(listed) - set(present))]
-        problems += [f"arşivde var, manifestte yok: {n}" for n in sorted(set(present) - set(listed))]
+        problems += [tr('manifestte var, arşivde yok: {0}', n) for n in sorted(set(listed) - set(present))]
+        problems += [tr('arşivde var, manifestte yok: {0}', n) for n in sorted(set(present) - set(listed))]
         for name in sorted(set(listed) & set(present)):
             data = (root / name).read_bytes()
             if sha256(data) != listed[name]["sha256"] or len(data) != listed[name]["bytes"]:
                 problems.append(tr('içerik değişmiş: {0}', name))
         if content_digest(list(listed.values())) != manifest.get("contentDigest"):
             problems.append(tr('içerik özeti manifestle uyuşmuyor'))
-        check("dosya bütünlüğü", problems,
-              f"{len(listed)} dosya · içerik özeti {str(manifest.get('contentDigest'))[:16]}…")
+        check(tr('dosya bütünlüğü'), problems,
+              tr('{0} dosya · içerik özeti {1}…', len(listed), str(manifest.get('contentDigest'))[:16]))
         result.update(version=manifest.get("version"), commit=manifest.get("commit"),
                       contentDigest=manifest.get("contentDigest"))
         leaks = [f"yasak yol: {n}" for n in present if forbidden(n)]
         for name in present:
             labels = list(hygiene.findings(Path(name), (root / name).read_bytes()))
             leaks += [f"{name}: {label}" for label in labels]
-        leaks += [f"{item['file']}:{item['line']}: makineye özgü yol {item['path']}"
+        leaks += [tr('{0}:{1}: makineye özgü yol {2}', item['file'], item['line'], item['path'])
                   for item in release.machine_paths(set(present), root)]
-        check("yerel veri ve sır yok", leaks)
+        check(tr('yerel veri ve sır yok'), leaks)
         problems = version_problems(root)
         if manifest.get("version") != versions(root)["package.json"]:
             problems.append(tr('manifest sürümü {0!r} ≠ package.json', manifest.get('version')))
-        check("sürüm tutarlılığı", problems, manifest.get("version"))
+        check(tr('sürüm tutarlılığı'), problems, manifest.get("version"))
         critical, origin = critical_list(root)
-        check("kritik modüller", [f"eksik: {name}" for name in critical if name not in listed],
-              f"{len(critical)} dosya · {origin}")
-        check("Python içe aktarmaları", python_imports(root, present),
-              f"{sum(n.endswith('.py') and not n.startswith(SAMPLES) for n in present)} dosya derlendi; "
-              "examples/ taranan örnek kaynaktır, çalıştırılmaz")
-        check("JavaScript bağımlılıkları", js_imports(root, present))
+        check(tr('kritik modüller'), [f"eksik: {name}" for name in critical if name not in listed],
+              tr('{0} dosya · {1}', len(critical), origin))
+        check(tr('Python içe aktarmaları'), python_imports(root, present),
+              tr('{0} dosya derlendi; examples/ taranan örnek kaynaktır, çalıştırılmaz', sum(n.endswith('.py') and not n.startswith(SAMPLES) for n in present)))
+        check(tr('JavaScript bağımlılıkları'), js_imports(root, present))
         links = [f"{item['file']}: {item['link']} · {item['reason']}"
                  for item in release.document_links(set(present), root)]
-        check("kılavuz bağlantıları", links, f"{sum(n.endswith('.md') for n in present)} belge")
+        check(tr('kılavuz bağlantıları'), links, f"{sum(n.endswith('.md') for n in present)} belge")
         result["root"] = str(root) if keep else None
         result["ok"] = all(item["passed"] for item in checks)
         return result

@@ -131,5 +131,17 @@ class ConfigLinkTests(unittest.TestCase):
         self.assertIn("redis-cart", {e["host"] for e in report["configLinks"]["external"]})
 
 
+
+
+class RedactTest(unittest.TestCase):
+    def test_credentials_and_query_never_reach_the_report(self):
+        import config_links
+        self.assertEqual(config_links.redact("postgres://app:" + "secret@db:5432/orders?sslmode=require#x"), "postgres://db:5432/orders")
+        self.assertEqual(config_links.redact("amqp://guest:guest@rabbitmq"), "amqp://rabbitmq")
+        self.assertEqual(config_links.redact("app:secret@db:5432"), "db:5432")
+        self.assertEqual(config_links.redact("http://cart:7070/api"), "http://cart:7070/api")
+        self.assertEqual(config_links.redact("redis-cart:6379"), "redis-cart:6379")
+
+
 if __name__ == "__main__":
     unittest.main()

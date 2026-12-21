@@ -151,7 +151,7 @@ def review_lines(plan):
     if plan["uncatalogued"]:
         lines.append("Katalogda eksik · " + ", ".join(plan["uncatalogued"]))
     if plan["unassessed"]:
-        lines.append("Ekip etkisi belirlenemedi · " + ", ".join(plan["unassessed"]))
+        lines.append(tr('Ekip etkisi belirlenemedi · ') + ", ".join(plan["unassessed"]))
     if plan["teams"]:
         lines.append(tr('İnceleme önceliği /100 · yakınlık + kritiklik'))
     for group in plan["teams"]:

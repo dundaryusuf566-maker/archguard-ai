@@ -39,8 +39,8 @@ HOME = ROOT / "lab-local" / "pilot"
 STATE = HOME / "pilot.json"
 SCOPE = HOME / "scope.json"
 TEMPLATE = ROOT / "examples" / "pilot-scope.json"
-LOCAL_OPS = {"yerel analiz", "önizleme", "prova"}
-LIVE_OPS = {"PR yorumu", "Jira kartı", "bildirim", "Rovo", "Confluence okuma", "Confluence yazma"}
+LOCAL_OPS = {"yerel analiz", tr('önizleme'), "prova"}
+LIVE_OPS = {"PR yorumu", tr('Jira kartı'), "bildirim", "Rovo", "Confluence okuma", "Confluence yazma"}
 CONTRACT = "urn:archguard:PaymentCompleted:v1"
 EX = "examples/"
 BASE = [EX + "published.json", EX + "proposed.json", "--consumers", EX + "consumers", "--producers",
@@ -73,15 +73,12 @@ socket.getaddrinfo = _lookup
 
 SCENARIOS = {
     "currency": dict(
-        title="currency kaybı",
+        title=tr('currency kaybı'),
         args=BASE + ["--catalog", EX + "services.json"],
         expect=dict(exit=1, findings={f"{CONTRACT}#currency"}, violations=set(),
                     impact={"billing", "invoice", "reporting", "ledger", "notifications"},
                     direct={"billing"}, teams={"billing": "Faturalama"}, unowned=set()),
-        brief="PaymentCompleted v1 sözleşmesinde bir değişiklik var: examples/published.json (yayımlanmış) ve "
-              "examples/proposed.json (önerilen). Üreticiler examples/producers, tüketiciler examples/consumers "
-              "altında; servis sahipleri examples/services.json dosyasında. Bu değişiklikten hangi servisler "
-              "etkilenir ve önce hangi ekibe haber verilmeli?"),
+        brief=tr('PaymentCompleted v1 sözleşmesinde bir değişiklik var: examples/published.json (yayımlanmış) ve examples/proposed.json (önerilen). Üreticiler examples/producers, tüketiciler examples/consumers altında; servis sahipleri examples/services.json dosyasında. Bu değişiklikten hangi servisler etkilenir ve önce hangi ekibe haber verilmeli?')),
     "clean": dict(
         title="temiz PR",
         args=[EX + "published.json", EX + "published.json"] + BASE[2:] + ["--catalog", EX + "services.json"],
@@ -95,8 +92,7 @@ SCENARIOS = {
                                 "cycle ledger>billing>ledger"},
                     impact={"billing", "ledger"}, direct={"billing", "ledger"},
                     teams={"billing": "Faturalama", "ledger": "Muhasebe"}, unowned=set()),
-        brief="examples/multilang altındaki Go ve TypeScript servislerini examples/architecture.json katman "
-              "politikasına göre inceleyin. Hangi servisler kuralı ihlal ediyor ve hangi ekipler sorumlu?"),
+        brief=tr('examples/multilang altındaki Go ve TypeScript servislerini examples/architecture.json katman politikasına göre inceleyin. Hangi servisler kuralı ihlal ediyor ve hangi ekipler sorumlu?')),
     "missing-team": dict(
         title="eksik ekip",
         args=BASE,  # catalog added at run time with billing's owner removed
@@ -202,7 +198,7 @@ def run_one(name, folder):
         actual = outage(folder)
         ms = round((time.perf_counter() - began) * 1000, 1)
         ok = actual["writes"] == 1 and actual["state"] == "needs-reconcile" and not actual["retried"]
-        notes = ["kesintide yazma bir kez denendi, sonuç bilinmiyor; iş kontrol bekliyor, tekrar gönderilmedi"
+        notes = [tr('kesintide yazma bir kez denendi, sonuç bilinmiyor; iş kontrol bekliyor, tekrar gönderilmedi')
                  if ok else f"beklenmeyen durum: {actual}"]
         return dict(scenario=name, title=spec["title"], passed=ok, ms=ms, network=0, expected=spec["expect"],
                     actual=actual, observations=notes)
@@ -229,7 +225,7 @@ def run_one(name, folder):
     if result.returncode not in (0, 1) or not out.is_file():
         tail = (result.stderr or result.stdout).strip().splitlines()[-3:]
         return dict(scenario=name, title=spec["title"], passed=False, ms=ms, network=network, expected=_plain(expect),
-                    actual=dict(exit=result.returncode), observations=["analiz çalışmadı: " + " | ".join(tail)])
+                    actual=dict(exit=result.returncode), observations=[tr('analiz çalışmadı: ') + " | ".join(tail)])
     actual = summarize(json.loads(out.read_text(encoding="utf-8")), catalog)
     actual["exit"] = result.returncode
     for key in ("exit", "findings", "violations", "impact", "direct", "teams", "unowned"):
@@ -254,16 +250,13 @@ def _show(value):
 
 def _explain(name, actual):
     if name == "currency":
-        return ("Neden: currency zorunlu alanı kaldırıldı (ADR-017 §3). Etki: billing alanı doğrudan okuyor; "
-                "invoice, reporting, ledger ve notifications zincirleme. Önce Faturalama'ya haber verilir.")
+        return (tr("Neden: currency zorunlu alanı kaldırıldı (ADR-017 §3). Etki: billing alanı doğrudan okuyor; invoice, reporting, ledger ve notifications zincirleme. Önce Faturalama'ya haber verilir."))
     if name == "clean":
-        return "Neden: sözleşme ve mimari değişmedi. Etki yok; bildirim yok."
+        return tr('Neden: sözleşme ve mimari değişmedi. Etki yok; bildirim yok.')
     if name == "layer":
-        return ("Neden: billing → ledger HTTP çağrısı ve ledger → payments içe aktarması katman kuralını, "
-                "billing ↔ ledger döngüsü döngü kuralını ihlal ediyor. Sorumlular: Faturalama, Muhasebe.")
+        return (tr('Neden: billing → ledger HTTP çağrısı ve ledger → payments içe aktarması katman kuralını, billing ↔ ledger döngüsü döngü kuralını ihlal ediyor. Sorumlular: Faturalama, Muhasebe.'))
     if name == "missing-team":
-        return ("Neden: currency kaybı; ancak billing'in sahibi katalogda yok. billing hiçbir ekibe "
-                "gönderilmedi, incelenecekler listesine düştü.")
+        return (tr("Neden: currency kaybı; ancak billing'in sahibi katalogda yok. billing hiçbir ekibe gönderilmedi, incelenecekler listesine düştü."))
     return ""
 
 
@@ -336,7 +329,7 @@ def compare(data=None):
             continue
         tool = latest.get(name)
         if not tool or not tool["passed"]:
-            rows.append(dict(scenario=name, status="araç sonucu yok; önce 'python pilot.py run'"))
+            rows.append(dict(scenario=name, status=tr("araç sonucu yok; önce 'python pilot.py run'")))
             continue
         hand, found = set(entry["services"]), set(tool["actual"]["impact"])
         lead = sorted(set(tool["actual"]["teams"].values()))
@@ -380,20 +373,20 @@ def report():
     if critical:
         missing.append(tr('{0} açık kritik sorun', len(critical)))
     decision = data.get("decision")
-    local = ("kabul" if decision and decision["value"] == "accept" and not missing else
+    local = ("kabul" if decision and decision["value"] == "accept" and not missing else  # i18n: data (gate states)
              "red" if decision and decision["value"] == "reject" else "beklemede")
     gates = dict(
         yerelKabul=dict(state=local, missing=missing, decision=decision),
         saltOkunurDeneme=dict(state="beklemede", missing=[
-            *([] if reviewed else ["ikinci üyenin bağımsız incelemesi yok"]),
-            "canlı Bitbucket/Forge okuma denemesi için açık onay yok (B2, J2)",
-            *([] if local == "kabul" else ["yerel kabul yok"])]),
-        yazmaYetkisi=dict(state="verilmedi", missing=["salt okunur deneme tamamlanmadı"]),
+            *([] if reviewed else [tr('ikinci üyenin bağımsız incelemesi yok')]),
+            tr('canlı Bitbucket/Forge okuma denemesi için açık onay yok (B2, J2)'),
+            *([] if local == "kabul" else [tr('yerel kabul yok')])]),
+        yazmaYetkisi=dict(state="verilmedi", missing=[tr('salt okunur deneme tamamlanmadı')]),
     )
     out = dict(version=1, at=int(time.time()), scope=scope, scenarios=ran, falseAlarmPct=false_rate,
-               falseAlarmBasis="örneklerin tasarımından gelen beklenen çıktılara göre; gerçek depo için ayrıca ölçülmeli",
-               comparison=comparison, secondReviewer="tamamlandı" if reviewed else "beklemede",
-               liveTest="beklemede", members=reviewer, issues=data["issues"], gates=gates)
+               falseAlarmBasis=tr('örneklerin tasarımından gelen beklenen çıktılara göre; gerçek depo için ayrıca ölçülmeli'),
+               comparison=comparison, secondReviewer=tr('tamamlandı') if reviewed else tr("beklemede"),
+               liveTest=tr('beklemede'), members=reviewer, issues=data["issues"], gates=gates)
     HOME.mkdir(parents=True, exist_ok=True)
     (HOME / "report.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     (HOME / "report.md").write_text(markdown(out), encoding="utf-8")
@@ -403,32 +396,31 @@ def report():
 
 def markdown(r):
     lines = ["# ArchGuard AI · Pilot raporu", "",
-             f"Tarih: {time.strftime('%Y-%m-%d %H:%M', time.localtime(r['at']))}", ""]
+             tr('Tarih: {0}', time.strftime('%Y-%m-%d %H:%M', time.localtime(r['at']))), ""]
     scope = r["scope"] or {}
-    lines += ["## Kapsam", "", f"- Depo: {scope.get('repository', '—')}", f"- Karar: {scope.get('decision', '—')}",
-              f"- Ekip: {scope.get('team', '—')}", f"- Sorumlu: {scope.get('owner') or '—'}",
-              f"- Aşama: {scope.get('phase', '—')}", f"- Bitiş koşulu: {scope.get('end', '—')}", ""]
-    lines += ["## Senaryolar", "", "| Senaryo | Sonuç | Süre | Ağ girişimi | Gözlem |", "|---|---|---:|---:|---|"]
+    lines += [tr('## Kapsam'), "", f"- Depo: {scope.get('repository', '—')}", tr('- Karar: {0}', scope.get('decision', '—')),
+              tr('- Ekip: {0}', scope.get('team', '—')), f"- Sorumlu: {scope.get('owner') or '—'}",
+              tr('- Aşama: {0}', scope.get('phase', '—')), tr('- Bitiş koşulu: {0}', scope.get('end', '—')), ""]
+    lines += [tr('## Senaryolar'), "", tr('| Senaryo | Sonuç | Süre | Ağ girişimi | Gözlem |'), "|---|---|---:|---:|---|"]
     for row in r["scenarios"]:
         lines.append(f"| {row['title']} | {tr('geçti') if row['passed'] else tr('kaldı')} | {row['ms']} ms | {row['network']} | "
                      f"{' '.join(row['observations'])} |")
-    lines += ["", f"Yanlış alarm oranı: {'—' if r['falseAlarmPct'] is None else '%' + str(r['falseAlarmPct'])} "
-              f"({r['falseAlarmBasis']}).", ""]
-    lines += ["## Elle inceleme ve araç", ""]
+    lines += ["", tr('Yanlış alarm oranı: {0} ({1}).', '—' if r['falseAlarmPct'] is None else '%' + str(r['falseAlarmPct']), r['falseAlarmBasis']), ""]
+    lines += [tr('## Elle inceleme ve araç'), ""]
     if not r["comparison"]:
         lines.append(tr('Başlangıç ölçümü alınmadı.'))
     for row in r["comparison"]:
         if "status" in row:
             lines.append(f"- {row['scenario']}: {row['status']}")
             continue
-        lines.append(tr('- {0}: elle {1} sn, araç {2} ms · elle kaçırılan: {3} · araçta olmayan: {4} · ekip {5} ({6} / {7})', row['scenario'], row['handSeconds'], row['toolMs'], ', '.join(row['missedByHand']) or 'yok', ', '.join(row['notInTool']) or 'yok', 'doğru' if row['teamMatches'] else 'farklı', row['handTeam'], ', '.join(row['toolTeams']))
+        lines.append(tr('- {0}: elle {1} sn, araç {2} ms · elle kaçırılan: {3} · araçta olmayan: {4} · ekip {5} ({6} / {7})', row['scenario'], row['handSeconds'], row['toolMs'], ', '.join(row['missedByHand']) or tr('yok'), ', '.join(row['notInTool']) or tr('yok'), tr('doğru') if row['teamMatches'] else tr('farklı'), row['handTeam'], ', '.join(row['toolTeams']))
                      + (tr(' · araç çıktısı önceden görülmüştü') if row["primed"] else ""))
-    lines += ["", "## İkinci göz ve canlı test", "", f"- İkinci üye: {r['secondReviewer']}", f"- Canlı test: {r['liveTest']}", ""]
-    lines += ["## Açık sorunlar", ""]
+    lines += ["", tr('## İkinci göz ve canlı test'), "", tr('- İkinci üye: {0}', r['secondReviewer']), tr('- Canlı test: {0}', r['liveTest']), ""]
+    lines += [tr('## Açık sorunlar'), ""]
     lines += [f"- {'**kritik** · ' if i.get('critical') else ''}{i['text']} · sorumlu {i['owner']}"
-              + (" · kapandı" if i.get("closed") else "") for i in r["issues"]] or ["- Kayıtlı sorun yok."]
-    lines += ["", "## Karar", ""]
-    names = dict(yerelKabul="Yerel kabul", saltOkunurDeneme="Salt okunur deneme", yazmaYetkisi="Yazma yetkisi")
+              + (tr(' · kapandı') if i.get("closed") else "") for i in r["issues"]] or [tr('- Kayıtlı sorun yok.')]
+    lines += ["", tr('## Karar'), ""]
+    names = dict(yerelKabul=tr('Yerel kabul'), saltOkunurDeneme="Salt okunur deneme", yazmaYetkisi="Yazma yetkisi")
     for key, gate in r["gates"].items():
         lines.append(f"- **{names[key]}:** {gate['state']}" + (" · eksik: " + "; ".join(gate["missing"]) if gate["missing"] else ""))
     return "\n".join(lines) + "\n"
@@ -470,7 +462,7 @@ def main(argv=None):
             if args.action == "init":
                 HOME.mkdir(parents=True, exist_ok=True)
                 if SCOPE.exists():
-                    raise ValueError(f"{SCOPE} zaten var")
+                    raise ValueError(tr('{0} zaten var', SCOPE))
                 shutil.copyfile(TEMPLATE, SCOPE)
                 print(tr('Oluşturuldu: {0} · sorumlu için: python pilot.py scope owner "Ad Soyad"', SCOPE))
                 return 0
@@ -483,7 +475,7 @@ def main(argv=None):
             problems = scope_problems(load(SCOPE, {}))
             for item in problems:
                 print("  ✗ " + item)
-            print(tr('Sonuç · ') + ("kapsam tamam" if not problems else "kapsam eksik"))
+            print(tr('Sonuç · ') + (tr('kapsam tamam') if not problems else tr('kapsam eksik')))
             return 0 if not problems else 1
         if args.command == "baseline":
             if args.action == "start":
@@ -495,7 +487,7 @@ def main(argv=None):
             names = args.scenarios or list(SCENARIOS)
             unknown = set(names) - set(SCENARIOS)
             if unknown:
-                raise ValueError("Bilinmeyen senaryo: " + ", ".join(sorted(unknown)))
+                raise ValueError(tr('Bilinmeyen senaryo: ') + ", ".join(sorted(unknown)))
             return run(names)
         if args.command == "compare":
             rows = compare()

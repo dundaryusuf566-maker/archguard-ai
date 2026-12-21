@@ -8,6 +8,9 @@
 
 # Belgeler
 + README.md
++ README.en.md
++ docs/en/*.md
++ .mailmap
 + LICENSE
 + NOTICE
 + CHANGELOG.md
@@ -30,6 +33,13 @@
 + tools/*.py
 + tools/release-allowlist.txt
 + tools/history-exemptions.txt
++ tools/license-policy.json
++ tools/schemas/**
++ pyproject.toml
++ locales/*.json
++ Dockerfile
++ .dockerignore
++ .github/workflows/*.yml
 
 # Dil tarayıcıları
 + go-producer/*.go

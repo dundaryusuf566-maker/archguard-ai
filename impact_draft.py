@@ -22,12 +22,12 @@ from pathlib import Path
 from ownership import load_catalog, unique_keys
 
 ROOT = Path(__file__).resolve().parent
-STRENGTH = {"doğrudan": 0, "zincirleme": 1, "varsayımsal": 2}
+STRENGTH = {"doğrudan": 0, "zincirleme": 1, "varsayımsal": 2}  # i18n: data
 NEXT = {
-    "contract": "Alanı zorunlu tutun ya da sözleşmenin yeni sürümünü yayımlayıp tüketiciyi ona taşıyın.",
-    "zincirleme": "Doğrudan tüketicinin düzeltmesini izleyin; bu servisin olay akışını uçtan uca test edin.",
-    "varsayımsal": "Bağlantıyı koddan doğrulayın; kanıt bulunana kadar ekibe bildirim gönderilmez.",
-    "architecture": "Bağımlılığı kaldırın ya da sahibi ve bitiş tarihi olan bir politika istisnası isteyin.",
+    "contract": tr('Alanı zorunlu tutun ya da sözleşmenin yeni sürümünü yayımlayıp tüketiciyi ona taşıyın.'),
+    "zincirleme": tr('Doğrudan tüketicinin düzeltmesini izleyin; bu servisin olay akışını uçtan uca test edin.'),
+    "varsayımsal": tr('Bağlantıyı koddan doğrulayın; kanıt bulunana kadar ekibe bildirim gönderilmez.'),
+    "architecture": tr('Bağımlılığı kaldırın ya da sahibi ve bitiş tarihi olan bir politika istisnası isteyin.'),
 }
 
 
@@ -45,18 +45,18 @@ def contract_exposures(finding):
     impact = finding.get("impact") or {}
     edges = impact.get("edges", [])
     hops = {(e["publisher"]["service"], e["subscriber"]["service"]): e for e in edges}
-    change = "kaldırıldı" if finding.get("change") == "removed" else (finding.get("change") or "değişti")
+    change = tr('kaldırıldı') if finding.get("change") == "removed" else (finding.get("change") or tr('değişti'))
     reason = f"{finding['contract']} · {finding.get('field', '')} {change}".strip()
     advice = (finding.get("repair") or {}).get("manual") or NEXT["contract"]
     for service, degree in sorted(impact.get("degree", {}).items()):
         if degree == 1:
             sites = [f"{hit['file']}:{hit['line']}" for hit in finding.get("consumers", []) if hit["service"] == service]
-            yield dict(service=service, kind="doğrudan", rule=finding.get("rule", ""), reason=reason,
+            yield dict(service=service, kind="doğrudan", rule=finding.get("rule", ""), reason=reason,  # i18n: data
                        path=[finding["contract"], service], evidence=sites, next=advice)
             continue
         chain = impact.get("potential", {}).get(service, [])
         proven = [hops.get(pair) for pair in zip(chain, chain[1:])]
-        kind = "zincirleme" if chain and all(proven) else "varsayımsal"
+        kind = "zincirleme" if chain and all(proven) else "varsayımsal"  # i18n: data
         last = proven[-1] if proven and proven[-1] else None
         yield dict(service=service, kind=kind, rule=finding.get("rule", ""), reason=reason,
                    path=[finding["contract"], *chain],
@@ -79,7 +79,7 @@ def architecture_exposures(report):
         site = (violation.get("evidence") or [{}])[0]
         location = site.get("caller") or site.get("subscriber") or {}
         evidence = [f"{location['file']}:{location['line']}"] if location.get("file") else []
-        yield dict(service=violation["consumer"], kind="doğrudan", rule=violation["rule"],
+        yield dict(service=violation["consumer"], kind="doğrudan", rule=violation["rule"],  # i18n: data
                    reason=f"{violation['rule']} · {' -> '.join(path)}", path=list(path), evidence=evidence,
                    next=NEXT["architecture"])
 
@@ -107,15 +107,15 @@ def drafts(report, catalog):
         services = sorted(draft["services"].values(), key=lambda r: (STRENGTH[r["kind"]], r["service"]))
         sendable = [s for s in services if s["kind"] != "varsayımsal"]
         if draft["team"] is None:
-            status = "katalogda yok" if not draft["catalogued"] else "sahipsiz"
+            status = tr('katalogda yok') if not draft["catalogued"] else tr('sahipsiz')
         elif not draft["teamAri"]:
-            status = "ekip kimliği doğrulanmadı"
+            status = tr('ekip kimliği doğrulanmadı')
         elif not sendable:
-            status = "yalnızca varsayımsal etki"
+            status = tr('yalnızca varsayımsal etki')
         else:
-            status = "gönderilebilir"
+            status = "gönderilebilir"  # i18n: data
         result.append(dict(team=draft["team"], teamAri=draft["teamAri"], status=status,
-                           sendable=status == "gönderilebilir", services=services,
+                           sendable=status == "gönderilebilir", services=services,  # i18n: data
                            counts={kind: sum(s["kind"] == kind for s in services) for kind in STRENGTH}))
     return {"version": 1, "pr": report.get("pullRequest"), "result": report.get("result"),
             "teams": result, "draftsPerTeam": 1}
@@ -124,11 +124,11 @@ def drafts(report, catalog):
 def markdown(document):
     lines = []
     for draft in document["teams"]:
-        lines.append(f"## {draft['team'] or 'Sahipsiz servisler'} · {draft['status']}")
+        lines.append(f"## {draft['team'] or tr('Sahipsiz servisler')} · {draft['status']}")
         for service in draft["services"]:
             lines.append(f"- **{service['service']}** ({service['kind']}, {service['criticality']})")
             for item in service["items"]:
-                evidence = f" · kanıt {', '.join(item['evidence'])}" if item["evidence"] else " · kod kanıtı yok"
+                evidence = tr(' · kanıt {0}', ', '.join(item['evidence'])) if item["evidence"] else tr(' · kod kanıtı yok')
                 lines.append(f"  - {item['reason']} · {' → '.join(item['path'])}{evidence}")
                 lines.append(tr('    Sonraki adım: {0}', item['next']))
         lines.append("")
@@ -146,7 +146,7 @@ def main(argv=None):
         report = json.loads(args.report.read_text(encoding="utf-8-sig"), object_pairs_hook=unique_keys)
         document = drafts(report, load_catalog(args.catalog, args.team_ids))
     except (ValueError, OSError, KeyError, TypeError) as error:
-        print(f"Hata: {error}", file=sys.stderr)
+        print(tr('Hata: {0}', error), file=sys.stderr)
         return 2
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(document, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

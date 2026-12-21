@@ -91,97 +91,97 @@ def validate_document(document, *, complete=True):
         raise PolicyError(tr('Politika {0}: {1}', name, message))
 
     if not isinstance(document, dict):
-        fail("JSON nesnesi olmalı")
+        fail(tr('JSON nesnesi olmalı'))
     if document.get("schema") != SCHEMA:
-        fail(f"desteklenmeyen şema {document.get('schema')!r}; beklenen {SCHEMA}")
+        fail(tr('desteklenmeyen şema {0!r}; beklenen {1}', document.get('schema'), SCHEMA))
     unknown = set(document) - TOP
     if unknown:
         fail("bilinmeyen alan: " + ", ".join(sorted(unknown)))
     if not isinstance(document.get("id"), str) or not ID.match(document["id"]):
-        fail("kimlik harf veya rakamla başlamalı ve yalnızca harf, rakam, . _ : - içermeli")
+        fail(tr('kimlik harf veya rakamla başlamalı ve yalnızca harf, rakam, . _ : - içermeli'))
     scope = document.get("scope")
     if (not isinstance(scope, dict) or set(scope) != {"level", "name"}
             or scope["level"] not in LEVELS or not _text(scope["name"])):
-        fail("scope alanı level (" + ", ".join(LEVELS) + ") ve name içermeli")
+        fail(tr('scope alanı level (') + ", ".join(LEVELS) + tr(') ve name içermeli'))
     if "title" in document and not _text(document["title"]):
-        fail("title boş olamaz")
+        fail(tr('title boş olamaz'))
     defaults = document.get("defaults", {})
     if (not isinstance(defaults, dict) or set(defaults) - {"severity", "owner"}
             or defaults.get("severity", "error") not in SEVERITIES
             or ("owner" in defaults and not _text(defaults["owner"]))):
-        fail("defaults yalnızca geçerli severity ve owner içerebilir")
+        fail(tr('defaults yalnızca geçerli severity ve owner içerebilir'))
     locked = document.get("locked", [])
     if (not isinstance(locked, list) or len(set(locked)) != len(locked)
             or any(item not in SECTIONS for item in locked)):
-        fail("locked yalnızca " + ", ".join(SECTIONS) + " bölümlerini içerebilir")
+        fail(tr('locked yalnızca ') + ", ".join(SECTIONS) + tr(' bölümlerini içerebilir'))
     for section in SECTIONS:
         mapping = document.get(section, {})
         if not isinstance(mapping, dict) or any(not _text(key) for key in mapping):
-            fail(f"{section} geçerli bir eşleme olmalı")
+            fail(tr('{0} geçerli bir eşleme olmalı', section))
         for key, value in mapping.items():
             if section == "allows":
                 if (not isinstance(value, list) or len(set(value)) != len(value)
                         or any(not _text(item) for item in value)):
-                    fail(f"allows.{key} benzersiz katman adlarından oluşan bir liste olmalı")
+                    fail(tr('allows.{0} benzersiz katman adlarından oluşan bir liste olmalı', key))
             elif not _text(value):
-                fail(f"{section}.{key} boş olmayan bir servis veya katman adı olmalı")
+                fail(tr('{0}.{1} boş olmayan bir servis veya katman adı olmalı', section, key))
     seen = set()
     rules = document.get("rules", [])
     if not isinstance(rules, list):
-        fail("rules bir liste olmalı")
+        fail(tr('rules bir liste olmalı'))
     for rule in rules:
         if not isinstance(rule, dict) or set(rule) - RULE_KEYS or not {"id", "type", "from", "to"} <= set(rule):
-            fail("her kural id, type, from ve to içermeli; bilinmeyen alan kabul edilmez")
+            fail(tr('her kural id, type, from ve to içermeli; bilinmeyen alan kabul edilmez'))
         _meta_valid(rule, fail)
         if rule["type"] != "forbidden":
-            fail(f"{rule['id']}: desteklenen kural türü yalnızca forbidden")
+            fail(tr('{0}: desteklenen kural türü yalnızca forbidden', rule['id']))
         if not _text(rule["from"]) or not _text(rule["to"]) or rule["from"] == rule["to"]:
-            fail(f"{rule['id']}: from ve to farklı servisler olmalı")
+            fail(tr('{0}: from ve to farklı servisler olmalı', rule['id']))
         if "disabled" in rule and not isinstance(rule["disabled"], bool):
-            fail(f"{rule['id']}: disabled true veya false olmalı")
+            fail(tr('{0}: disabled true veya false olmalı', rule['id']))
         if rule["id"] in seen:
-            fail(f"yinelenen kural kimliği {rule['id']}")
+            fail(tr('yinelenen kural kimliği {0}', rule['id']))
         seen.add(rule["id"])
     checks = document.get("checks", {})
     if not isinstance(checks, dict) or set(checks) - set(CHECKS):
-        fail("checks yalnızca " + ", ".join(CHECKS) + " denetimlerini içerebilir")
+        fail(tr('checks yalnızca ') + ", ".join(CHECKS) + tr(' denetimlerini içerebilir'))
     for check, meta in checks.items():
         if not isinstance(meta, dict) or set(meta) - META_KEYS:
-            fail(f"checks.{check} yalnızca " + ", ".join(sorted(META_KEYS)) + " içerebilir")
+            fail(tr('checks.{0} yalnızca ', check) + ", ".join(sorted(META_KEYS)) + tr(' içerebilir'))
         _meta_valid(dict(meta, id=meta.get("id", CHECKS[check])), fail)
         identifier = meta.get("id", CHECKS[check])
         if identifier in seen:
-            fail(f"yinelenen kural kimliği {identifier}")
+            fail(tr('yinelenen kural kimliği {0}', identifier))
         seen.add(identifier)
     exceptions = document.get("exceptions", [])
     if not isinstance(exceptions, list):
-        fail("exceptions bir liste olmalı")
+        fail(tr('exceptions bir liste olmalı'))
     names = set()
     for item in exceptions:
         if (not isinstance(item, dict) or set(item) - EXCEPTION_KEYS
                 or not {"id", "rule", "consumer", "provider", "owner", "expires", "reason"} <= set(item)):
-            fail("her istisna id, rule, consumer, provider, owner, expires ve reason içermeli")
+            fail(tr('her istisna id, rule, consumer, provider, owner, expires ve reason içermeli'))
         if not isinstance(item["id"], str) or not ID.match(item["id"]) or item["id"] in names:
-            fail(f"geçersiz veya yinelenen istisna kimliği {item.get('id')!r}")
+            fail(tr('geçersiz veya yinelenen istisna kimliği {0!r}', item.get('id')))
         names.add(item["id"])
         if any(not _text(item[key]) for key in item):
-            fail(f"istisna {item['id']}: alanlar boş olamaz")
+            fail(tr('istisna {0}: alanlar boş olamaz', item['id']))
         if not DAY.match(item["expires"]):
-            fail(f"istisna {item['id']}: expires YYYY-AA-GG biçiminde olmalı")
+            fail(tr('istisna {0}: expires YYYY-AA-GG biçiminde olmalı', item['id']))
         try:
             date.fromisoformat(item["expires"])
         except ValueError:
-            fail(f"istisna {item['id']}: geçersiz bitiş tarihi {item['expires']}")
+            fail(tr('istisna {0}: geçersiz bitiş tarihi {1}', item['id'], item['expires']))
     if "origin" in document and not isinstance(document["origin"], dict):
-        fail("origin bir nesne olmalı")
+        fail(tr('origin bir nesne olmalı'))
     if complete:
         known = ({rule["id"] for rule in rules if not rule.get("disabled")}
                  | {checks.get(check, {}).get("id", identifier) for check, identifier in CHECKS.items()})
         for item in exceptions:
             if item["rule"] not in known:
-                fail(f"istisna {item['id']}: etkin kural bulunamadı {item['rule']}")
+                fail(tr('istisna {0}: etkin kural bulunamadı {1}', item['id'], item['rule']))
         if not document.get("layers"):
-            fail("en az bir servis katmanı gerekli")
+            fail(tr('en az bir servis katmanı gerekli'))
         import erosion  # local import: erosion imports this module
         try:
             erosion.validate_engine(to_engine(document))
@@ -192,14 +192,14 @@ def validate_document(document, *, complete=True):
 
 def _meta_valid(item, fail):
     if not isinstance(item.get("id"), str) or not ID.match(item["id"]):
-        fail(f"geçersiz kural kimliği {item.get('id')!r}")
+        fail(tr('geçersiz kural kimliği {0!r}', item.get('id')))
     if item.get("severity", "error") not in SEVERITIES:
-        fail(f"{item['id']}: severity " + "/".join(SEVERITIES) + " olmalı")
+        fail(f"{item['id']}: severity " + "/".join(SEVERITIES) + tr(' olmalı'))
     if item.get("enforcement", "mandatory") not in ENFORCEMENT:
-        fail(f"{item['id']}: enforcement " + "/".join(ENFORCEMENT) + " olmalı")
+        fail(f"{item['id']}: enforcement " + "/".join(ENFORCEMENT) + tr(' olmalı'))
     for key in TEXT_KEYS:
         if key in item and not _text(item[key]):
-            fail(f"{item['id']}: {key} boş olamaz")
+            fail(tr('{0}: {1} boş olamaz', item['id'], key))
 
 
 def _rule_id(source, target, taken):
@@ -367,15 +367,15 @@ def preview(scans, current, candidate, catalog=None):
 def preview_lines(result):
     def name(item):
         if item is None:
-            return "politika yok"
-        return item["id"] + (f" sürüm {item['version']}" if "version" in item else "") + f" ({item['digest'][:19]})"
-    score = lambda value: "ölçülemedi" if value is None else f"{value:g}/100"
+            return tr('politika yok')
+        return item["id"] + (tr(' sürüm {0}', item['version']) if "version" in item else "") + f" ({item['digest'][:19]})"
+    score = lambda value: tr('ölçülemedi') if value is None else f"{value:g}/100"
     yield tr('Politika önizlemesi · {0} -> {1}', name(result['current']), name(result['candidate']))
     yield f"Mimari uyum · {score(result['score']['current'])} -> {score(result['score']['candidate'])}"
     yield (tr('Yeni {0} · Kapanan {1} · İstisnaya alınan {2} · Değişmeyen {3} · Önemi değişen {4}', len(result['introduced']), len(result['resolved']), len(result['waived']), result['unchanged'], len(result['severityChanges'])))
     for team, counts in result["teams"].items():
         yield tr('Takım {0} · yeni {1} · kapanan {2} · istisna {3}', team, counts['introduced'], counts['resolved'], counts['waived'])
-    for label, items in (("Yeni", result["introduced"]), ("Kapanan", result["resolved"]), ("İstisna", result["waived"])):
+    for label, items in ((tr("Yeni"), result["introduced"]), (tr("Kapanan"), result["resolved"]), (tr('İstisna'), result["waived"])):
         for item in items:
             yield (f"{label} · {item.get('ruleId', item['rule'])} · {item['consumer']} -> {item['provider']} · "
                    f"{item['kind']} · {item['topic']}")
@@ -392,7 +392,7 @@ def _relaxations(old, new):
     if new.get("disabled") and not old.get("disabled"):
         reasons.append(tr('devre dışı bırakıldı'))
     if new["enforcement"] == "advisory" and old["enforcement"] == "mandatory":
-        reasons.append("zorunluluk tavsiyeye indirildi")
+        reasons.append(tr('zorunluluk tavsiyeye indirildi'))
     if SEVERITIES.index(new["severity"]) < SEVERITIES.index(old["severity"]):
         reasons.append(tr('önem {0} -> {1} düşürüldü', old['severity'], new['severity']))
     return reasons
@@ -434,7 +434,7 @@ def merge(documents):
                     locker = locks.get(section)
                     if locker is not None and rank(locker) < rank(document) and not narrowing:
                         raise PolicyError(tr('{0}: {1}.{2} {3} tarafından kilitlendi; alt kapsam yalnızca yeni anahtar ekleyebilir', label(document), section, key, label(locker))
-                                          + (" veya izinleri daraltabilir" if section == "allows" else ""))
+                                          + (tr(' veya izinleri daraltabilir') if section == "allows" else ""))
                     if section == "allows" and not narrowing:
                         layer_rule = checks.get("layer")
                         if layer_rule is None or layer_rule["enforcement"] == "mandatory":
@@ -563,7 +563,7 @@ class PolicyStore:
         try:
             handle = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
         except FileExistsError:
-            raise PolicyBusy(f"Politika deposu başka bir işlem tarafından kullanılıyor: {lock}") from None
+            raise PolicyBusy(tr('Politika deposu başka bir işlem tarafından kullanılıyor: {0}', lock)) from None
         try:
             os.write(handle, str(os.getpid()).encode())
             os.close(handle)
@@ -608,7 +608,7 @@ class PolicyStore:
     # -- operations
     def create_draft(self, document, author, *, base=CURRENT):
         if not _text(author):
-            raise Unauthorized("Taslak için yazar gerekli")
+            raise Unauthorized(tr('Taslak için yazar gerekli'))
         validate_document(document, complete=False)
         day = date.fromisoformat(self.clock()[:10])
         stale = [item["id"] for item in document.get("exceptions", []) if date.fromisoformat(item["expires"]) < day]
@@ -636,9 +636,9 @@ class PolicyStore:
             if self.state(number) != "draft":
                 raise PolicyError(tr('Sürüm {0} taslak değil', number))
             if approver == record["author"]:
-                raise Unauthorized("Taslağı hazırlayan kişi kendi taslağını onaylayamaz")
+                raise Unauthorized(tr('Taslağı hazırlayan kişi kendi taslağını onaylayamaz'))
             if approver not in self.approvers:
-                raise Unauthorized(f"{approver} politika onaylama yetkisine sahip değil")
+                raise Unauthorized(tr('{0} politika onaylama yetkisine sahip değil', approver))
             record.update(approvedBy=approver, approvedAt=self.clock(), approvedDigest=record["digest"],
                           **self._who("approver"))
             if note:
@@ -655,10 +655,9 @@ class PolicyStore:
             if state != "approved":
                 raise PolicyError(tr('Sürüm {0} yürürlüğe alınamaz: durum {1}', number, state))
             if actor not in self.activators:
-                raise Unauthorized(f"{actor} politika yayınlama yetkisine sahip değil")
+                raise Unauthorized(tr('{0} politika yayınlama yetkisine sahip değil', actor))
             if record["base"] != head["active"]:
-                raise StaleDraft(f"Sürüm {number}, {record['base']} temel alınarak hazırlandı; yürürlükteki sürüm "
-                                 f"{head['active']}. Taslağı güncel sürümden yeniden oluşturun.")
+                raise StaleDraft(tr('Sürüm {0}, {1} temel alınarak hazırlandı; yürürlükteki sürüm {2}. Taslağı güncel sürümden yeniden oluşturun.', number, record['base'], head['active']))
             previous = head["active"]
             head = {"active": number, "policyId": record["policyId"], "digest": record["digest"],
                     "activations": head["activations"] + [dict(version=number, at=self.clock(), by=actor,
@@ -673,7 +672,7 @@ class PolicyStore:
             raise PolicyError(tr('Geri alma için gerekçe gerekli'))
         with self._locked():
             if actor not in self.activators:
-                raise Unauthorized(f"{actor} politika geri alma yetkisine sahip değil")
+                raise Unauthorized(tr('{0} politika geri alma yetkisine sahip değil', actor))
             head = self.head()
             current = head["active"]
             forward = [item for item in head["activations"] if item["version"] == current and not item.get("rollback")]
@@ -831,7 +830,7 @@ def main(argv=None):
         print(tr('Kimlik doğrulaması için python tools/project.py security çalıştırın.'), file=sys.stderr)
         return 2
     except (PolicyError, ValueError, OSError) as error:
-        print(f"Hata: {error}", file=sys.stderr)
+        print(tr('Hata: {0}', error), file=sys.stderr)
         return 2
     return 0
 

@@ -28,16 +28,16 @@ def plan(base, proposed):
             or not isinstance(schema.get("properties"), dict)
             or type(schema.get("additionalProperties", True)) is not bool
             for schema in (base, proposed))):
-        return {"manual": "Karmaşık veya farklı sözleşmeler için elle inceleme gerekli."}
+        return {"manual": tr('Karmaşık veya farklı sözleşmeler için elle inceleme gerekli.')}
     changes = []
     for key in missing:
         old = base["properties"].get(key)
         if (not isinstance(old, dict) or set(old) - {"type", "title", "description"}
                 or old.get("type") not in ("string", "number", "integer", "boolean")):
-            return {"manual": "Alan tanımı otomatik geri yükleme kapsamı dışında."}
+            return {"manual": tr('Alan tanımı otomatik geri yükleme kapsamı dışında.')}
         restore = key not in proposed["properties"]
         if not restore and proposed["properties"][key] != old:
-            return {"manual": "İsteğe bağlı alanın tanımı da değişmiş. Önce tanımları uzlaştırın."}
+            return {"manual": tr('İsteğe bağlı alanın tanımı da değişmiş. Önce tanımları uzlaştırın.')}
         changes.append({"field": key, "type": old["type"], "restore": restore})
     return {"changes": changes}
 
@@ -105,7 +105,7 @@ def run(published, target, approval=None):
         digest.update(hashlib.sha256(part).digest())
     code = digest.hexdigest()
     print("\n".join(difflib.unified_diff(text.splitlines(), updated.splitlines(),
-                                        fromfile=str(target), tofile="Öneri", lineterm="")))
+                                        fromfile=str(target), tofile=tr("Öneri"), lineterm="")))
     with tempfile.TemporaryDirectory(dir=target.parent if approval else None) as tmp:
         candidate = Path(tmp) / "candidate.json"
         candidate.write_bytes(after)

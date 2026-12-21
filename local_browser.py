@@ -3,6 +3,7 @@
 ARCHGUARD_BROWSER wins when set: a path to chrome/chromium/msedge, or "off" to disable the test.
 Otherwise the usual install locations are searched, so a fresh console needs no setup.
 """
+from i18n import tr
 import os
 import shutil
 import sys
@@ -10,7 +11,7 @@ from pathlib import Path
 
 NAMES = ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome", "msedge",
          "microsoft-edge")
-OFF = {"0", "off", "false", "no", "kapalı", "kapali"}
+OFF = {"0", "off", "false", "no", "kapalı", "kapali"}  # i18n: data (values the user types)
 
 
 def candidates(environ=None, platform=None):
@@ -34,19 +35,19 @@ def find(environ=None, platform=None, which=shutil.which):
     environ = os.environ if environ is None else environ
     chosen = (environ.get("ARCHGUARD_BROWSER") or "").strip().strip('"')
     if chosen.casefold() in OFF:
-        return None, "ARCHGUARD_BROWSER ile kapatıldı"
+        return None, tr('ARCHGUARD_BROWSER ile kapatıldı')
     if chosen:
         if Path(chosen).is_file():
             return chosen, "ARCHGUARD_BROWSER"
-        return None, f"ARCHGUARD_BROWSER bulunamadı: {chosen}"
+        return None, tr('ARCHGUARD_BROWSER bulunamadı: {0}', chosen)
     for name in NAMES:
         path = which(name)
         if path:
             return path, "PATH"
     for path in candidates(environ, platform):
         if path.is_file():
-            return str(path), "standart klasör"
-    return None, "Chrome, Chromium veya Edge bulunamadı"
+            return str(path), tr('standart klasör')
+    return None, tr('Chrome, Chromium veya Edge bulunamadı')
 
 
 def path():

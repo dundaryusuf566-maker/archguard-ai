@@ -11,12 +11,12 @@ def checkpoints(repos, timeline, git):
     """Resolve each intermediate release against already pinned comparison endpoints."""
     start = {name: cfg["ancestor"] for name, cfg in repos.items()}
     end = {name: cfg["head"] for name, cfg in repos.items()}
-    points = [("Başlangıç", start)]
+    points = [(tr('Başlangıç'), start)]
     if timeline is not None:
         rows = json.loads(timeline.read_bytes(), object_pairs_hook=unique_keys)
         if not isinstance(rows, list):
             raise ValueError(tr('Ara sürümler bir JSON listesi olmalı'))
-        labels = {"Başlangıç", "Hedef"}
+        labels = {tr('Başlangıç'), tr('Hedef')}
         for row in rows:
             if (not isinstance(row, dict) or set(row) != {"label", "refs"}
                     or not isinstance(row["label"], str) or not row["label"].strip()
@@ -39,7 +39,7 @@ def checkpoints(repos, timeline, git):
             if selected == previous or selected == end:
                 raise ValueError(tr('{0}: yinelenen sürüm', label))
             points.append((label, selected))
-    return points + [("Hedef", end)]
+    return points + [(tr('Hedef'), end)]
 
 
 def reachability(services, edges):

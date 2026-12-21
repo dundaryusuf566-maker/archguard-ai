@@ -19,10 +19,10 @@ def window():
     email = ttk.Entry(frame, width=54)
     email.pack(fill="x", pady=(4, 12))
     email.insert(0, os.getenv("CONFLUENCE_EMAIL", ""))
-    ttk.Label(frame, text="API belirteci · Ctrl+V veya Yapıştır düğmesini kullan").pack(anchor="w")
+    ttk.Label(frame, text=tr('API belirteci · Ctrl+V veya Yapıştır düğmesini kullan')).pack(anchor="w")
     secret = ttk.Entry(frame, show="●", exportselection=False)
     secret.pack(fill="x", pady=6)
-    status = ttk.Label(frame, text="Belirteç kaydedilmez.", wraplength=390)
+    status = ttk.Label(frame, text=tr('Belirteç kaydedilmez.'), wraplength=390)
     status.pack(anchor="w", pady=8)
 
     def paste():
@@ -31,18 +31,18 @@ def window():
         secret.event_generate("<<Paste>>")
 
     menu = tk.Menu(root, tearoff=False)
-    menu.add_command(label="Yapıştır", command=paste)
+    menu.add_command(label=tr('Yapıştır'), command=paste)
     secret.bind("<Button-3>", lambda event: menu.tk_popup(event.x_root, event.y_root))
 
     def submit(rovo=False):
         address, token = email.get().strip(), secret.get().strip()
         if not address or not token:
-            status.configure(text="E-posta ve belirteç gerekli.")
+            status.configure(text=tr('E-posta ve belirteç gerekli.'))
             return
         secret.delete(0, "end")
         submit_button.state(["disabled"])
         prepare_button.state(["disabled"])
-        status.configure(text="Confluence okunuyor…")
+        status.configure(text=tr('Confluence okunuyor…'))
         root.update_idletasks()
         try:
             if rovo:
@@ -54,21 +54,21 @@ def window():
                 path.parent.mkdir(exist_ok=True)
                 with path.open("x", encoding="utf-8") as output:
                     json.dump(data, output, ensure_ascii=False, indent=2)
-                message = f"Kaynak hazır: lab-local/{path.name}. Rovo'ya gönderilmedi."
+                message = tr("Kaynak hazır: lab-local/{0}. Rovo'ya gönderilmedi.", path.name)
             else:
                 rule, _ = sync_decision(address, token)
-                message = f"ADR-017 eşitlendi. Sürüm {rule['version']}. Pencereyi kapatabilirsin."
+                message = tr('ADR-017 eşitlendi. Sürüm {0}. Pencereyi kapatabilirsin.', rule['version'])
         except (OSError, ValueError) as error:
-            status.configure(text=f"Eşitleme başarısız. {error}")
+            status.configure(text=tr('Eşitleme başarısız. {0}', error))
             submit_button.state(["!disabled"])
             prepare_button.state(["!disabled"])
         else:
             status.configure(text=message)
 
-    ttk.Button(frame, text="Yapıştır", command=paste).pack(side="left")
-    submit_button = ttk.Button(frame, text="Eşitle", command=submit)
+    ttk.Button(frame, text=tr('Yapıştır'), command=paste).pack(side="left")
+    submit_button = ttk.Button(frame, text=tr('Eşitle'), command=submit)
     submit_button.pack(side="right")
-    prepare_button = ttk.Button(frame, text="Rovo metni hazırla", command=lambda: submit(True))
+    prepare_button = ttk.Button(frame, text=tr('Rovo metni hazırla'), command=lambda: submit(True))
     prepare_button.pack(side="right", padx=6)
     root.after(150, secret.focus_force)
     root.mainloop()

@@ -182,7 +182,7 @@ def run_tests(folder, command):
         tail = (result.stdout + result.stderr).strip().splitlines()[-15:]
         return result.returncode, tail
     except subprocess.TimeoutExpired:
-        return "timeout", [f"{TEST_TIMEOUT} saniyede tamamlanmadı"]
+        return "timeout", [tr('{0} saniyede tamamlanmadı', TEST_TIMEOUT)]
     except OSError as error:
         return "error", [str(error)]
 
@@ -211,14 +211,13 @@ def compare_tests(root, candidates, manual, command):
                 edge = (candidate["delta"]["resolved"] or [{}])[0]
                 manual.append(dict(consumer=edge.get("consumer"), provider=edge.get("provider"), kind="import",
                                    target=candidate["original"], cycle=edge.get("path", []), file=candidate["file"],
-                                   advice="Yama mimari ihlali gideriyor ama proje testlerini bozuyor. "
-                                          "Değişikliği elle yapın ve test çıktısını inceleyin.",
+                                   advice=tr('Yama mimari ihlali gideriyor ama proje testlerini bozuyor. Değişikliği elle yapın ve test çıktısını inceleyin.'),
                                    tests=candidate["tests"]))
             else:
                 kept.append(candidate)
         if before != 0:
             for candidate in kept:
-                candidate["tests"]["note"] = ("Testler yamadan önce de başarısızdı; karşılaştırma güvenilir değil. "
+                candidate["tests"]["note"] = (tr('Testler yamadan önce de başarısızdı; karşılaştırma güvenilir değil. ')
                                               + " / ".join(before_tail[-3:]))
     return kept
 
@@ -271,9 +270,9 @@ def preview(root, files, policy_bytes):
                               and key(v) == key(edge)), [])
                 manual.append(dict(consumer=edge["consumer"], provider=edge["provider"], kind=edge["kind"],
                                    target=edge["target"], cycle=cycle,
-                                   advice="Ortak tanımı bağımsız bir modüle taşıyıp tüketicileri güncelleyin."
+                                   advice=tr('Ortak tanımı bağımsız bir modüle taşıyıp tüketicileri güncelleyin.')
                                    if edge["kind"] == "import" else
-                                   "Çağrının yönünü ve eşzamanlı yanıt gereksinimini inceleyin."))
+                                   tr('Çağrının yönünü ve eşzamanlı yanıt gereksinimini inceleyin.')))
     covered = {key(v) for c in candidates for v in c["delta"]["resolved"]
                if not any(key(other) == key(v) for other in c["delta"]["after"]["violations"])}
     return before, candidates, [m for m in manual if key(m) not in covered]

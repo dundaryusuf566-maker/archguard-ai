@@ -229,3 +229,16 @@ class PackageTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RealAllowlistTest(unittest.TestCase):
+    """Every tracked file of this repository must be covered by tools/release-allowlist.txt, and every rule must
+    match something. Without this test a new file (e.g. docs/en/*.md) only fails at release time."""
+
+    def test_every_tracked_file_has_a_rule(self):
+        root = Path(__file__).resolve().parent
+        rules = rp.load_rules((root / rp.ALLOWLIST).read_text(encoding="utf-8"))
+        included, excluded, unreviewed, unused = rp.select(set(release.tracked_files()), rules)
+        self.assertEqual(unreviewed, [], "add a '+' or '-' rule to tools/release-allowlist.txt")
+        self.assertEqual(unused, [])
+        self.assertEqual([name for name in included if rp.forbidden(name)], [])

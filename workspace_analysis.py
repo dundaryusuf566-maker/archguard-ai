@@ -155,7 +155,7 @@ def tree_id(repo, commit, directory):
     meta, _ = entries.split(b"\t", 1)
     mode, kind, oid = meta.split()
     if kind != b"tree":
-        raise ValueError(f"{directory}: kaynak dizini bekleniyor")
+        raise ValueError(tr('{0}: kaynak dizini bekleniyor', directory))
     return oid.decode()
 
 
@@ -340,7 +340,7 @@ def analyze(manifest, policy, catalog, cache_dir=None, timeline=None, workers=1,
         pubs = [p for scan in old.scans for p in scan["publications"] if p["topic"] == key]
         readers = [dict(s, subscriptionLine=s["line"]) for scan in new.scans
                    for s in scan["subscriptions"] if s["topic"] == key]
-        findings.append(dict(contract=key, path=old.contracts[key][0], rule="Sözleşme silindi",
+        findings.append(dict(contract=key, path=old.contracts[key][0], rule=tr('Sözleşme silindi'),
                              change="deleted", risk="high", producers=pubs, consumers=readers))
     if old.api:
         from api_links import breaking

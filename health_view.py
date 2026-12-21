@@ -1,21 +1,22 @@
 """Offline, script-free health report for a single authorized snapshot."""
+from i18n import tr
 from observability import timestamp
 
 MESSAGES = {
-    "open": "Geçici hatalar nedeniyle taramalar duraklatıldı.",
-    "half-open": "Bekleme süresi doldu. Sonraki tarama tek denemeyle çalışacak.",
-    "interrupted": "Yarım kalmış işlem var. Sonraki yetkili tarama güncel kaynaklardan başlayacak.",
-    "quota_unknown": "Güncel yerel sayaç yok. Kota kullanımı bilinmiyor.",
-    "quota_stop": "Bir sonraki istek %75 sınırına ulaşır veya aşar. Yerel bütçe kapalı.",
-    "quota_near": "Yerel istek kullanımı %70’e ulaştı. Yeni işleri planlamadan önce bütçeyi kontrol edin.",
-    "empty": "Son 24 saatte ölçülmüş tarama yok.",
-    "failure": "Son tarama tamamlanamadı. Depoları ve çalışma alanı ayarlarını kontrol edin.",
-    "repeated": "Son taramalarda en az iki işlem hatası var. Denetim kayıtlarını inceleyin.",
-    "slow": "Son tarama önceki başarılı taramaların ortanca süresinin en az iki katına çıktı.",
-    "memory": "Son taramada örneklenen bellek 1 GiB sınırına ulaştı.",
-    "memory_unknown": "Bellek ölçümü yok. Yerel perf kurulumunu kontrol edin.",
+    "open": tr('Geçici hatalar nedeniyle taramalar duraklatıldı.'),
+    "half-open": tr('Bekleme süresi doldu. Sonraki tarama tek denemeyle çalışacak.'),
+    "interrupted": tr('Yarım kalmış işlem var. Sonraki yetkili tarama güncel kaynaklardan başlayacak.'),
+    "quota_unknown": tr('Güncel yerel sayaç yok. Kota kullanımı bilinmiyor.'),
+    "quota_stop": tr('Bir sonraki istek %75 sınırına ulaşır veya aşar. Yerel bütçe kapalı.'),
+    "quota_near": tr('Yerel istek kullanımı %70’e ulaştı. Yeni işleri planlamadan önce bütçeyi kontrol edin.'),
+    "empty": tr('Son 24 saatte ölçülmüş tarama yok.'),
+    "failure": tr('Son tarama tamamlanamadı. Depoları ve çalışma alanı ayarlarını kontrol edin.'),
+    "repeated": tr('Son taramalarda en az iki işlem hatası var. Denetim kayıtlarını inceleyin.'),
+    "slow": tr('Son tarama önceki başarılı taramaların ortanca süresinin en az iki katına çıktı.'),
+    "memory": tr('Son taramada örneklenen bellek 1 GiB sınırına ulaştı.'),
+    "memory_unknown": tr('Bellek ölçümü yok. Yerel perf kurulumunu kontrol edin.'),
 }
-LABEL = {"clean": "Temiz", "finding": "Bulgu", "error": "İşlem hatası"}
+LABEL = {"clean": "Temiz", "finding": "Bulgu", "error": tr('İşlem hatası')}
 
 
 def val(n, unit=""):
@@ -25,10 +26,10 @@ def val(n, unit=""):
 def render(data, demo=False):
     rows, q = data["rows"], data["quota"]
     cards = [("Tarama", data["scans"], f'{data["flagged"]} mimari bulgulu'),
-             ("İşlem hatası", data["errors"], "Tamamlanamayan taramalar"),
-             ("P95 süre", val(data["p95"], " ms"), "Tamamlanan taramalar"),
-             ("Bellek zirvesi", val(data["peak"], " MiB"), "Örneklenen süreç ağacı"),
-             ("Önbellek isabeti", val(data["cache"], "%"), "Kalıcı önbellek")]
+             (tr('İşlem hatası'), data["errors"], "Tamamlanamayan taramalar"),
+             (tr('P95 süre'), val(data["p95"], " ms"), "Tamamlanan taramalar"),
+             ("Bellek zirvesi", val(data["peak"], " MiB"), tr('Örneklenen süreç ağacı')),
+             (tr('Önbellek isabeti'), val(data["cache"], "%"), tr('Kalıcı önbellek'))]
     tiles = "".join(f"<article>{label}<strong>{v}</strong><small>{note}</small></article>"
                     for label, v, note in cards)
     alerts = "".join(f"<li>{MESSAGES[a]}</li>" for a in data["alerts"])
@@ -41,7 +42,7 @@ def render(data, demo=False):
         Kalan bekleme {state["retryAfter"]} sn · Yeniden deneme {sum(r["retries"] for r in rows)}
         · Yenilenen önbellek kaydı {sum(r["repairs"] for r in rows)}
         · Kesinti sonrası başlangıç {sum(r["restarted"] for r in rows)}</article>"""
-    status = "Müdahale gerekli" if danger else "Kontrol gerekli" if alerts else "Normal"
+    status = tr('Müdahale gerekli') if danger else tr('Kontrol gerekli') if alerts else "Normal"
     budget = "<h2>Kullanım bilinmiyor</h2>"
     if q["state"] != "unknown":
         pct = 100*q["used"]/q["limit"]
@@ -59,7 +60,7 @@ def render(data, demo=False):
         table = f"""<tr><td>{i:02}</td><td>{timestamp(r['at'])}</td><td><span class="{key}">{label}</span></td>
         <td>{val(r['ms'])}</td><td>{val(r['cpu'])}</td><td>{val(r['rss'])}</td>
         <td>{r['hits']} / {r['misses']}</td></tr>""" + table
-    mode = "DEMO · ÖRNEK KOTA VE KONTROLLÜ HATA" if demo else "YEREL · ANLIK RAPOR"
+    mode = tr('DEMO · ÖRNEK KOTA VE KONTROLLÜ HATA') if demo else "YEREL · ANLIK RAPOR"
     return f"""<!doctype html><html lang="tr"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
@@ -84,7 +85,7 @@ details{{overflow:auto}}summary{{font-size:18px;font-weight:600;cursor:pointer;m
 <small>Son 24 saat · En fazla 100 tarama · {timestamp(data['at'])}</small></div></header>
 <main><aside><b>{status}</b><ul>{alerts}</ul></aside><div class="tiles">{tiles}</div>
 <section><article><h2>Tarama süreleri <small> · ms</small></h2>
-<div class="plot">{bars or 'Ölçüm yok'}</div><div class="axis"><span>En eski</span><span>En yeni</span></div>
+<div class="plot">{bars or tr('Ölçüm yok')}</div><div class="axis"><span>En eski</span><span>En yeni</span></div>
 <span class="clean">Temiz</span> <span class="finding">Bulgu</span> <span class="error">İşlem hatası</span></article>
 <article><h2>Yerel istek bütçesi</h2>{budget}<p><small>Atlassian fatura veya kota verisi içermez.</small></p></article></section>
 {recovery}<article><details open><summary>Tarama geçmişi</summary><table><thead><tr><th>#</th><th>Bitiş</th><th>Sonuç</th>

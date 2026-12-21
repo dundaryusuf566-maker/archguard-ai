@@ -46,7 +46,7 @@ python tools/release.py clean-check --package lab-local/release/ArchGuard-AI-0.1
 | Karar metni | Confluence ADR sayfası okunur | Rovo'ya yalnızca numaralı bölüm metni gider; kod ve hazır kural satırı gitmez. |
 | Kota ve hazırlık bilgisi | `lab-local/quota.json`, `rovo-readiness.json` | Hayır; kişinin elle girdiği değerlerdir. |
 
-Saklama süreleri ve sorumluları: `examples/retention.json`; özet [güvenlik kılavuzunda](../examples/security.md).
+Saklama süreleri ve sorumluları: `examples/retention.json`; özet [güvenlik kılavuzunda](../examples/security.md). Bütün ağ bağlantılarının ve kişisel veri içerebilecek çıktıların listesi: [Veri işleme](Veri-Isleme.md).
 
 ## Erişimi kaldırma
 

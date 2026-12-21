@@ -1,4 +1,5 @@
 # Render the roadmap PDF from docs/plan-data.json:
+# i18n: skip-module · this module renders the Turkish roadmap PDF; its text stays Turkish on purpose.
 #   python tools/project.py docs      (once: pinned reportlab from requirements-docs.txt under .ci-bin/docs)
 #   python tools/render_plan.py [--date "17 ARALIK 2026"] [--out output/pdf/ArchGuard-AI-Yol-Haritasi.pdf]
 # Arial is used when present; Liberation Sans has identical metrics and keeps the layout on Linux.

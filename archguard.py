@@ -97,7 +97,7 @@ def compare(base, proposed, consumers, producers, path, findings, decision=None,
         for chain in finding["impact"]["potential"].values():
             print(tr('  Olası dolaylı etki ({0}. derece) | ', len(chain)) + " -> ".join(chain))
     if not lost:
-        print(f"{label}: Mevcut zorunlu alanlar korundu.")
+        print(tr('{0}: Mevcut zorunlu alanlar korundu.', label))
     return 1 if lost else 0
 
 

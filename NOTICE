@@ -4,3 +4,10 @@ Copyright 2026 Yusuf Dündar
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 
 Third-party components installed by the setup commands keep their own licenses.
+The full list, with licences and hashes, is the SBOM written by `python tools/project.py sbom`.
+
+Files copied unchanged into this repository:
+- tools/schemas/sarif-schema-2.1.0.json: OASIS Static Analysis Results Interchange Format (SARIF) 2.1.0 JSON
+  schema, Copyright OASIS Open, published under the OASIS IPR Policy.
+- tools/schemas/cyclonedx/*.schema.json: CycloneDX 1.6.1 JSON schemas, Copyright OWASP Foundation, Apache
+  License 2.0 (https://github.com/CycloneDX/specification).

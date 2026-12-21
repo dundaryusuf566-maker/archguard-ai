@@ -110,15 +110,15 @@ class Run:
         reports = {}
         for vault in VAULTS:
             code, result, _ = self.call(vault, "ops", "scan")
-            self.check(f"tarama · {'/'.join(vault)}", code == 1 and result["repositories"] == 3,
-                       f"aynı üç depo adı: checkout, accounting, analytics · rapor {result['report'][:8]}…")
+            self.check(tr('tarama · {0}', '/'.join(vault)), code == 1 and result["repositories"] == 3,
+                       tr('aynı üç depo adı: checkout, accounting, analytics · rapor {0}…', result['report'][:8]))
             reports[vault] = result["report"]
         item = reports[a]
 
         for target in (b, g):
             code, _, err = self.call(target, "rev", "summary", item, session_of=a)
-            self.check(f"yanlış kuruluş · acme/alpha oturumu → {'/'.join(target)}",
-                       code == 2 and "başka bir kuruluşa ait" in err, "reddedildi (wrong-organization)")
+            self.check(tr('yanlış kuruluş · acme/alpha oturumu → {0}', '/'.join(target)),
+                       code == 2 and (tr("Oturum başka bir kuruluşa ait; istenen kuruluş için yetki yok") in err or tr("Kullanıcı dizini başka bir kuruluşa ait") in err), "reddedildi (wrong-organization)")
 
         twin = self.vault(b)
         with twin.db:
@@ -126,14 +126,14 @@ class Run:
         twin.db.close()
         _, mine, _ = self.call(a, "rev", "summary", item)
         _, theirs, _ = self.call(b, "rev", "summary", item)
-        self.check("aynı rapor adı · iki kasa", mine["result"] != theirs["result"] == "BETA-OWN-COPY",
-                   "aynı kimlikli rapor her kasada kendi içeriğini döndürdü")
+        self.check(tr('aynı rapor adı · iki kasa'), mine["result"] != theirs["result"] == "BETA-OWN-COPY",
+                   tr('aynı kimlikli rapor her kasada kendi içeriğini döndürdü'))
 
         self.admin("user", "revoke", "acme", "alpha", "rev")
         code, _, err = self.call(a, "rev", "summary", item)
-        self.check("erişim kaldırıldı · sonraki istek", code == 2 and "erişimi kaldırıldı" in err, "reddedildi")
+        self.check(tr('erişim kaldırıldı · sonraki istek'), code == 2 and tr("Kullanıcının erişimi kaldırıldı") in err, "reddedildi")
         code, _, _ = self.call(b, "rev", "summary", item)
-        self.check("erişim kaldırıldı · diğer kuruluş etkilenmedi", code == 0, "acme/beta inceleyicisi okuyabildi")
+        self.check(tr('erişim kaldırıldı · diğer kuruluş etkilenmedi'), code == 0, "acme/beta inceleyicisi okuyabildi")
 
         backup_before_rekey = self.home / "backup-acme-alpha-key1.sqlite"
         shutil.copyfile(self.home / "acme" / "alpha" / ss.DB, backup_before_rekey)
@@ -144,35 +144,35 @@ class Run:
         with redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO()) as err:
             code = ss.main(["acme", "alpha", "rekey"])
         self.outputs += [out.getvalue(), err.getvalue()]
-        self.check("anahtar değişimi · acme/alpha", code == 0, json.loads(out.getvalue())["retired"])
+        self.check(tr('anahtar değişimi · acme/alpha'), code == 0, json.loads(out.getvalue())["retired"])
         code, _, err = self.call(a, "aud", "audit", master=old)
-        self.check("anahtar değişimi · eski anahtar reddedildi", code == 2 and "iptal edildi" in err, "acme/alpha")
+        self.check(tr('anahtar değişimi · eski anahtar reddedildi'), code == 2 and tr("Bu anahtar iptal edildi (sürüm {0}); kasa şimdi anahtar sürümü {1} ile açılıyor").split("{0}")[0] in err, "acme/alpha")
         for other in (b, g):
             code, _, _ = self.call(other, "aud", "audit")
-            self.check(f"anahtar değişimi · {'/'.join(other)} etkilenmedi", code == 0, "kendi anahtarıyla açıldı")
+            self.check(tr('anahtar değişimi · {0} etkilenmedi', '/'.join(other)), code == 0, tr('kendi anahtarıyla açıldı'))
         code, result, _ = self.call(a, "aud", "audit")
-        self.check("anahtar değişimi · yeni anahtarla okundu", code == 0 and result[-1]["action"] == "rekey",
-                   "denetim kaydı taşındı")
+        self.check(tr('anahtar değişimi · yeni anahtarla okundu'), code == 0 and result[-1]["action"] == "rekey",
+                   tr('denetim kaydı taşındı'))
 
         backup = self.home / "backup-acme-beta.sqlite"
         shutil.copyfile(self.home / "acme" / "beta" / ss.DB, backup)
         code, _, _ = self.call(b, "adm", "delete", item)
         self.check("rapor silindi · acme/beta", code == 0, item[:8] + "…")
         code, _, _ = self.call(b, "rev", "summary", item)
-        self.check("rapor silindi · artık okunmuyor", code == 2, "acme/beta")
+        self.check(tr('rapor silindi · artık okunmuyor'), code == 2, "acme/beta")
         code, _, _ = self.call(a, "adm", "summary", item)
-        self.check("rapor silindi · aynı adlı rapor diğer kasada duruyor", code == 0, "acme/alpha")
+        self.check(tr('rapor silindi · aynı adlı rapor diğer kasada duruyor'), code == 0, "acme/alpha")
         shutil.copyfile(backup, self.home / "acme" / "beta" / ss.DB)
         code, restored, _ = self.call(b, "rev", "summary", item)
-        self.check("geri yükleme · yedekten dönen rapor okunuyor", code == 0 and restored["result"] == "BETA-OWN-COPY",
-                   "acme/beta kendi anahtarıyla")
+        self.check(tr('geri yükleme · yedekten dönen rapor okunuyor'), code == 0 and restored["result"] == "BETA-OWN-COPY",
+                   tr('acme/beta kendi anahtarıyla'))
         restore_dir = self.home / "restore-check" / "acme" / "alpha"
         restore_dir.mkdir(parents=True)
         shutil.copyfile(backup_before_rekey, restore_dir / ss.DB)
         opened_with_old = self.opens(restore_dir.parent.parent, old)
         opened_with_new = self.opens(restore_dir.parent.parent, new)
-        self.check("geri yükleme · anahtar değişiminden önceki yedek", opened_with_old and not opened_with_new,
-                   "yalnızca eski anahtarla açılıyor (bilinen sınır I3: eski yedekler anahtarla birlikte imha edilmeli)")
+        self.check(tr('geri yükleme · anahtar değişiminden önceki yedek'), opened_with_old and not opened_with_new,
+                   tr('yalnızca eski anahtarla açılıyor (bilinen sınır I3: eski yedekler anahtarla birlikte imha edilmeli)'))
 
         self.leak_checks()
         return self.checks
@@ -193,8 +193,8 @@ class Run:
             return False
 
     def leak_checks(self):
-        secrets_used = {"kasa anahtarı": [*self.masters.values(), *self.retired_keys], "yayıncı anahtarı": [self.seed],
-                        "oturum değeri": [s for users in self.sessions.values() for s in users.values()]}
+        secrets_used = {tr("kasa anahtarı"): [*self.masters.values(), *self.retired_keys], tr("yayıncı anahtarı"): [self.seed],
+                        tr("oturum değeri"): [s for users in self.sessions.values() for s in users.values()]}
         sources = {"workspace.json"}
         produced = []
         for path in sorted(self.home.rglob("*")):
@@ -206,22 +206,22 @@ class Run:
                 continue
             produced.append(path)
         texts = [(str(p.relative_to(self.home)), p.read_bytes()) for p in produced]
-        texts += [(f"komut çıktısı {i}", text.encode()) for i, text in enumerate(self.outputs)]
+        texts += [(tr('komut çıktısı {0}', i), text.encode()) for i, text in enumerate(self.outputs)]
         for vault in VAULTS:
             store = self.vault(vault)
             try:
-                texts.append((f"denetim kaydı {'/'.join(vault)}", json.dumps(list(store.events())).encode()))
+                texts.append((tr('denetim kaydı {0}', '/'.join(vault)), json.dumps(list(store.events())).encode()))
                 texts.append((f"rapor {'/'.join(vault)}",
                               json.dumps(store.read("report", self.first_report(store))).encode()))
             finally:
                 store.db.close()
         found = [name for name, data in texts if self.canary.encode() in data]
-        self.check("kaynak içeriği sızmadı", not found,
-                   f"rastgele işaret {len(texts)} dosya, çıktı ve kayıtta arandı" if not found else ", ".join(found))
+        self.check(tr('kaynak içeriği sızmadı'), not found,
+                   tr('rastgele işaret {0} dosya, çıktı ve kayıtta arandı', len(texts)) if not found else ", ".join(found))
         for label, values in secrets_used.items():
             hits = sorted({name for name, data in texts for value in values if value.encode() in data})
-            self.check(f"{label} sızmadı", not hits,
-                       f"{len(values)} değer, {len(texts)} kaynakta arandı" if not hits else ", ".join(hits))
+            self.check(tr('{0} sızmadı', label), not hits,
+                       tr('{0} değer, {1} kaynakta arandı', len(values), len(texts)) if not hits else ", ".join(hits))
 
     @staticmethod
     def first_report(store):
@@ -257,7 +257,7 @@ def main():
     out = ROOT / "lab-local" / "isolation.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print(tr('Sonuç · {0} · {1}', 'yalıtım doğrulandı' if result['ok'] else 'yalıtım başarısız', out.relative_to(ROOT)))
+    print(tr('Sonuç · {0} · {1}', tr('yalıtım doğrulandı') if result['ok'] else tr('yalıtım başarısız'), out.relative_to(ROOT)))
     return 0 if result["ok"] else 1
 
 

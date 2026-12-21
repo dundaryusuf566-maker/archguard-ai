@@ -48,10 +48,12 @@ class MessageCatalogTest(unittest.TestCase):
                 self.assertFalse(TURKISH_LETTERS & set(re.sub(r"'[^']*'", "", value)), value)
 
     def test_no_unwrapped_messages(self):
-        """Coverage: tools/i18n_wrap.py --check finds no Turkish message outside tr() in shipped modules."""
+        """Coverage: tools/i18n_wrap.py --check --broad finds no Turkish string outside tr() in shipped modules,
+        apart from what the tool skips on purpose (HTML and code fragments, regex patterns, comparisons and
+        lines marked "# i18n: data")."""
         files = sorted(p.relative_to(ROOT).as_posix() for p in list(ROOT.glob("*.py")) + list((ROOT / "tools").glob("*.py"))
                        if not p.name.startswith("test_"))
-        result = subprocess.run([sys.executable, str(ROOT / "tools" / "i18n_wrap.py"), "--check", *files], cwd=ROOT,
+        result = subprocess.run([sys.executable, str(ROOT / "tools" / "i18n_wrap.py"), "--check", "--broad", *files], cwd=ROOT,
                                 capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.strip(), "")

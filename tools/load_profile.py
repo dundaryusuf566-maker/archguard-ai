@@ -98,14 +98,14 @@ def memory(manifest, policy, cache, psutil):
     if psutil:
         before = psutil.Process().memory_info().rss
         one(manifest, policy, cache)
-        return round(max(before, psutil.Process().memory_info().rss) / 1048576, 1), "psutil RSS (süreç)"
+        return round(max(before, psutil.Process().memory_info().rss) / 1048576, 1), tr('psutil RSS (süreç)')
     tracemalloc.start()
     try:
         one(manifest, policy, cache)
         peak = tracemalloc.get_traced_memory()[1]
     finally:
         tracemalloc.stop()
-    return round(peak / 1048576, 1), "tracemalloc (yalnızca Python ayırması; yorumlayıcı dahil değil)"
+    return round(peak / 1048576, 1), tr('tracemalloc (yalnızca Python ayırması; yorumlayıcı dahil değil)')
 
 
 def measure(size, services, repeats, psutil):
@@ -167,7 +167,7 @@ def main(argv=None):
     rows = []
     for size in args.sizes.split(","):
         if size not in SIZES:
-            print(f"Bilinmeyen boyut: {size}", file=sys.stderr)
+            print(tr('Bilinmeyen boyut: {0}', size), file=sys.stderr)
             return 2
         row = measure(size, SIZES[size], args.repeats, psutil)
         row["reasons"] = assess(row, targets["sizes"][size])
@@ -177,7 +177,7 @@ def main(argv=None):
     report = dict(version=1, at=int(time.time()), platform=platform.platform(), python=platform.python_version(),
                   repeats=args.repeats, targets=str(args.targets.name), rows=rows,
                   status="PASSED" if not any(r["reasons"] for r in rows) else "BLOCKED",
-                  note="P95, tekrar sayısı küçükken en yavaş ölçüme eşittir.")
+                  note=tr('P95, tekrar sayısı küçükken en yavaş ölçüme eşittir.'))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(tr('Sonuç · {0} · {1}', report['status'], args.out))
