@@ -35,10 +35,10 @@ function serviceIssues(report){
 
 function mapTools(){
  return `<div class="row actions tools">
- <button id="minus" aria-label="Uzaklaştır">−</button><output id="scale"></output>
- <button id="plus" aria-label="Yakınlaştır">+</button><button id="fit">Sığdır</button>
- <button id="heat" aria-pressed="false">Risk yoğunluğu</button>
- <button id="expand">⛶ Tam ekran</button></div>`;
+ <button id="minus" aria-label="${T("Uzaklaştır")}">−</button><output id="scale"></output>
+ <button id="plus" aria-label="${T("Yakınlaştır")}">+</button><button id="fit">${T("Sığdır")}</button>
+ <button id="heat" aria-pressed="false">${T("Risk yoğunluğu")}</button>
+ <button id="expand">⛶ ${T("Tam ekran")}</button></div>`;
 }
 
 let sizing;
@@ -51,7 +51,7 @@ function mountExplorer(){
  const detail=$("#side"), risks=serviceIssues(m);
  let x=0,y=0,z=1,drag=null,selected=null;
  canvas.tabIndex=0;
- canvas.setAttribute("aria-label","Servis haritası. Ok tuşlarıyla kaydırın, artı ve eksi tuşlarıyla ölçekleyin.");
+ canvas.setAttribute("aria-label",T("Servis haritası. Ok tuşlarıyla kaydırın, artı ve eksi tuşlarıyla ölçekleyin."));
  map.style.width="900px";
  for(const b of buttons){
    const count=risks.get(m.nodes[b.dataset.node])?.size??0;
@@ -144,22 +144,22 @@ function mountExplorer(){
      path.classList.toggle("lit",active);
    }
    if(s==null){
-     detail.innerHTML=`<h3>Servis ayrıntıları</h3><p class="space">Olası etki alanını görmek için bir servis seçin.</p>
-     <p>Haritayı boş alandan sürükleyin. Fare tekerleğiyle yakınlaştırın. Görünümü ortalamak için Sığdır’a basın.</p>`;
+     detail.innerHTML=`<h3>${T("Servis ayrıntıları")}</h3><p class="space">${T("Olası etki alanını görmek için bir servis seçin.")}</p>
+     <p>${T("Haritayı boş alandan sürükleyin. Fare tekerleğiyle yakınlaştırın. Görünümü ortalamak için Sığdır’a basın.")}</p>`;
      return;
    }
    const entries=[...dist].slice(1);
    const direct=entries.filter(([,d])=>d===1).length;
    const items=[...(risks.get(s)??[])];
-   detail.innerHTML=`<div class="bar"><h2>${escape(s)}</h2><button id="clear" aria-label="Seçimi kaldır">✕</button></div>
-   <p>${escape(m.owners.get(s)??"Takım bilgisi yok")} ${m.languages.has(s)?tag(m.languages.get(s)):""}</p>
-   <h3 class="space">Olası etki alanı</h3>
-   <div class="row actions">${tag(`${direct} doğrudan`,"green")}${tag(`${entries.length-direct} dolaylı`)}</div>
-   <p class="space">Tüm rapordaki bağımlılıklar esas alınır. ${entries.length>visible?(entries.length-visible)+" servis filtre dışında.":""}</p>
-   ${entries.map(([name,d])=>`<div class="bar step"><b>${escape(name)}</b>${tag(`${d} adım`,d===1?"green":"")}</div>`).join("")}
-   <h3 class="space">İlişkili bulgular (${items.length})</h3>
+   detail.innerHTML=`<div class="bar"><h2>${escape(s)}</h2><button id="clear" aria-label="${T("Seçimi kaldır")}">✕</button></div>
+   <p>${escape(m.owners.get(s)??T("Takım bilgisi yok"))} ${m.languages.has(s)?tag(m.languages.get(s)):""}</p>
+   <h3 class="space">${T("Olası etki alanı")}</h3>
+   <div class="row actions">${tag(`${T("{0} doğrudan", direct)}`,"green")}${tag(`${T("{0} dolaylı", entries.length-direct)}`)}</div>
+   <p class="space">${T("Tüm rapordaki bağımlılıklar esas alınır. {0}", entries.length>visible?T("{0} servis filtre dışında.", entries.length-visible):"")}</p>
+   ${entries.map(([name,d])=>`<div class="bar step"><b>${escape(name)}</b>${tag(`${T("{0} adım", d)}`,d===1?"green":"")}</div>`).join("")}
+   <h3 class="space">${T("İlişkili bulgular ({0})", items.length)}</h3>
    ${items.map(i=>`<details><summary>${escape(m.issues[i].label)} · ${escape(m.issues[i].title)}</summary>${empty(m.issues[i].suggestion)}</details>`).join("")}
-   <h3 class="space">Bağlantılar ve kanıtlar</h3>${connections(s)}`;
+   <h3 class="space">${T("Bağlantılar ve kanıtlar")}</h3>${connections(s)}`;
    detail.scrollTop=0;
    $("#clear").onclick=()=>select(null);
  }
@@ -172,7 +172,7 @@ function mountExplorer(){
  const expand=$("#expand");
  function toggle(active){
    space.classList.toggle("expanded",active);
-   expand.textContent=active?"Tam ekrandan çık":"⛶ Tam ekran";
+   expand.textContent=active?T("Tam ekrandan çık"):"⛶ "+T("Tam ekran");
    fit();
  }
  expand.onclick=async()=>{

@@ -41,7 +41,8 @@ class MessageCatalogTest(unittest.TestCase):
         catalog = json.loads((ROOT / "locales" / "en.messages.json").read_text(encoding="utf-8"))
         for key, value in catalog.items():
             with self.subTest(key=key):
-                self.assertEqual(fields(key), fields(value))
+                for form in value.split("||"):  # "{0} file||{0} files": singular and plural forms
+                    self.assertEqual(fields(key), fields(form))
                 self.assertEqual(key[:len(key) - len(key.lstrip())], value[:len(value) - len(value.lstrip())])
                 self.assertEqual(key[len(key.rstrip()):], value[len(value.rstrip()):])
                 # a quoted word ('önerilebilir', '**Sürüm**') is a literal value the user types or the file holds
@@ -58,10 +59,28 @@ class MessageCatalogTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.strip(), "")
 
+    def test_no_unwrapped_browser_text(self):
+        """The browser pages' scripts: tools/i18n_js.py --check finds no Turkish text outside T(...)."""
+        import i18n_js
+        for path in sorted(ROOT.glob("*.js")):
+            with self.subTest(path.name):
+                self.assertEqual(i18n_js.rewrite(path, check=True), [])
+
+    def test_no_unwrapped_html_text(self):
+        """HTML written by Python modules: tools/i18n_html.py --check finds no Turkish text outside tr(...)."""
+        import i18n_html
+        for path in sorted(list(ROOT.glob("*.py")) + list((ROOT / "tools").glob("*.py"))):
+            if path.name.startswith("test_") or path.name in ("i18n_html.py", "i18n_js.py", "i18n_wrap.py", "render_plan.py"):
+                continue
+            with self.subTest(path.name):
+                self.assertEqual(i18n_html.rewrite(path, check=True), [])
+
     def test_turkish_stays_the_default(self):
         self.assertEqual(tr("ölçülemedi", lang="tr"), "ölçülemedi")
         self.assertEqual(tr("ölçülemedi", lang="en"), "not measurable")
         self.assertEqual(tr("{0} eksik", "x", lang="en"), "x missing")
+        self.assertEqual(tr("{0} dosya", 1, lang="en"), "1 file")
+        self.assertEqual(tr("{0} dosya", 3, lang="en"), "3 files")
         self.assertTrue(messages("en"))
 
 

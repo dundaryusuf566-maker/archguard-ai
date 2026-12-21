@@ -79,14 +79,15 @@ See the [policy guide](docs/en/Policy-Guide.md): layers, rules, severities, scop
 | Command output, errors, `--help`, JSON report descriptions | ✓ | ✓ |
 | PR/MR comment, SARIF, GitLab Code Quality | ✓ | ✓ |
 | Guides in [docs/en/](docs/en/) | ✓ | ✓ |
-| Browser dashboard, HTML impact map and the HTML pages of the review, accuracy, health, scale and readiness reports | ✓ | redesigned bilingual in the next round |
+| Browser dashboard and HTML impact map (language list and light/dark theme in the header) | ✓ | ✓ |
+| HTML pages of the review, accuracy, health, scale and readiness reports | ✓ | ✓ |
 | Forge and Jira app screens, roadmap and change history | ✓ | not yet |
 
-Messages live in `locales/en.messages.json` (1,287 messages). The tests fail if a message in the code has no English, if placeholders differ, or if a Turkish string in the code is left outside the catalog (HTML fragments, regular expressions and stored values are skipped on purpose and marked in the code). Your own data (service, team and contract names) is never translated.
+Messages live in `locales/en.messages.json` (1,859 messages, Python and browser pages together). The tests fail if a message in the code has no English, if placeholders differ, or if Turkish text in Python, in the browser scripts or in HTML written by Python is left outside the catalog (regular expressions and stored values are skipped on purpose and marked in the code). A browser test opens every dashboard page and the impact map in English and fails on Turkish text. A page shows the language it was built in (`ARCHGUARD_LANG`); the header list switches the dashboard and impact map between Turkish and English in the browser. Texts that came from the analysis itself (finding descriptions inside the report) stay in the language of the run. Your own data (service, team and contract names, labels in your examples) is never translated.
 
 ## Status and limits
 
-The project is a release candidate verified on a local Windows machine, in a Linux cloud environment and in GitHub Actions on Ubuntu and Windows (358 Python and 32 Node tests, no skipped test; packaged install and rollback rehearsed). The GitHub, GitLab, Bitbucket, Jira and Confluence integrations were tested locally against recorded or simulated events; their live flows have not been run for this version. What ArchGuard cannot do today: [Known limitations](docs/en/Known-Limitations.md).
+The project is a release candidate verified on a local Windows machine, in a Linux cloud environment and in GitHub Actions on Ubuntu, Windows and macOS (386 Python and 32 Node tests, no skipped test; packaged install and rollback rehearsed). The GitHub, GitLab, Bitbucket, Jira and Confluence integrations were tested locally against recorded or simulated events; their live flows have not been run for this version. What ArchGuard cannot do today: [Known limitations](docs/en/Known-Limitations.md).
 
 ## Guides (English)
 

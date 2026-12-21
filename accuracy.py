@@ -20,7 +20,7 @@ report that no case explains is counted as an unlabelled false positive.
     python accuracy.py --baseline examples/accuracy/baseline.json        # regression gate
     python accuracy.py --update-baseline examples/accuracy/baseline.json # record a new reference
 """
-from i18n import tr
+from i18n import language, tr
 import argparse
 import html
 import json
@@ -263,7 +263,7 @@ def lines(result):
     for item in result["unlabelled"]:
         yield tr('ETİKETSİZ {0} · {1} · {2} · {3}:{4}', item['language'], item['kind'], item['target'] or tr('çözülemedi'), item['file'], item['line'])
     if result["critical"]:
-        yield tr('Kritik başarısızlık · ') + ", ".join(result["critical"])
+        yield tr('Kritik başarısızlık · {0}', ", ".join(result["critical"]))
 
 
 def render_html(result):
@@ -273,27 +273,26 @@ def render_html(result):
         f"<tr><td>{esc(r['language'])}</td><td>{esc(r['kind'])}</td><td>{r['tp']}</td><td>{r['fp']}</td>"
         f"<td>{r['fn']}</td><td>{r['flagged']}</td><td>{r['silent']}</td><td>{pct(r['precision'])}</td>"
         f"<td>{pct(r['recall'])}</td></tr>" for r in result["metrics"]["rows"])
-    names = {"tp": "Bulundu", "fn": tr('Kaçırıldı'), "fp": tr('Yanlış alarm'), "clean": "Temiz", "flagged": "Bildirildi",
+    names = {"tp": tr("Bulundu"), "fn": tr('Kaçırıldı'), "fp": tr('Yanlış alarm'), "clean": tr("Temiz"), "flagged": tr("Bildirildi"),
              "silent": tr('Sessiz geçti'), "unavailable": tr('Ölçülemedi')}
     cases = "".join(
         f"<tr class='{esc(c['outcome'])}'><td>{esc(c['id'])}</td><td>{esc(c['label'])}</td><td>{esc(c['kind'])}</td>"
         f"<td>{esc(c.get('target') or '')}</td><td>{esc(c['file'])}:{c['line']}</td>"
-        f"<td>{names.get(c['outcome'], c['outcome'])}{' · kritik' if c.get('critical') else ''}</td>"
+        f"<td>{names.get(c['outcome'], c['outcome'])}{tr(' · kritik') if c.get('critical') else ''}</td>"
         f"<td>{esc(c.get('note', ''))}</td></tr>" for c in result["cases"])
-    extra = "".join(f"<li>{esc(i['language'])} · {esc(i['kind'])} · {esc(i['target'] or 'çözülemedi')} · "
-                    f"{esc(i['file'])}:{i['line']}</li>" for i in result["unlabelled"]) or "<li>Yok</li>"
+    extra = "".join(f"<li>{esc(i['language'])} · {esc(i['kind'])} · {esc(i['target'] or tr('çözülemedi'))} · "
+                    f"{esc(i['file'])}:{i['line']}</li>" for i in result["unlabelled"]) or f"<li>{tr('Yok')}</li>"
     total = result["metrics"]["total"]
-    status = (tr('Kritik başarısızlık: ') + ", ".join(result["critical"])) if result["critical"] else tr('Kritik vakaların tümü geçti')
-    return f"""<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>ArchGuard doğruluk ölçümü</title>
+    status = tr('Kritik başarısızlık: {0}', ", ".join(result["critical"])) if result["critical"] else tr('Kritik vakaların tümü geçti')
+    return f"""<!DOCTYPE html><html lang="{language()}"><head><meta charset="utf-8"><title>{tr('ArchGuard doğruluk ölçümü')}</title>
 <style>body{{font:14px/1.5 system-ui,sans-serif;margin:32px;color:#102740}}table{{border-collapse:collapse;margin:12px 0 28px}}
 th,td{{border-bottom:1px solid #D5E1E8;padding:6px 10px;text-align:left}}th{{background:#EFF5F8}}
 .fn,.fp,.silent,.unavailable{{background:#FDECEC}}.tp,.flagged,.clean{{background:#F2FAF7}}.status{{font-weight:600}}</style></head>
-<body><h1>ArchGuard doğruluk ölçümü</h1><p>{esc(result['dataset'])} · kesinlik {pct(total['precision'])} · duyarlılık {pct(total['recall'])}
-· belirsiz vaka {total['flagged']} bildirildi / {total['silent']} sessiz</p><p class="status">{esc(status)}</p>
-<h2>Dil ve bağlantı türü</h2><table><tr><th>Dil</th><th>Tür</th><th>Doğru</th><th>Yanlış alarm</th><th>Kaçırılan</th>
-<th>Belirsiz bildirilen</th><th>Belirsiz sessiz</th><th>Kesinlik</th><th>Duyarlılık</th></tr>{rows}</table>
-<h2>Vakalar</h2><table><tr><th>Kimlik</th><th>Etiket</th><th>Tür</th><th>Hedef</th><th>Konum</th><th>Sonuç</th><th>Not</th></tr>{cases}</table>
-<h2>Etiketsiz bulgular</h2><ul>{extra}</ul></body></html>"""
+<body><h1>{tr('ArchGuard doğruluk ölçümü')}</h1><p>{tr('{0} · kesinlik {1} · duyarlılık {2} · belirsiz vaka {3} bildirildi / {4} sessiz', esc(result['dataset']), pct(total['precision']), pct(total['recall']), total['flagged'], total['silent'])}</p><p class="status">{esc(status)}</p>
+<h2>{tr('Dil ve bağlantı türü')}</h2><table><tr><th>{tr('Dil')}</th><th>{tr('Tür')}</th><th>{tr('Doğru')}</th><th>{tr('Yanlış alarm')}</th><th>{tr('Kaçırılan')}</th>
+<th>{tr('Belirsiz bildirilen')}</th><th>{tr('Belirsiz sessiz')}</th><th>{tr('Kesinlik')}</th><th>{tr('Duyarlılık')}</th></tr>{rows}</table>
+<h2>{tr('Vakalar')}</h2><table><tr><th>{tr('Kimlik')}</th><th>{tr('Etiket')}</th><th>{tr('Tür')}</th><th>{tr('Hedef')}</th><th>{tr('Konum')}</th><th>{tr('Sonuç')}</th><th>{tr('Not')}</th></tr>{cases}</table>
+<h2>{tr('Etiketsiz bulgular')}</h2><ul>{extra}</ul></body></html>"""
 
 
 def main(argv=None):

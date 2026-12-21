@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 
+from i18n import page_script
 from ownership import review_plan
 
 
@@ -22,4 +23,5 @@ def write_map(path, report, catalog):
     data = json.dumps({"report": report, "views": views, "catalog": catalog is not None},
                       ensure_ascii=False).replace("<", r"\u003c")
     template = Path(__file__).with_name("impact_map.html").read_text(encoding="utf-8")
-    path.write_text(template.replace("<!--REPORT-->", data), encoding="utf-8")
+    script = page_script(template, "impact_map.js")
+    path.write_text(template.replace("/*SCRIPT*/", script).replace("<!--REPORT-->", data), encoding="utf-8")

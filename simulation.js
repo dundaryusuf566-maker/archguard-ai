@@ -86,18 +86,18 @@ function simulate(edges,policy,source,addition=null){
 function simulationView(){
  if(!m.nodes.length||m.after?.dependencies!==m.edges.length||
    m.edges.some(e=>!Array.isArray(e.rules)||typeof e.kind!=="string"||typeof e.target!=="string")){
-   return `<section>${empty("Simülasyon için bağlantıları ve kuralları içeren eksiksiz bir mimari rapor seçin.")}</section>`;
+   return `<section>${empty(T("Simülasyon için bağlantıları ve kuralları içeren eksiksiz bir mimari rapor seçin."))}</section>`;
  }
  const options=m.nodes.slice().sort().map(s=>`<option value="${escape(s)}">${escape(s)}</option>`).join("");
  return `<section id="scenario">
- <div class="bar"><h2>Değişiklik senaryosu</h2>${tag("Yerel önizleme")}</div>
+ <div class="bar"><h2>${T("Değişiklik senaryosu")}</h2>${tag(T("Yerel önizleme"))}</div>
  <div class="simform">
- <label>İşlem<select id="operation"><option value="remove">Servisi kaldır</option><option value="add">Bağımlılık ekle</option></select></label>
- <label><span id="subject">Servis</span><select id="source">${options}</select></label>
- <label hidden>Sağlayıcı<select id="provider">${options}</select></label>
- <label hidden>Tür<select id="protocol"><option>http</option><option>event</option><option>import</option></select></label>
- <button id="restart">Sıfırla</button></div>
- <p>Her seçim özgün rapordan hesaplanır. Kod, analiz geçmişi ve Jira kayıtları değişmez.</p>
+ <label>${T("İşlem")}<select id="operation"><option value="remove">${T("Servisi kaldır")}</option><option value="add">${T("Bağımlılık ekle")}</option></select></label>
+ <label><span id="subject">${T("Servis")}</span><select id="source">${options}</select></label>
+ <label hidden>${T("Sağlayıcı")}<select id="provider">${options}</select></label>
+ <label hidden>${T("Tür")}<select id="protocol"><option>http</option><option>event</option><option>import</option></select></label>
+ <button id="restart">${T("Sıfırla")}</button></div>
+ <p>${T("Her seçim özgün rapordan hesaplanır. Kod, analiz geçmişi ve Jira kayıtları değişmez.")}</p>
  </section><div id="outcome" aria-live="polite"></div>`;
 }
 
@@ -113,22 +113,22 @@ function mountSimulation(){
  const owners=new Map([...Object.entries(current.teams??{}),...m.owners]);
  function render(){
    const adding=operation.value==="add",s=source.value,p=provider.value;
-   $("#subject").textContent=adding?"Tüketici":"Servis";
+   $("#subject").textContent=adding?T("Tüketici"):T("Servis");
    provider.parentElement.hidden=protocol.parentElement.hidden=!adding;
    const out=$("#outcome");
    if(adding&&(p===s||m.edges.some(e=>e.consumer===s&&e.provider===p&&e.kind===protocol.value))){
-     out.innerHTML=`<section>${empty(p===s?"İki farklı servis seçin.":"Aynı türde bağlantı zaten var. Farklı bir servis çifti veya tür seçin.")}</section>`;
+     out.innerHTML=`<section>${empty(p===s?T("İki farklı servis seçin."):T("Aynı türde bağlantı zaten var. Farklı bir servis çifti veya tür seçin."))}</section>`;
      return;
    }
-   const addition=adding?{consumer:s,provider:p,kind:protocol.value,target:"Simülasyon"}:null;
+   const addition=adding?{consumer:s,provider:p,kind:protocol.value,target:T("Simülasyon")}:null;
    const result=simulate(m.edges,known?policy:null,s,addition);
    const {before,after,disconnected,affected,introduced,resolved}=result;
    if(before.score!==m.after.score||before.bad!==m.after.noncompliant){
-     out.innerHTML=`<section>${empty("Raporun puanı bağlantılardan doğrulanamadı. Analizi yeniden üretin.")}</section>`;
+     out.innerHTML=`<section>${empty(T("Raporun puanı bağlantılardan doğrulanamadı. Analizi yeniden üretin."))}</section>`;
      return;
    }
    const partial=adding&&!known;
-   const score=n=>n==null?"Ölçülemez":n.toLocaleString("tr-TR");
+   const score=n=>n==null?T("Ölçülemez"):n.toLocaleString(LOCALE);
    const people=new Map();
    for(const [name,hops] of affected){
      const team=owners.get(name)??null;
@@ -139,27 +139,27 @@ function mountSimulation(){
    const card=(title,value,caption)=>`<article><strong class="muted">${title}</strong><div class="simvalue">${escape(value)}</div><small>${escape(caption)}</small></article>`;
    const changes=(rows,title,color)=>`<section><h2>${title} (${rows.length})</h2>${rows.map(v=>`
      <div class="detail space">${tag(labels.get(v.rule)??v.rule,color)} <b>${escape(v.path.join(" → "))}</b>
-     <p>${escape(v.kind)} · ${escape(v.target)}</p></div>`).join("")||empty("Bu grupta değişiklik yok.")}</section>`;
-   const owner=owners.get(s)??"Takım bilinmiyor";
-   const heading=adding?`${s} → ${p} · ${protocol.value}`:`${s} kaldırılırsa`;
+     <p>${escape(v.kind)} · ${escape(v.target)}</p></div>`).join("")||empty(T("Bu grupta değişiklik yok."))}</section>`;
+   const owner=owners.get(s)??T("Takım bilinmiyor");
+   const heading=adding?`${s} → ${p} · ${protocol.value}`:`${T("{0} kaldırılırsa", s)}`;
    out.innerHTML=`
-   <div class="bar space"><h2>${escape(heading)}</h2>${tag(adding?`Sağlayıcı · ${owners.get(p)??"Takım bilinmiyor"}`:`Kaldırılan servis · ${owner}`)}</div>
-   ${partial?`<p class="hint">${policy?"Politika raporla uyuşmuyor.":"Bu rapora mimari politika eklenmemiş."} Yeni bağlantı için yalnızca döngüler denetlendi. Tam puan için paneli aynı --architecture dosyasıyla üretin.</p>`:""}
+   <div class="bar space"><h2>${escape(heading)}</h2>${tag(adding?`${T("Sağlayıcı · {0}", owners.get(p)??T("Takım bilinmiyor"))}`:`${T("Kaldırılan servis · {0}", owner)}`)}</div>
+   ${partial?`<p class="hint">${T("{0} Yeni bağlantı için yalnızca döngüler denetlendi. Tam puan için paneli aynı --architecture dosyasıyla üretin.", policy?T("Politika raporla uyuşmuyor."):T("Bu rapora mimari politika eklenmemiş."))}</p>`:""}
    <div class="metrics">
-   ${card("Bağımlılık uyumu",`${score(before.score)} → ${partial?"?":score(after.score)}`,"100 üzerinden · ADR hariç")}
-   ${card("Bağlantılar",`${before.total} → ${after.total}`,partial?"Uyumsuzluk sayısı bilinmiyor":`${before.bad} → ${after.bad} uyumsuz bağlantı`)}
-   ${card("Yeni ihlaller",partial?`${introduced.length} döngü ihlali`:introduced.length,`${resolved.length} ihlal grafikten çıktı`)}
-   ${card("Olası etki",`${affected.size} servis`,`${teamCount} takım · ${people.get(null)?.length??0} takımı bilinmeyen servis`)}
+   ${card(T("Bağımlılık uyumu"),`${score(before.score)} → ${partial?"?":score(after.score)}`,T("100 üzerinden · ADR hariç"))}
+   ${card(T("Bağlantılar"),`${before.total} → ${after.total}`,partial?T("Uyumsuzluk sayısı bilinmiyor"):`${T("{0} → {1} uyumsuz bağlantı", before.bad, after.bad)}`)}
+   ${card(T("Yeni ihlaller"),partial?`${T("{0} döngü ihlali", introduced.length)}`:introduced.length,`${T("{0} ihlal grafikten çıktı", resolved.length)}`)}
+   ${card(T("Olası etki"),`${T("{0} servis", affected.size)}`,`${T("{0} takım · {1} takımı bilinmeyen servis", teamCount, people.get(null)?.length??0)}`)}
    </div>
-   ${adding?"":`<section><h2>Sağlayıcısını kaybeden bağlantılar (${disconnected.length})</h2>
-   ${empty("Puan kalan grafik üzerinden hesaplanır. Puanın yükselmesi veya aynı kalması, tüketicilerin çalışmaya devam edeceği anlamına gelmez.")}
+   ${adding?"":`<section><h2>${T("Sağlayıcısını kaybeden bağlantılar ({0})", disconnected.length)}</h2>
+   ${empty(T("Puan kalan grafik üzerinden hesaplanır. Puanın yükselmesi veya aynı kalması, tüketicilerin çalışmaya devam edeceği anlamına gelmez."))}
    ${disconnected.map(e=>`<div class="step space">${tag(e.kind,"red")} ${escape(e.consumer)} → ${escape(s)} · ${escape(e.target)}</div>`).join("")}</section>`}
-   <div class="split simgrid">${changes(introduced,partial?"Yeni döngü ihlalleri":"Yeni ihlaller","red")}${changes(resolved,"Grafikten çıkan ihlaller","green")}</div>
-   <section><h2>Takımlar ve olası etki</h2>
-   ${empty(adding?"Değişen tüketici ve ona bağımlı servisler gösterilir. Mevcut sağlayıcı ayrıca belirtilir.":"Kaldırılan servise doğrudan veya dolaylı bağımlı servisler gösterilir.")}
-   ${[...people].map(([team,services])=>`<div class="detail space"><h3>${escape(team??"Takım bilinmiyor")}</h3>
-   <div class="row actions space">${services.map(({name,hops})=>tag(`${name} · ${hops?`${hops} adım`:"Değişen tüketici"}`,hops>1?"":"amber")).join("")}</div></div>`).join("")}
-   <small>Çözümlenemeyen referanslar ve ortak veritabanları etki hesabına dahil değildir.</small></section>`;
+   <div class="split simgrid">${changes(introduced,partial?T("Yeni döngü ihlalleri"):T("Yeni ihlaller"),"red")}${changes(resolved,T("Grafikten çıkan ihlaller"),"green")}</div>
+   <section><h2>${T("Takımlar ve olası etki")}</h2>
+   ${empty(adding?T("Değişen tüketici ve ona bağımlı servisler gösterilir. Mevcut sağlayıcı ayrıca belirtilir."):T("Kaldırılan servise doğrudan veya dolaylı bağımlı servisler gösterilir."))}
+   ${[...people].map(([team,services])=>`<div class="detail space"><h3>${escape(team??T("Takım bilinmiyor"))}</h3>
+   <div class="row actions space">${services.map(({name,hops})=>tag(`${name} · ${hops?`${T("{0} adım", hops)}`:T("Değişen tüketici")}`,hops>1?"":"amber")).join("")}</div></div>`).join("")}
+   <small>${T("Çözümlenemeyen referanslar ve ortak veritabanları etki hesabına dahil değildir.")}</small></section>`;
  }
  function reset(){
    operation.value="remove";

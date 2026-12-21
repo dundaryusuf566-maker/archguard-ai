@@ -19,7 +19,7 @@ From a report written with ``--json-out`` this builds:
         --reason "..." --reviewer ayse --review-by 2027-03-01
     python review.py feedback bind --store lab-local/feedback.jsonl CUSTOMER ORG   (then ARCHGUARD_SESSION, no --reviewer)
 """
-from i18n import tr
+from i18n import language, tr
 import argparse
 import hashlib
 import html
@@ -34,7 +34,7 @@ from pathlib import Path
 import identity
 
 VERDICTS = {"false-alarm": tr('Yanlış alarm'), "expected-exception": "Beklenen istisna", "true-issue": tr('Gerçek hata')}
-STATUS = {"new": ("▲", tr('YENİ')), "existing": ("●", tr('MEVCUT BORÇ')), "unknown": ("◆", "TEMEL YOK")}
+STATUS = {"new": ("▲", tr('YENİ')), "existing": ("●", tr('MEVCUT BORÇ')), "unknown": ("◆", tr("TEMEL YOK"))}
 SEVERITY = {"critical": 4, "error": 3, "high": 3, "warning": 2, "info": 1}
 RISK = {"P1": 3, "P2": 2, "P3": 1}
 MAX_REVIEW_DAYS = 180
@@ -309,18 +309,24 @@ summary{cursor:pointer;padding:12px 0;font-weight:600;overflow-wrap:anywhere}.ba
 th,td{border-bottom:1px solid #EFF5F8;padding:6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}code,pre{font-family:ui-monospace,Consolas,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
 th,.nowrap{white-space:nowrap}.state-ok{color:#006E68}.state-stale,.state-missing{color:#9B1C1C}.state-hidden{color:#415A70}
 @media (max-width:640px){main{padding:12px}table,thead,tbody,tr,th,td{display:block}th{display:none}td{border:0;padding:2px 0}td::before{content:attr(data-label) ": ";font-weight:600;color:#415A70}tr{border-bottom:1px solid #D5E1E8;padding:6px 0}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}"""
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (prefers-color-scheme:dark){body{color:#e7ebf5;background:#0b1020}.card,details{border-color:#2a3550}
+.warn{background:#2b1a12;border-color:#e08a5a}.filters button{background:#121a2e;color:inherit;border-color:#5b6b85}
+.filters button[aria-pressed=true]{background:#8b80ff;color:#0b1020}th,td{border-color:#1c2540}a.skip:focus{background:#121a2e}
+.new{color:#ff8fa5}.existing,.state-hidden{color:#9aa6bd}.unknown{color:#c7a6ff}.state-ok{color:#4fd8b9}
+.state-stale,.state-missing{color:#ff8fa5}td::before{color:#9aa6bd}:focus-visible{outline-color:#8b80ff}}
+@media print{.filters,a.skip{display:none}details{break-inside:avoid}}"""
 
 SCRIPT = """const buttons=[...document.querySelectorAll('.filters button')];const items=[...document.querySelectorAll('[data-status]')];
 const live=document.getElementById('shown');function apply(value){buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===value)));
-let n=0;items.forEach(el=>{const s=el.dataset.status;const show=value==='all'||(value==='active'?s!=='existing':s===value);el.hidden=!show;if(show)n++;});live.textContent=n+' bulgu gösteriliyor';}
+let n=0;items.forEach(el=>{const s=el.dataset.status;const show=value==='all'||(value==='active'?s!=='existing':s===value);el.hidden=!show;if(show)n++;});const forms=SHOWN.split('||');live.textContent=(n===1?forms[0]:forms[forms.length-1]).replace('{0}',n);}
 buttons.forEach(b=>b.addEventListener('click',()=>apply(b.dataset.filter)));apply('active');"""
 
 
 def render_html(packet):
     e = html.escape
     s = packet["summary"]
-    states = {"ok": tr('doğrulandı'), "stale": tr('eski sürüm'), "missing": tr('dosya yok'), "hidden": "gizli"}
+    states = {"ok": tr('doğrulandı'), "stale": tr('eski sürüm'), "missing": tr('dosya yok'), "hidden": tr("gizli")}
 
     def evidence_rows(finding):
         rows = []
@@ -328,31 +334,31 @@ def render_html(packet):
             state = ev.get("state", "ok")
             text = f"<code>{e(ev['excerpt'])}</code>" if ev.get("excerpt") else e(ev.get("note", ""))
             rows.append(tr("<tr><td data-label='Rol'>{0}</td><td data-label='Depo'>{1}</td><td data-label='Commit'><code>{2}</code></td><td data-label='Konum'><code>{3}:{4}</code></td><td data-label='Durum' class='state-{5} nowrap'>{6}</td><td data-label='Satır'>{7}</td></tr>", e(ev['role']), e(ev.get('repository') or '—'), e((ev.get('commit') or tr('bilinmiyor'))[:12]), e(str(ev.get('file'))), e(str(ev.get('line'))), e(state), e(states.get(state, state)), text))
-        return "".join(rows) or "<tr><td colspan='6'>Kanıt yok</td></tr>"
+        return "".join(rows) or f"<tr><td colspan='6'>{tr('Kanıt yok')}</td></tr>"
 
     def chain(finding):
         rows = []
         for c in finding["impact"]:
             degree = tr('Doğrudan') if c["degree"] == 1 else tr('Olası {0}. derece', c['degree'])
             path = " → ".join(c.get("path") or [c["service"]])
-            rows.append(f"<li>{degree} · <span>{e(path)}</span> · ekip: {e(c.get('team') or tr('bilinmiyor'))}</li>")
+            rows.append(f"<li>{degree} · <span>{e(path)}</span> · {tr('ekip: {0}', e(c.get('team') or tr('bilinmiyor')))}</li>")
         return "".join(rows)
 
     cards = "".join(f"<div class='card'><b>{e(str(v))}</b>{e(k)}</div>" for k, v in (
-        (tr('Yeni ihlal'), s["newViolations"]), ("Sözleşme bulgusu", s["contractFindings"]),
+        (tr('Yeni ihlal'), s["newViolations"]), (tr("Sözleşme bulgusu"), s["contractFindings"]),
         (tr('Mevcut borç'), s["existingDebt"]), (tr('Kapanan'), s["resolved"]),
-        ("Etkilenen servis", len(s["affectedServices"])), ("En yüksek risk", s["highestRisk"] or "—")))
-    warnings = "".join(f"<p class='warn' role='note'><strong>Uyarı:</strong> {e(w)}</p>" for w in s["warnings"]) \
-        or "<p>Eksik veri uyarısı yok.</p>"
+        (tr("Etkilenen servis"), len(s["affectedServices"])), (tr("En yüksek risk"), s["highestRisk"] or "—")))
+    warnings = "".join(f"<p class='warn' role='note'><strong>{tr('Uyarı:')}</strong> {e(w)}</p>" for w in s["warnings"]) \
+        or f"<p>{tr('Eksik veri uyarısı yok.')}</p>"
     items = []
     for f in packet["findings"]:
         icon, label = STATUS[f["status"]]
         feedback = ""
         if f.get("feedback"):
             fb = f["feedback"]
-            feedback = (f"<p><strong>Geri bildirim:</strong> {e(fb['label'])} · {e(fb['reviewer'])} · "
-                        f"{e(fb['reason'])} · gözden geçirme {e(fb['reviewBy'])}"
-                        f"{' (tarihi geldi)' if fb['due'] else ''}</p>")
+            feedback = (f"<p><strong>{tr('Geri bildirim:')}</strong> {e(fb['label'])} · {e(fb['reviewer'])} · "
+                        f"{e(fb['reason'])} · {tr('gözden geçirme {0}', e(fb['reviewBy']))}"
+                        f"{tr(' (tarihi geldi)') if fb['due'] else ''}</p>")
         version = f["ruleVersion"]
         items.append(
             tr("<details data-status='{0}'{1}><summary><span class='badge {2}' aria-label='{3}'>{4} {5}</span>{6}. {7} · {8}</summary><p>Kimlik <code>{9}</code> · önem {10}{11}{12}</p><p>Kural sürümü: <code>{13}</code></p><h3>Etki zinciri</h3><ul>{14}</ul>", e(f['status']), '' if f['status'] == 'existing' else ' open' if f['order'] <= 3 else '', e(f['status']), e(label), icon, e(label), f['order'], e(f.get('ruleId') or f['rule'] or ''), e(f['title']), e(f['id']), e(str(f['severity'])), tr(' · gerekçe: ') + e(f['rationale']) if f.get('rationale') else '', ' · ADR ' + e(f['adr']) if f.get('adr') else '', e(json.dumps(version, ensure_ascii=False)), chain(f))
@@ -360,24 +366,28 @@ def render_html(packet):
             + feedback
             + tr('<h3>Kanıt</h3><table><thead><tr><th>Rol</th><th>Depo</th><th>Commit</th><th>Konum</th><th>Durum</th><th>Satır</th></tr></thead><tbody>{0}</tbody></table></details>', evidence_rows(f)))
     owner = "".join(f"<li>{e(x['rule'])} · {e(x['label'])} · {x['count']} · {e(x['note'])}</li>"
-                    for x in s["ruleOwnerInput"]) or "<li>Yok</li>"
-    return f"""<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>ArchGuard inceleme</title><style>{CSS}</style></head>
-<body><a class="skip" href="#bulgular">Bulgulara geç</a><main>
-<header><h1>ArchGuard inceleme</h1><p>Sonuç {e(str(s['result']))} · commit <code>{e((s['commit'] or 'bilinmiyor')[:12])}</code>
-{(' · politika ' + e(s['policy']['id']) + ' ' + e(s['policy']['digest'][:19])) if s.get('policy') else ''}</p></header>
-<section aria-labelledby="ozet"><h2 id="ozet">Özet</h2><div class="cards">{cards}</div>
-<p>Etkilenen servisler: {e(', '.join(s['affectedServices']) or '—')}</p></section>
-<section aria-labelledby="uyari"><h2 id="uyari">Eksik veri uyarıları</h2>{warnings}</section>
-<section aria-labelledby="bulgular-baslik" id="bulgular"><h2 id="bulgular-baslik">Önerilen inceleme sırası</h2>
-<div class="filters" role="group" aria-label="Bulgu filtresi">
-<button type="button" data-filter="active" aria-pressed="true">Yeni ve temelsiz</button>
-<button type="button" data-filter="new" aria-pressed="false">Yalnızca yeni</button>
-<button type="button" data-filter="existing" aria-pressed="false">Mevcut borç</button>
-<button type="button" data-filter="all" aria-pressed="false">Tümü</button></div>
-<p id="shown" aria-live="polite"></p>{''.join(items) or '<p>Bulgu yok.</p>'}</section>
-<section aria-labelledby="sahip"><h2 id="sahip">Kural sahibine geri bildirim özeti</h2><ul>{owner}</ul></section>
-</main><script>{SCRIPT}</script></body></html>"""
+                    for x in s["ruleOwnerInput"]) or f"<li>{tr('Yok')}</li>"
+    commit = e((s['commit'] or tr('bilinmiyor'))[:12])
+    policy = tr(' · politika {0} {1}', e(s['policy']['id']), e(s['policy']['digest'][:19])) if s.get('policy') else ''
+    script = SCRIPT.replace("SHOWN", json.dumps(tr("{0} bulgu gösteriliyor"), ensure_ascii=False))
+    return f"""<!DOCTYPE html><html lang="{language()}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
+<title>{tr('ArchGuard inceleme')}</title><style>{CSS}</style></head>
+<body><a class="skip" href="#bulgular">{tr('Bulgulara geç')}</a><main>
+<header><h1>{tr('ArchGuard inceleme')}</h1><p>{tr('Sonuç {0} · commit {1}', e(str(s['result'])), f'<code>{commit}</code>')}
+{policy}</p></header>
+<section aria-labelledby="ozet"><h2 id="ozet">{tr('Özet')}</h2><div class="cards">{cards}</div>
+<p>{tr('Etkilenen servisler: {0}', e(', '.join(s['affectedServices']) or '—'))}</p></section>
+<section aria-labelledby="uyari"><h2 id="uyari">{tr('Eksik veri uyarıları')}</h2>{warnings}</section>
+<section aria-labelledby="bulgular-baslik" id="bulgular"><h2 id="bulgular-baslik">{tr('Önerilen inceleme sırası')}</h2>
+<div class="filters" role="group" aria-label="{tr('Bulgu filtresi')}">
+<button type="button" data-filter="active" aria-pressed="true">{tr('Yeni ve temelsiz')}</button>
+<button type="button" data-filter="new" aria-pressed="false">{tr('Yalnızca yeni')}</button>
+<button type="button" data-filter="existing" aria-pressed="false">{tr('Mevcut borç')}</button>
+<button type="button" data-filter="all" aria-pressed="false">{tr('Tümü')}</button></div>
+<p id="shown" aria-live="polite"></p>{''.join(items) or f"<p>{tr('Bulgu yok.')}</p>"}</section>
+<section aria-labelledby="sahip"><h2 id="sahip">{tr('Kural sahibine geri bildirim özeti')}</h2><ul>{owner}</ul></section>
+</main><script>{script}</script></body></html>"""
 
 
 # --------------------------------------------------------------------------- command line

@@ -1,5 +1,5 @@
 """Offline, script-free health report for a single authorized snapshot."""
-from i18n import tr
+from i18n import language, tr
 from observability import timestamp
 
 MESSAGES = {
@@ -16,7 +16,7 @@ MESSAGES = {
     "memory": tr('Son taramada örneklenen bellek 1 GiB sınırına ulaştı.'),
     "memory_unknown": tr('Bellek ölçümü yok. Yerel perf kurulumunu kontrol edin.'),
 }
-LABEL = {"clean": "Temiz", "finding": "Bulgu", "error": tr('İşlem hatası')}
+LABEL = {"clean": tr("Temiz"), "finding": tr("Bulgu"), "error": tr('İşlem hatası')}
 
 
 def val(n, unit=""):
@@ -25,10 +25,10 @@ def val(n, unit=""):
 
 def render(data, demo=False):
     rows, q = data["rows"], data["quota"]
-    cards = [("Tarama", data["scans"], f'{data["flagged"]} mimari bulgulu'),
-             (tr('İşlem hatası'), data["errors"], "Tamamlanamayan taramalar"),
-             (tr('P95 süre'), val(data["p95"], " ms"), "Tamamlanan taramalar"),
-             ("Bellek zirvesi", val(data["peak"], " MiB"), tr('Örneklenen süreç ağacı')),
+    cards = [(tr("Tarama"), data["scans"], tr("{0} mimari bulgulu", data["flagged"])),
+             (tr('İşlem hatası'), data["errors"], tr("Tamamlanamayan taramalar")),
+             (tr('P95 süre'), val(data["p95"], " ms"), tr("Tamamlanan taramalar")),
+             (tr("Bellek zirvesi"), val(data["peak"], " MiB"), tr('Örneklenen süreç ağacı')),
              (tr('Önbellek isabeti'), val(data["cache"], "%"), tr('Kalıcı önbellek'))]
     tiles = "".join(f"<article>{label}<strong>{v}</strong><small>{note}</small></article>"
                     for label, v, note in cards)
@@ -37,19 +37,17 @@ def render(data, demo=False):
     recovery = ""
     if "recovery" in data:
         state = data["recovery"]
-        phase = {"open": "Beklemede", "half-open": "Tek deneme", "closed": "Hazır"}[state["circuit"]]
-        recovery = f"""<article><h2>Tarama durumu · {phase}</h2>
-        Kalan bekleme {state["retryAfter"]} sn · Yeniden deneme {sum(r["retries"] for r in rows)}
-        · Yenilenen önbellek kaydı {sum(r["repairs"] for r in rows)}
-        · Kesinti sonrası başlangıç {sum(r["restarted"] for r in rows)}</article>"""
-    status = tr('Müdahale gerekli') if danger else tr('Kontrol gerekli') if alerts else "Normal"
-    budget = "<h2>Kullanım bilinmiyor</h2>"
+        phase = {"open": tr("Beklemede"), "half-open": tr("Tek deneme"), "closed": tr("Hazır")}[state["circuit"]]
+        recovery = f"""<article><h2>{tr("Tarama durumu · {0}", phase)}</h2>
+        {tr('Kalan bekleme {0} sn · Yeniden deneme {1} · Yenilenen önbellek kaydı {2} · Kesinti sonrası başlangıç {3}', state["retryAfter"], sum(r["retries"] for r in rows), sum(r["repairs"] for r in rows), sum(r["restarted"] for r in rows))}</article>"""
+    status = tr('Müdahale gerekli') if danger else tr('Kontrol gerekli') if alerts else tr("Normal")
+    budget = f"<h2>{tr('Kullanım bilinmiyor')}</h2>"
     if q["state"] != "unknown":
         pct = 100*q["used"]/q["limit"]
-        budget = f"""<h2>%{val(round(pct,2))} <small> · {q['used']} / {q['limit']} istek</small></h2>
+        budget = f"""<h2>%{val(round(pct,2))} <small> · {tr('{0} / {1} istek', q['used'], q['limit'])}</small></h2>
         <div class="meter"><div style="width:{min(100,pct)}%"></div></div>
-        <div class="axis"><span>0</span><b>%75 durdurma sınırı</b><span>%100</span></div>
-        <p>Sınıra ulaşmadan {q['remaining']} istek daha ayrılabilir.</p><small>{timestamp(q['at'])}</small>"""
+        <div class="axis"><span>0</span><b>{tr('%75 durdurma sınırı')}</b><span>%100</span></div>
+        <p>{tr('Sınıra ulaşmadan {0} istek daha ayrılabilir.', q['remaining'])}</p><small>{timestamp(q['at'])}</small>"""
     top = max([1]+[r["ms"] for r in rows])
     bars, table = "", ""
     for i, r in enumerate(rows, 1):
@@ -60,11 +58,11 @@ def render(data, demo=False):
         table = f"""<tr><td>{i:02}</td><td>{timestamp(r['at'])}</td><td><span class="{key}">{label}</span></td>
         <td>{val(r['ms'])}</td><td>{val(r['cpu'])}</td><td>{val(r['rss'])}</td>
         <td>{r['hits']} / {r['misses']}</td></tr>""" + table
-    mode = tr('DEMO · ÖRNEK KOTA VE KONTROLLÜ HATA') if demo else "YEREL · ANLIK RAPOR"
-    return f"""<!doctype html><html lang="tr"><meta charset="utf-8">
+    mode = tr('DEMO · ÖRNEK KOTA VE KONTROLLÜ HATA') if demo else tr("YEREL · ANLIK RAPOR")
+    return f"""<!doctype html><html lang="{language()}"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
-<title>ArchGuard AI · Sistem sağlığı</title><style>
+<title>{tr('ArchGuard AI · Sistem sağlığı')}</title><style>
 *{{box-sizing:border-box}}body{{margin:0;background:#f3f6fa;color:#172c42;font:15px/1.55 'Segoe UI',sans-serif}}
 main,header div{{width:min(1180px,94%);margin:auto}}header{{background:#11293f;color:white;padding:28px 0 36px}}
 header b{{color:#64e4cd;letter-spacing:1.6px}}header small{{color:#cedae6}}h1{{margin:12px 0 4px;font-size:34px}}
@@ -81,13 +79,13 @@ span[class]{{display:inline-block;color:white;padding:2px 10px;border-radius:6px
 table{{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}}td,th{{text-align:right;padding:11px;border-bottom:1px solid #e4ebf2}}td:nth-child(-n+3),th:nth-child(-n+3){{text-align:left}}
 details{{overflow:auto}}summary{{font-size:18px;font-weight:600;cursor:pointer;margin-bottom:10px}}footer{{margin:20px 0 36px}}
 @media(max-width:760px){{section{{grid-template-columns:1fr}}.tiles{{grid-template-columns:1fr 1fr}}strong{{font-size:20px}}article{{padding:13px}}}}
-</style><header><div><b>ARCHGUARD AI</b>　 <small>{mode}</small><h1>Sistem sağlığı</h1>
-<small>Son 24 saat · En fazla 100 tarama · {timestamp(data['at'])}</small></div></header>
+</style><header><div><b>ARCHGUARD AI</b>　 <small>{mode}</small><h1>{tr('Sistem sağlığı')}</h1>
+<small>{tr('Son 24 saat · En fazla 100 tarama · {0}', timestamp(data['at']))}</small></div></header>
 <main><aside><b>{status}</b><ul>{alerts}</ul></aside><div class="tiles">{tiles}</div>
-<section><article><h2>Tarama süreleri <small> · ms</small></h2>
-<div class="plot">{bars or tr('Ölçüm yok')}</div><div class="axis"><span>En eski</span><span>En yeni</span></div>
-<span class="clean">Temiz</span> <span class="finding">Bulgu</span> <span class="error">İşlem hatası</span></article>
-<article><h2>Yerel istek bütçesi</h2>{budget}<p><small>Atlassian fatura veya kota verisi içermez.</small></p></article></section>
-{recovery}<article><details open><summary>Tarama geçmişi</summary><table><thead><tr><th>#</th><th>Bitiş</th><th>Sonuç</th>
-<th>Süre (ms)</th><th>CPU (ms)</th><th>RSS (MiB)</th><th>İsabet / Kaçırma</th></tr></thead><tbody>{table}</tbody></table></details></article>
-<footer>CPU yalnızca ana Python sürecini kapsar. Bellek örneklemesi kısa işlemleri kaçırabilir. Mimari bulgular işlem hatası sayılmaz.</footer></main></html>"""
+<section><article><h2>{tr('Tarama süreleri')} <small> · ms</small></h2>
+<div class="plot">{bars or tr('Ölçüm yok')}</div><div class="axis"><span>{tr('En eski')}</span><span>{tr('En yeni')}</span></div>
+<span class="clean">{tr('Temiz')}</span> <span class="finding">{tr('Bulgu')}</span> <span class="error">{tr('İşlem hatası')}</span></article>
+<article><h2>{tr('Yerel istek bütçesi')}</h2>{budget}<p><small>{tr('Atlassian fatura veya kota verisi içermez.')}</small></p></article></section>
+{recovery}<article><details open><summary>{tr('Tarama geçmişi')}</summary><table><thead><tr><th>#</th><th>{tr('Bitiş')}</th><th>{tr('Sonuç')}</th>
+<th>{tr('Süre (ms)')}</th><th>CPU (ms)</th><th>RSS (MiB)</th><th>{tr('İsabet / Kaçırma')}</th></tr></thead><tbody>{table}</tbody></table></details></article>
+<footer>{tr('CPU yalnızca ana Python sürecini kapsar. Bellek örneklemesi kısa işlemleri kaçırabilir. Mimari bulgular işlem hatası sayılmaz.')}</footer></main></html>"""

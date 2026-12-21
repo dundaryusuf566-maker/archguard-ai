@@ -1,6 +1,6 @@
 """Offline comparison of ArchGuard workload metrics."""
 __import__("sys").path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))  # i18n is in the project root
-from i18n import tr
+from i18n import language, tr
 from html import escape
 
 
@@ -16,7 +16,7 @@ def render(report):
     sections = []
     names = {"serial": tr('Tek işçi'), "parallel": tr('{0} işçi', p['workers'])}
     for key, title, unit in (("wallMs", tr('Geçen süre'), "ms"), ("cpuMs", tr('CPU süresi'), "ms"),
-                             ("peakRssMiB", "Tepe bellek", "MiB")):
+                             ("peakRssMiB", tr("Tepe bellek"), "MiB")):
         maximum = max(a[k][key] for k in names) or 1
         bars = []
         for k, name in names.items():
@@ -41,17 +41,17 @@ def render(report):
                 return ("+" if pct > 0 else "") + fmt(pct, 1) + "%"
             deltas.append(f"<tr><td>{label}</td><td>{change('wallMs')}</td><td>{change('cpuMs')}</td>"
                           f"<td>{change('peakRssMiB')}</td></tr>")
-    differences = ("<h3>Referans ölçüme göre değişim</h3><table><tr><th>Yük</th><th>Süre</th>"
-                   "<th>CPU</th><th>Bellek</th></tr>" + "".join(deltas) +
-                   "</table><p>Negatif değer, ölçülen kaynağın daha az kullanıldığını gösterir.</p>") if deltas else ""
+    differences = (f"<h3>{tr('Referans ölçüme göre değişim')}</h3><table><tr><th>{tr('Yük')}</th><th>{tr('Süre')}</th>"
+                   f"<th>CPU</th><th>{tr('Bellek')}</th></tr>" + "".join(deltas) +
+                   f"</table><p>{tr('Negatif değer, ölçülen kaynağın daha az kullanıldığını gösterir.')}</p>") if deltas else ""
     reasons = " · ".join(map(escape, report["reasons"]))
     matched = tr('Raporlar aynı') if "reportMismatch" not in report["reasons"] else tr('Sonuçlar farklı')
     comparison = (tr('Referansa göre izin verilen artış %{0}.', fmt(report['limits']['regressionPct']))
                   if report["baseline"] else tr('Bu çalışmada önceki bir rapor referans alınmadı.'))
-    return """<!doctype html><html lang="tr"><meta charset="utf-8">
+    return """<!doctype html><html lang="LANG"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
-<title>ArchGuard AI · Ölçek testi</title>
+<title>ArchGuard AI · TITLE</title>
 <style>
 *{box-sizing:border-box}body{background:#f2f5fa;color:#15233e;font:15px/1.55 system-ui;margin:0}
 header{background:#14213e;color:white}main,header div{max-width:990px;margin:auto;padding:26px 22px}
@@ -71,20 +71,21 @@ table{border-collapse:collapse;width:100%;font-size:14px;text-align:right}td,th{
 td:first-child,th:first-child{text-align:left}summary{cursor:pointer;font-weight:bold;padding:12px 0}
 @media(max-width:620px){.grid{grid-template-columns:1fr 1fr}section{padding:15px}.bar{grid-template-columns:55px 1fr 105px;font-size:13px}
 main{padding:14px}table{font-size:11px}th,td{padding:5px 2px}}
-</style><body><header><div><aside><small>ArchGuard AI · 11.1</small><h1>Ölçek testi</h1></aside>""" + (
-        '<strong>Kontroller geçti</strong>' if passed else '<strong class="bad">Eşik veya eşitlik hatası</strong>') + f"""
-</div></header><main><section><h2>Python · {fmt(big['services'])} servis</h2>
-<p>Sentetik Git ağacında {fmt(big['files'])} dosya ve {fmt(big['edges'])} bağımlılık. Veri üretimi ve temizlik hariç.</p>
-<div class="grid"><div><small>Toplam</small><b>{fmt(big['wallMs']/1000,2)} sn</b></div>
-<div><small>AST taraması</small><b>{fmt(big['scanMs'])} ms</b></div>
-<div><small>Grafik ve etki</small><b>{fmt(big['graphMs'])} ms</b></div>
-<div><small>Tepe bellek</small><b>{fmt(big['peakRssMiB'],1)} MiB</b></div></div>
-<p>CPU süresi {fmt(big['cpuMs'])} ms · Erişilebilir servis sayısı {fmt(big['reachable'])}</p></section>
-<section><h2>Altı dil · {fmt(p['mixed'])} servis</h2><p>Go, TypeScript, Python, Java, C# ve Rust içeren aynı Git sürümü.
-Her çalışma düzeni {p['repeats']} kez ölçüldü. {matched}.</p>
-<p><b>Seri süre / paralel süre · {fmt(report['speedup'],2)}×</b></p>{''.join(sections)}
-<details><summary>Tüm ölçümler</summary><table><tr><th>Tur</th><th>İşçi</th><th>Süre (ms)</th><th>CPU (ms)</th><th>MiB</th></tr>
-{sample_rows}</table></details></section><section><h2>Performans eşikleri</h2><p>{comparison} {reasons}</p>
-{differences}<h3>Mutlak üst sınırlar</h3>
-<table><tr><th>Yük</th><th>Süre (ms)</th><th>CPU (ms)</th><th>MiB</th></tr>{''.join(thresholds)}</table>
-<p>Süreler için medyan, bellek için gözlenen en yüksek toplam RSS kullanılır. CPU ve bellek örneklerinde kısa ömürlü alt süreçler atlanabilir. Paylaşılan bellek birden çok kez sayılabilir.</p></section></main></body></html>"""
+</style><body><header><div><aside><small>ArchGuard AI · 11.1</small><h1>TITLE</h1></aside>""".replace(
+        "LANG", language()).replace("TITLE", tr("Ölçek testi")) + (
+        f'<strong>{tr("Kontroller geçti")}</strong>' if passed else
+        f'<strong class="bad">{tr("Eşik veya eşitlik hatası")}</strong>') + f"""
+</div></header><main><section><h2>{tr('Python · {0} servis', fmt(big['services']))}</h2>
+<p>{tr('Sentetik Git ağacında {0} dosya ve {1} bağımlılık. Veri üretimi ve temizlik hariç.', fmt(big['files']), fmt(big['edges']))}</p>
+<div class="grid"><div><small>{tr('Toplam')}</small><b>{tr('{0} sn', fmt(big['wallMs']/1000,2))}</b></div>
+<div><small>{tr('AST taraması')}</small><b>{fmt(big['scanMs'])} ms</b></div>
+<div><small>{tr('Grafik ve etki')}</small><b>{fmt(big['graphMs'])} ms</b></div>
+<div><small>{tr('Tepe bellek')}</small><b>{fmt(big['peakRssMiB'],1)} MiB</b></div></div>
+<p>{tr('CPU süresi {0} ms · Erişilebilir servis sayısı {1}', fmt(big['cpuMs']), fmt(big['reachable']))}</p></section>
+<section><h2>{tr('Altı dil · {0} servis', fmt(p['mixed']))}</h2><p>{tr('Go, TypeScript, Python, Java, C# ve Rust içeren aynı Git sürümü. Her çalışma düzeni {0} kez ölçüldü. {1}.', p['repeats'], matched)}</p>
+<p><b>{tr('Seri süre / paralel süre · {0}×', fmt(report['speedup'],2))}</b></p>{''.join(sections)}
+<details><summary>{tr('Tüm ölçümler')}</summary><table><tr><th>{tr('Tur')}</th><th>{tr('İşçi')}</th><th>{tr('Süre (ms)')}</th><th>CPU (ms)</th><th>MiB</th></tr>
+{sample_rows}</table></details></section><section><h2>{tr('Performans eşikleri')}</h2><p>{comparison} {reasons}</p>
+{differences}<h3>{tr('Mutlak üst sınırlar')}</h3>
+<table><tr><th>{tr('Yük')}</th><th>{tr('Süre (ms)')}</th><th>CPU (ms)</th><th>MiB</th></tr>{''.join(thresholds)}</table>
+<p>{tr('Süreler için medyan, bellek için gözlenen en yüksek toplam RSS kullanılır. CPU ve bellek örneklerinde kısa ömürlü alt süreçler atlanabilir. Paylaşılan bellek birden çok kez sayılabilir.')}</p></section></main></body></html>"""

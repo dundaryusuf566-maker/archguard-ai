@@ -2,7 +2,8 @@
 <html lang="tr"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>ArchGuard AI · Mimari analiz</title>
+<title>ArchGuard AI</title>
+<meta name="color-scheme" content="light dark">
 <style>
 *{box-sizing:border-box}
 :root{--ink:#162340;--gray:#596b85;--line:#e0e6ef;--purple:#5746dc;--red:#bf354a;--green:#097761}
@@ -210,12 +211,78 @@ summary:focus-visible,.canvas:focus-visible{outline:3px solid #6356de;outline-of
 #patches .move-row{border-bottom:1px solid var(--line);padding:9px 0}
 #patches .move-row p{margin:5px 0}
 #patches ul{white-space:normal;margin:8px 0;padding-left:20px}
+
+/* Tur 5 · design system: tokens, dark theme, header, motion and focus. Light values match the earlier
+   palette; [data-theme] wins over the system setting. */
+:root{--bg:#f4f6fb;--surface:#fff;--surface-2:#f6f8fd;--ink:#162340;--gray:#5a6b84;--line:#e2e7f0;
+ --purple:#5746dc;--brand-soft:#efedff;--brand-line:#c9c2ff;--red:#bf354a;--red-soft:#ffedf0;--green:#097761;
+ --green-soft:#ddf8ef;--amber:#925200;--amber-soft:#fff2db;--track:#edf0f8;--dot:#d9dfef;
+ --header:linear-gradient(180deg,#0e1831 0%,#15224a 100%);--shadow:0 1px 2px #1d2b500a,0 10px 28px -16px #1d2b503d;
+ --shadow-hover:0 2px 4px #1d2b500f,0 18px 36px -18px #1d2b5052;--focus:#7a6cff;color-scheme:light}
+:root[data-theme=dark]{--bg:#0a1020;--surface:#111a2e;--surface-2:#172139;--ink:#e7ecf6;--gray:#9fadc6;--line:#253150;
+ --purple:#9a8eff;--brand-soft:#221f48;--brand-line:#4a42a0;--red:#ff8597;--red-soft:#3b1824;--green:#55d6ae;
+ --green-soft:#0e3429;--amber:#ffbf66;--amber-soft:#3a2b12;--track:#1f2a45;--dot:#26324f;
+ --header:linear-gradient(180deg,#070c19 0%,#0d1630 100%);--shadow:0 1px 2px #0006,0 12px 30px -18px #000c;
+ --shadow-hover:0 2px 6px #0008,0 20px 40px -20px #000e;color-scheme:dark}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0a1020;--surface:#111a2e;--surface-2:#172139;
+ --ink:#e7ecf6;--gray:#9fadc6;--line:#253150;--purple:#9a8eff;--brand-soft:#221f48;--brand-line:#4a42a0;--red:#ff8597;
+ --red-soft:#3b1824;--green:#55d6ae;--green-soft:#0e3429;--amber:#ffbf66;--amber-soft:#3a2b12;--track:#1f2a45;
+ --dot:#26324f;--header:linear-gradient(180deg,#070c19 0%,#0d1630 100%);--shadow:0 1px 2px #0006,0 12px 30px -18px #000c;
+ --shadow-hover:0 2px 6px #0008,0 20px 40px -20px #000e;color-scheme:dark}}
+body{background:var(--bg);color:var(--ink);font-family:"Segoe UI Variable","Segoe UI",-apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.value,.tools output,.executive td,.simvalue,.twin-series strong{font-variant-numeric:tabular-nums}
+header{background:var(--header);position:sticky;top:0;z-index:6;box-shadow:0 1px 0 #ffffff10,0 8px 24px -16px #0009}
+.brand div{background:linear-gradient(90deg,#fff 0%,#dfe3ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand span{background:linear-gradient(90deg,#b4a9ff,#8f7dff);-webkit-background-clip:text;background-clip:text;color:transparent}
+nav{scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 22px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 22px),transparent 100%);padding:0 14px}
+nav::-webkit-scrollbar{display:none}
+section,article{background:var(--surface);border-color:var(--line);box-shadow:var(--shadow);transition:box-shadow .18s ease,transform .18s ease}
+.metrics article:hover{box-shadow:var(--shadow-hover);transform:translateY(-1px)}
+main button,main select,main input,dialog button,dialog select{background:var(--surface);color:var(--ink);border-color:var(--line)}
+main .primary,dialog .primary{background:var(--purple);color:#fff;border-color:transparent}
+button:hover,select:hover{border-color:var(--brand-line);color:var(--purple)}
+.primary:hover{color:#fff}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.tag{background:var(--brand-soft);color:var(--purple)}
+.red{background:var(--red-soft);color:var(--red)}
+.green{background:var(--green-soft);color:var(--green)}
+.amber{background:var(--amber-soft);color:var(--amber)}
+.glyph{background:var(--brand-soft);color:var(--purple)}
+.hint,pre{background:var(--surface-2)}
+.track{background:var(--track)}
+.canvas{background:radial-gradient(var(--dot) .85px,transparent 1px) 0 0/16px 16px,var(--surface-2)}
+.node{background:var(--surface);border-color:var(--line)}
+.node.bad{background:var(--red-soft);border-color:var(--red)}
+.node.chosen{background:var(--purple);border-color:var(--purple);color:#fff}
+.twin-series button,.twin-rank{background:var(--surface-2);color:var(--ink);border-color:var(--line)}
+.twin-series button[aria-pressed="true"],.twin-series button:hover,.twin-rank:hover{background:var(--brand-soft)}
+.advice .proposal{background:var(--surface-2)}
+.advice .cause{background:var(--red-soft)}.cause p{color:var(--red)}
+#selection{background:var(--brand-soft);border-color:var(--brand-line)}
+#outcome .hint{background:var(--amber-soft);color:var(--amber)}
+.simvalue{color:var(--purple)}
+.route .source{background:var(--brand-soft);border-color:var(--brand-line);color:var(--purple)}
+.route .target{background:var(--amber-soft);border-color:var(--line);color:var(--ink)}
+dialog{background:var(--surface);color:var(--ink);box-shadow:0 30px 80px -30px #000a}
+.filters input[type=search],.simform select{background:var(--surface-2);color:var(--ink)}
+.prefs{display:inline-flex;gap:6px}
+header .compact{padding:8px 10px;min-width:44px;background:#ffffff10;border-color:#ffffff26;color:#e6e9ff}
+header .compact:hover{border-color:#a69bff;color:#fff}
+.skip{position:absolute;left:12px;top:-60px;z-index:20;background:var(--purple);color:#fff;padding:10px 14px;border-radius:10px;text-decoration:none;font-weight:600}
+.skip:focus{top:12px}
+main:focus{outline:none}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+@media(forced-colors:active){.tag,.node,section,article{border:1px solid CanvasText}}
+@media print{header,nav,.skip,.prefs,#import{display:none}section,article{box-shadow:none}}
+@media(max-width:600px){.prefs{grid-column:1/-1;justify-content:flex-end}}
 </style>
+<a class="skip" href="#main" data-i18n="Ana içeriğe geç">Ana içeriğe geç</a>
 <header><div class="wrap">
-<div class="bar top"><div class="brand"><svg width="37" height="41" viewBox="0 0 36 40" aria-hidden="true"><path fill="#8275ff" d="M18 1 35 7V19Q33 32 18 39Q3 32 1 19V7Z"/><path fill="none" stroke="white" stroke-width="3.5" d="m9 26 9-17 9 17M13 21h10"/></svg><div>ArchGuard <span>AI</span></div></div>
-<div class="row actions"><span class="local">Yerel oturum</span><select id="reports" aria-label="Analiz raporu"></select><button class="primary" id="import">↑ JSON içe aktar</button><input hidden type="file" accept=".json" id="files" multiple></div></div>
-<nav aria-label="Panel"></nav></div></header>
-<div role="alert" id="error"></div><main></main>
-<dialog aria-labelledby="title"><div class="bar"><h2 id="title"></h2><button id="close" aria-label="Kapat">✕</button></div><div id="body"></div></dialog>
+<div class="bar top"><div class="brand"><svg width="37" height="41" viewBox="0 0 36 40" aria-hidden="true"><defs><linearGradient id="agMark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9d8fff"/><stop offset="1" stop-color="#5b48e6"/></linearGradient></defs><path fill="url(#agMark)" d="M18 1 35 7V19Q33 32 18 39Q3 32 1 19V7Z"/><path fill="none" stroke="white" stroke-width="3.5" d="m9 26 9-17 9 17M13 21h10"/></svg><div>ArchGuard <span>AI</span></div></div>
+<div class="row actions"><span class="local" data-i18n="Yerel oturum">Yerel oturum</span><select id="reports" aria-label="Analiz raporu" data-i18n-label="Analiz raporu"></select><button class="primary" id="import" data-i18n="↑ JSON içe aktar">↑ JSON içe aktar</button><input hidden type="file" accept=".json" id="files" multiple>
+<span class="prefs"><select id="lang" class="compact" aria-label="Dil" data-i18n-label="Dil"><option value="tr">TR</option><option value="en">EN</option></select><button id="theme" class="compact" aria-label="Tema" data-i18n-label="Tema" data-i18n-title="Tema: otomatik, açık, koyu" title="Tema"></button></span></div></div>
+<nav aria-label="Panel" data-i18n-label="Panel"></nav></div></header>
+<div role="alert" id="error"></div><main id="main" tabindex="-1"></main>
+<dialog aria-labelledby="title"><div class="bar"><h2 id="title"></h2><button id="close" aria-label="Kapat" data-i18n-label="Kapat">✕</button></div><div id="body"></div></dialog>
 <script type="application/json" id="data">%%REPORTS%%</script>
 <script>/*SCRIPT*/</script></html>

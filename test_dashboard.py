@@ -423,6 +423,62 @@ for(const [edges,expected] of cases){
                                   capture_output=True, timeout=40)
             self.assertRegex(proc.stdout[-200:], rb"<body>ARCHGUARD_UI_OK\s*</body>")
 
+    def english_build(self):
+        from unittest import mock
+        examples = Path(__file__).parent / "examples"
+        report = self.report("payment.json", result="FAILED",
+            findings=[dict(field="currency", rule="ADR-017", change="removed", contract="payment",
+                           impact=dict(direct=["billing"], potential={}, edges=[]))],
+            architecture=dict(after=erosion.inspect([dict(publications=[], subscriptions=[], references=[
+                dict(kind=kind, service=source, provider=target, file="api.ts", line=i, target=target)
+                for i, (source, target, kind) in enumerate([("billing", "ledger", "import"),
+                    ("ledger", "billing", "import"), ("reporting", "billing", "import")], 1)])],
+                json.loads((examples / "architecture.json").read_bytes()))),
+            alerts=dict(teams=[dict(team="Faturalama", priority=100, risk="P1",
+                services=[dict(service="billing", score=100, evidence=["invoice.ts"])])]))
+        with mock.patch.dict("os.environ", {"ARCHGUARD_LANG": "en"}):
+            build([report], self.output, architecture=examples / "architecture.json",
+                  catalog=examples / "services.json")
+        return self.output.read_text(encoding="utf8")
+
+    def test_english_build_embeds_language_and_messages(self):
+        html = self.english_build()
+        start = html.index("const AG_I18N = ") + len("const AG_I18N = ")
+        table = json.JSONDecoder().raw_decode(html[start:])[0]
+        self.assertEqual(table["lang"], "en")
+        self.assertEqual(table["messages"]["Genel bakış"], "Overview")
+        self.assertIn('id="lang"', html)
+        self.assertIn('id="theme"', html)
+
+    @unittest.skipUnless(local_browser.path(), "Optional local Chromium smoke test: " + local_browser.find()[1])
+    def test_browser_english(self):
+        """Every page of an English build: no Turkish letters outside the catalog's team names."""
+        html = self.english_build()
+        teams = sorted({entry["team"] for entry in json.loads(
+            (Path(__file__).parent / "examples/services.json").read_bytes()).values()}, key=len)[::-1]
+        scan = """
+<script>
+(async()=>{
+ const teams=%s, bad=[];
+ const nav=document.querySelector("nav");
+ for(let i=0;i<nav.children.length;i++){
+  nav.children[i].click();
+  let text=document.body.innerText;
+  for(const team of teams) text=text.split(team).join("");
+  for(const line of text.split("\\n")) if(/[çğıöşüÇĞİÖŞÜ]|\\b(ve|ile|bir|yok|var|indir|ekran|Kritik|Kritiklik|Standart|Potansiyel|Sahiplik|giderilen|devam|eden|servis|takım|Yeni|Geri|Reddet|Onayla|Bekliyor|belirtilmedi)\\b/.test(line)) bad.push(i+": "+line);
+ }
+ if(document.documentElement.lang!=="en") bad.push("lang="+document.documentElement.lang);
+ document.body.textContent=bad.length?"TURKISH "+JSON.stringify(bad):"ARCHGUARD_EN_OK";
+})().catch(e=>document.body.textContent="Error "+e.message)
+</script>""" % json.dumps(teams, ensure_ascii=False)
+        self.output.write_text(html.rsplit("</html>", 1)[0] + scan + "</html>", encoding="utf8")
+        proc = subprocess.run([local_browser.path(), "--headless=new", "--disable-background-networking",
+            "--no-first-run", "--disable-extensions", "--disable-sync", "--disable-gpu",
+            "--virtual-time-budget=5000", f"--user-data-dir={self.folder / 'profile'}", "--dump-dom",
+            "--window-size=1366,900", self.output.as_uri()], capture_output=True, timeout=40)
+        self.assertRegex(proc.stdout[-300:].decode("utf8", "replace"), r"<body>ARCHGUARD_EN_OK\s*</body>",
+                         proc.stdout[-2000:].decode("utf8", "replace"))
+
 
 if __name__ == "__main__":
     unittest.main()

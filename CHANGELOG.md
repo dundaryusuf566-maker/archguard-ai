@@ -2,6 +2,15 @@
 
 ## Yayımlanmamış · 0.13.0-rc.1 sonrası
 
+### Tur 5 · İki dilli ve temalı arayüz
+
+- **Panel (`lab-local/Pilot.html`):** üst çubukta dil listesi (TR/EN) ve tema düğmesi (otomatik, açık, koyu). Seçim tarayıcıda saklanır, sayfa yeni dilde yeniden açılır; sunucu ya da ağ gerekmez. Yeni görünüm katmanı: açık ve koyu renk belirteçleri, sabit üst çubuk, kart gölgeleri, görünür odak, "içeriğe geç" bağlantısı, azaltılmış hareket, yüksek karşıtlık (forced-colors) ve yazdırma desteği. Tarih ve sayılar seçilen dilin biçimiyle yazılır.
+- **Etki haritası (`--html-out`):** betik `impact_map.js` dosyasına taşındı; panel ile aynı dil ve tema denetimleri, koyu tema, yazdırma ve azaltılmış hareket desteği.
+- **İnceleme, doğruluk, sağlık, ölçek ve hazırlık sayfaları:** `ARCHGUARD_LANG=en` ile İngilizce; inceleme sayfası işletim sisteminin koyu temasını izler.
+- **Çeviri altyapısı:** `ui_i18n.js` (tarayıcıda `T()`), `tools/i18n_js.py` (JavaScript metinlerini sarar), `tools/i18n_html.py` (Python'un yazdığı HTML metinlerini sarar), `tools/i18n_catalog.py --prune` (kullanılmayan iletileri siler). İngilizce iletilerde tekil/çoğul biçim (`"{0} file||{0} files"`). Katalog 1.859 ileti.
+- **Testler:** panelin her sayfası ve etki haritası İngilizce açılıp Türkçe metin aranır; JavaScript ve Python HTML'inde sarılmamış Türkçe metin testi başarısız eder.
+- **Sınır:** rapora yazılmış bulgu metinleri raporu üreten çalıştırmanın dilinde kalır; örnek verideki takım adları Türkçedir (İngilizce örnek veri Tur 7'de).
+
 ### Tur 4 · Her platformda kolay kurulum
 
 - **Tek adımlı kurulum:** `./install.sh` (macOS, Linux, WSL) ve `.\install.ps1` (Windows), ikisi de `tools/install.py` çalıştırır. Araç önce gereksinimleri denetler; eksik ya da eski olan her araç için platforma göre kurulum komutunu yazar (winget, Homebrew, apt, dnf; dağıtım paketi eskiyse indirme sayfası). Sistem yazılımı kurmaz, yönetici yetkisi istemez. Ardından Go aracını derler, npm paketlerini kurar, profilin ayrıştırıcılarını (`core` / `full`) kurar, `archguard` komutunu `.ci-bin/bin` altına yazar ve kurulumu sürüm, araç denetimi ve örnek analizle kanıtlar. Her adım `lab-local/install.json` dosyasına yazılır.

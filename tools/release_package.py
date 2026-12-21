@@ -47,7 +47,8 @@ FORBIDDEN = ("lab-local/", ".ci-bin/", "node_modules/", "/node_modules/", "__pyc
 CRITICAL = (
     "README.md", "CHANGELOG.md", "docs/Bilinen-Sinirlar.md", "package.json", "package-lock.json", ".gitignore",
     "archguard.py", "erosion.py", "policy.py", "events_config.py", "accuracy.py", "review.py", "remediation.py",
-    "dashboard.py", "dashboard.html", "dashboard.js", "workspace_analysis.py", "python_analysis.py",
+    "dashboard.py", "dashboard.html", "dashboard.js", "ui_i18n.js", "impact_map.html", "impact_map.js",
+    "workspace_analysis.py", "python_analysis.py",
     "java_analysis.py", "csharp_analysis.py", "rust_analysis.py", "api_analysis.py", "migration.py",
     "secure_store.py", "identity.py", "retention.py", "observability.py", "reliability.py", "local_browser.py", "consumer-analysis.cjs",
     "go-producer/main.go", "java-analyzer/ServiceScanner.java", "tools/project.py", "tools/release.py",

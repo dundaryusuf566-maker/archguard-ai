@@ -1,5 +1,5 @@
 """Build an offline ArchGuard dashboard from version 1 analysis reports."""
-from i18n import tr
+from i18n import page_script, tr
 import argparse
 import json
 from pathlib import Path
@@ -68,8 +68,8 @@ def build(reports, output=DEFAULT, *, demo=False, architecture=None, catalog=Non
         raise ValueError(tr('En az bir rapor gerekli.'))
     payload = json.dumps(items, ensure_ascii=False, allow_nan=False).replace("<", r"\u003c")
     template = (ROOT / "dashboard.html").read_text(encoding="utf-8")
-    script = "\n".join((ROOT / name).read_text(encoding="utf-8-sig") for name in
-                       ("simulation.js", "explorer.js", "recommendations.js", "executive.js", "twin.js", "dashboard.js"))
+    script = page_script(template, "simulation.js", "explorer.js", "recommendations.js", "executive.js", "twin.js",
+                         "dashboard.js")
     page = template.replace("/*SCRIPT*/", script).replace("%%REPORTS%%", payload)
     if output.resolve() == (ROOT / "dashboard.html").resolve():
         raise ValueError(tr('Şablonun üzerine yazılamaz.'))

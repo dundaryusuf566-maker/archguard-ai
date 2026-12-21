@@ -8,6 +8,7 @@ unknown language, never for a missing key.
 """
 import json
 import os
+import re
 from functools import lru_cache
 from pathlib import Path
 
@@ -60,9 +61,28 @@ def tr(text, *args, lang=None, **values):
     lang = language(lang)
     if lang != DEFAULT:
         text = messages(lang).get(text, text)
+        if "||" in text:  # "{0} file||{0} files": the first form only when the first argument is 1
+            one, many = text.split("||", 1)
+            text = one if args and str(args[0]) == "1" else many
     return text.format(*args, **values) if (args or values) else text
 
 
 def N_(text):
     """Marks a Turkish message kept in a table (labels, states); translate where it is shown: tr(TABLE[key])."""
     return text
+
+
+def page_messages(template, script):
+    """The build language and the English text of every T(...) / data-i18n key of a browser page (ui_i18n.js)."""
+    keys = {json.loads(m.group(1)) for m in re.finditer(r'\b[TN]\(("(?:[^"\\]|\\.)*")', script)}
+    keys |= set(re.findall(r'data-i18n(?:-label|-title)?="([^"]*)"', template))
+    english = messages("en")
+    table = {key: english[key] for key in sorted(keys) if key in english}
+    return json.dumps(dict(lang=language(), messages=table), ensure_ascii=False).replace("<", r"\u003c")
+
+
+def page_script(template, *sources):
+    """ui_i18n.js followed by the page's own scripts, with the page's messages filled in."""
+    root = Path(__file__).resolve().parent
+    script = "\n".join((root / name).read_text(encoding="utf-8-sig") for name in ("ui_i18n.js", *sources))
+    return script.replace('/*I18N*/{lang:"tr",messages:{}}', page_messages(template, script), 1)

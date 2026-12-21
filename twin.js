@@ -1,6 +1,6 @@
 // All scenarios are derived from the selected release, never from a previous simulation.
 function validateTwin(twin){
- const fail=()=>{throw Error("Dijital ikiz verisi tutarsız.");};
+ const fail=()=>{throw Error(T("Dijital ikiz verisi tutarsız."));};
  const count=n=>Number.isSafeInteger(n)&&n>=0;
  const name=s=>typeof s==="string"&&s.trim().length>0;
  if(!Array.isArray(twin?.versions)||twin.versions.length<2)fail();
@@ -61,24 +61,24 @@ function twinScenario(version,service,operation=null){
 
 function twinView(){
  const versions=m.data.twin?.versions;
- if(!versions)return `<section><h2>Git sürümleri gerekli</h2><p>Çoklu depo raporunu açın. Örnek oluşturmak için <code>python tools/project.py demo --twin</code> komutunu kullanabilirsiniz.</p></section>`;
- const pct=n=>n==null?"—":n.toLocaleString("tr-TR");
- return `<section><div class="bar"><h2>Bağımlılık uyumu</h2>${tag(versions.length+" sürüm")}</div>
- <p>Bir sürümü seçerek değişen bağlantıları ve servis etkisini inceleyin. Tüm sürümler aynı politikayla değerlendirildi.</p>
+ if(!versions)return `<section><h2>${T("Git sürümleri gerekli")}</h2><p>${T("Çoklu depo raporunu açın. Örnek oluşturmak için")} <code>python tools/project.py demo --twin</code> ${T("komutunu kullanabilirsiniz.")}</p></section>`;
+ const pct=n=>n==null?"—":n.toLocaleString(LOCALE);
+ return `<section><div class="bar"><h2>${T("Bağımlılık uyumu")}</h2>${tag(T("{0} sürüm", versions.length))}</div>
+ <p>${T("Bir sürümü seçerek değişen bağlantıları ve servis etkisini inceleyin. Tüm sürümler aynı politikayla değerlendirildi.")}</p>
  <div class="twin-series">${versions.map((v,i)=>`<button type="button" data-version="${i}" aria-pressed="false">
  <small>${i+1} / ${versions.length}</small><b>${escape(v.label)}</b>
  <strong>${pct(v.health.score)} <small>/ 100</small></strong>
  <span class="track"><span style="width:${Number(v.health.score)}%"></span></span>
- <small>${v.health.noncompliant} uyumsuz · ${v.health.dependencies} bağlantı</small></button>`).join("")}</div>
- <div class="simform"><label>Karşılaştırma noktası<select id="twinFrom"></select></label>
- <label>İncelenen sürüm<select id="twinTo">${versions.map((v,i)=>`<option value="${i}">${escape(v.label)}</option>`).join("")}</select></label></div>
+ <small>${T("{0} uyumsuz · {1} bağlantı", v.health.noncompliant, v.health.dependencies)}</small></button>`).join("")}</div>
+ <div class="simform"><label>${T("Karşılaştırma noktası")}<select id="twinFrom"></select></label>
+ <label>${T("İncelenen sürüm")}<select id="twinTo">${versions.map((v,i)=>`<option value="${i}">${escape(v.label)}</option>`).join("")}</select></label></div>
  <div id="twinDelta" aria-live="polite"></div></section>
  <div id="twinHealth"></div>
- <div class="split space"><section><h2>Kritik servisler</h2><p>Olası etki alanına göre sıralanır. Aynı servise giden birden çok yol tek kez sayılır.</p>
+ <div class="split space"><section><h2>${T("Kritik servisler")}</h2><p>${T("Olası etki alanına göre sıralanır. Aynı servise giden birden çok yol tek kez sayılır.")}</p>
  <div id="twinRanking"></div></section>
- <section><h2>Değişiklik simülasyonu</h2>
- <div class="simform"><label>Sağlayıcı<select id="twinService"></select></label>
- <label>Senaryo<select id="twinOperation"></select></label></div>
+ <section><h2>${T("Değişiklik simülasyonu")}</h2>
+ <div class="simform"><label>${T("Sağlayıcı")}<select id="twinService"></select></label>
+ <label>${T("Senaryo")}<select id="twinOperation"></select></label></div>
  <div id="twinOutcome" aria-live="polite"></div></section></div>`;
 }
 
@@ -86,25 +86,25 @@ function mountTwin(){
  const versions=m.data.twin.versions;
  const from=$("#twinFrom"),to=$("#twinTo"),service=$("#twinService"),operation=$("#twinOperation");
  const label=e=>`${escape(e.consumer)} → ${escape(e.provider)} · ${escape(e.kind)} · ${escape(e.target)}`;
- const rules=list=>list.map(r=>escape(labels.get(r)??r)).join(", ")||"Uyumlu";
- const score=v=>v==null?"—":v.toLocaleString("tr-TR");
+ const rules=list=>list.map(r=>escape(labels.get(r)??r)).join(", ")||T("Uyumlu");
+ const score=v=>v==null?"—":v.toLocaleString(LOCALE);
  const metric=(name,value,sub)=>`<article><strong class="muted">${name}</strong><div class="simvalue">${value}</div><small>${sub}</small></article>`;
  let options=[];
  function scenario(){
    const v=versions[+to.value],s=service.value;
-   if(!s){$("#twinOutcome").innerHTML=empty("Bu sürümde servis yok.");return;}
+   if(!s){$("#twinOutcome").innerHTML=empty(T("Bu sürümde servis yok."));return;}
    const r=twinScenario(v,s,options[+operation.value]??null);
    const teams=new Set([...r.paths.keys()].map(n=>v.services[n].team).filter(Boolean));
-   $("#twinOutcome").innerHTML=`<div class="bar">${tag(r.direct.size+" doğrudan","red")} ${tag((r.paths.size-r.direct.size)+" dolaylı","amber")} ${tag(teams.size+" bilinen takım")}</div>
-   <p>${r.removed.length} bağlantı çıkarılırsa kalan grafiğin uyumu ${score(v.health.score)} → ${score(r.after.score)}.</p>
-   <p class="hint">Puan, kalan bağlantıları ölçer. Yüksek puan servislerin çalışmaya devam edeceğini göstermez.</p>
+   $("#twinOutcome").innerHTML=`<div class="bar">${tag(T("{0} doğrudan", r.direct.size),"red")} ${tag(T("{0} dolaylı", r.paths.size-r.direct.size),"amber")} ${tag(T("{0} bilinen takım", teams.size))}</div>
+   <p>${T("{0} bağlantı çıkarılırsa kalan grafiğin uyumu {1} → {2}.", r.removed.length, score(v.health.score), score(r.after.score))}</p>
+   <p class="hint">${T("Puan, kalan bağlantıları ölçer. Yüksek puan servislerin çalışmaya devam edeceğini göstermez.")}</p>
    ${[...r.paths].map(([name,path])=>`<div class="detail space"><b>${path.map(escape).join(" → ")}</b>
-   <p>${escape(v.services[name].team??"Takım bilinmiyor")} · ${escape(v.services[name].repository??"Depo bilinmiyor")}</p></div>`).join("")||empty("Bu servisi kullanan bağlantı bulunamadı.")}`;
+   <p>${escape(v.services[name].team??T("Takım bilinmiyor"))} · ${escape(v.services[name].repository??"Depo bilinmiyor")}</p></div>`).join("")||empty(T("Bu servisi kullanan bağlantı bulunamadı."))}`;
  }
  function selectService(){
    const v=versions[+to.value];
    options=[...new Map(v.edges.filter(e=>e.provider===service.value).map(e=>[JSON.stringify([e.kind,e.target]),e])).values()];
-   operation.innerHTML='<option value="-1">Servisi kaldır</option>'+options.map((e,i)=>`<option value="${i}">Kaldır · ${escape(e.kind)} · ${escape(e.target)}</option>`).join("");
+   operation.innerHTML=T("<option value=\"-1\">Servisi kaldır<\/option>")+options.map((e,i)=>`<option value="${i}">${T("Kaldır · {0} · {1}", escape(e.kind), escape(e.target))}</option>`).join("");
    scenario();
  }
  function compare(){
@@ -114,9 +114,9 @@ function mountTwin(){
    const services=(x,y)=>Object.keys(x.services).filter(n=>!Object.hasOwn(y.services,n)).map(escape).join(", ")||"—";
    const delta=a.health.score==null||b.health.score==null?null:Number((b.health.score-a.health.score).toFixed(2));
    $("#twinDelta").innerHTML=`<div class="bar"><h3>${escape(a.label)} → ${escape(b.label)}</h3>
-   ${tag(delta==null?"Puan farkı yok":(delta>0?"+":"")+score(delta)+" puan",delta<0?"red":delta>0?"green":"")}</div>
-   <p>Eklenen servisler · ${services(b,a)}<br>Çıkarılan servisler · ${services(a,b)}</p>
-   ${changes("Eklenen bağlantılar",d.added)}${changes("Çıkarılan bağlantılar",d.removed)}${changes("Kural durumu değişen bağlantılar",d.changed)}
+   ${tag(delta==null?T("Puan farkı yok"):T("{0} puan", (delta>0?"+":"")+score(delta)),delta<0?"red":delta>0?"green":"")}</div>
+   <p>${T("Eklenen servisler · {0}", services(b,a))}<br>${T("Çıkarılan servisler · {0}", services(a,b))}</p>
+   ${changes(T("Eklenen bağlantılar"),d.added)}${changes(T("Çıkarılan bağlantılar"),d.removed)}${changes(T("Kural durumu değişen bağlantılar"),d.changed)}
    <details class="detail space"><summary>Git commit’leri</summary>${Object.entries(b.commits).map(([repo,ref])=>`<p>${escape(repo)} · <code>${escape(a.commits[repo])} → ${escape(ref)}</code></p>`).join("")}</details>`;
  }
  function release(){
@@ -125,12 +125,12 @@ function mountTwin(){
    from.value=String(index===0?1:index-1);
    document.querySelectorAll("[data-version]").forEach(btn=>btn.setAttribute("aria-pressed",String(+btn.dataset.version===index)));
    compare();
-   $("#twinHealth").innerHTML=`<div class="metrics">${metric("Bağımlılık uyumu",score(h.score),h.noncompliant+" uyumsuz bağlantı")}
-   ${metric("Döngüdeki servisler",h.cyclicServices,h.services+" servis içinde")}
-   ${metric("Sahiplik",h.owned+" / "+h.services,"Takımı bilinen servisler")}
-   ${metric("Çözümlenemeyenler",h.unresolvedTopics+h.unresolvedReferences,h.unresolvedTopics+" konu · "+h.unresolvedReferences+" başvuru")}</div>`;
+   $("#twinHealth").innerHTML=`<div class="metrics">${metric(T("Bağımlılık uyumu"),score(h.score),T("{0} uyumsuz bağlantı", h.noncompliant))}
+   ${metric(T("Döngüdeki servisler"),h.cyclicServices,T("{0} servis içinde", h.services))}
+   ${metric(T("Sahiplik"),h.owned+" / "+h.services,T("Takımı bilinen servisler"))}
+   ${metric(T("Çözümlenemeyenler"),h.unresolvedTopics+h.unresolvedReferences,T("{0} konu · {1} başvuru", h.unresolvedTopics, h.unresolvedReferences))}</div>`;
    $("#twinRanking").innerHTML=v.ranking.map((row,i)=>`<button class="twin-rank" data-rank="${i}"><b>${escape(row.service)}</b>
-    ${tag(row.reachable+" servis")}<small>${row.direct} doğrudan · ${row.critical} kritik · ${row.teams} takım</small></button>`).join("")||empty("Servis bulunamadı.");
+    ${tag(T("{0} servis", row.reachable))}<small>${T("{0} doğrudan · {1} kritik · {2} takım", row.direct, row.critical, row.teams)}</small></button>`).join("")||empty(T("Servis bulunamadı."));
    service.innerHTML=v.ranking.map(row=>`<option>${escape(row.service)}</option>`).join("");
    selectService();
  }
