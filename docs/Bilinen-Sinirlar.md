@@ -1,6 +1,6 @@
 # ArchGuard AI · Bilinen sınırlar
 
-Son güncelleme: 20 Aralık 2026 · 15.0 ara durum
+Son güncelleme: 20 Aralık 2026 · Tur 1 sonrası
 
 Bu liste, ArchGuard'ın bugün yapamadığı veya yalnızca kısmen yaptığı işleri toplar. Her satırda etki, şimdilik uygulanan güvenli davranış ve sınırın ele alınacağı aşama yazılıdır. Bir sınır kapandığında satırı silmeyin. Satırı "Kapandı" bölümüne taşıyıp commit'i ekleyin.
 
@@ -62,6 +62,13 @@ Bu liste, ArchGuard'ın bugün yapamadığı veya yalnızca kısmen yaptığı i
 | D5 | Python modülleri bir paket klasörüne taşınmadı; `pyproject.toml` kökteki 44 modülü tek tek listeler. Yalnızca kaynak klasöründen düzenlenebilir kurulum (`pip install -e .`) ve Docker desteklenir. | Ortak bir Python ortamına kurulursa `policy`, `review` gibi adlar başka paketlerle çakışabilir; tekerlek (wheel) örnekleri, Go aracını ve Node paketlerini içermez. | `pipx install --editable .` veya Docker önerilir; listeyi kökteki modüllerle karşılaştıran test var. | Modüllerin `archguard` paketine taşınması (ayrı, büyük değişiklik). |
 | D6 | Docker temel imajları sürüm etiketiyle sabitlendi, özetle (digest) değil. | Aynı etiket zamanla farklı içerik verebilir. | 20 Aralık: imaj GitHub CI'da derlendi ve analiz konteynerde doğru sonucu verdi. | İlk başarılı derlemeden sonra özet sabitlemesi. |
 | L1 | İngilizce yalnızca SARIF iletileri, PR/MR yorum çerçevesi, `archguard` yardımı, README, kurulum ve politika kılavuzunda var. Diğer komut çıktıları, PR yorumundaki rapor satırları, HTML raporlar, panel, Forge ve Jira uygulamaları ve diğer kılavuzlar Türkçe. | Türkçe bilmeyen bir ekip çıktının bir kısmını okuyamaz. | Kataloglar eşit anahtarlarla testte; kapsam README.en.md'de tabloyla yazılı. | Modül modül çeviri anahtarlarına geçiş. |
+
+## Yapılandırmadan çözülen bağlar (Tur 1)
+
+| # | Sınır | Etkisi | Şimdilik | Ele alınacağı yer |
+|---|---|---|---|---|
+| Y1 | Çözümleyici beş depodan dördüne bakılarak geliştirildi. Ayarlanmadan çalıştırılan tek depo (bank-of-anthos) ilk çalıştırmada %0 verdi, düzeltildi. Yeni bir ayrılmış ölçüm yok. Doğru listelerin bir kısmı kod okunarak çıkarıldı. | %95,4 oranı iyimser; görülmemiş bir depoda daha düşük olabilir. | Ölçüm, ilk çalıştırma sonucu ve liste kaynakları `examples/real-repos.json` dosyasında. | Araç ayarlanmadan çalıştırılacak yeni depolar. |
+| Y2 | Kod akışı izlenmiyor; kalıplara dayanıyor. Çalışma anında birleştirilen adresler, C# entegrasyon olayları dışındaki kuyruk ve konu adları (RabbitMQ kuyruğu, Kafka konusu) ve Helm şablonları çözülmüyor. Aynı adlı ConfigMap'lerde ilk verilen yapılandırma klasörü geçerli. `--config-root` PR ve çalışma alanı kiplerinde henüz yok. | Bu türden bağlar kaçabilir. | Çözülemeyen değişken ve değer raporda görünüyor; sessizce atlanmıyor. | Sonraki geliştirme turu. |
 
 ## İnceleme ve düzeltme
 

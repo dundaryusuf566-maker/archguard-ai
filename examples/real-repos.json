@@ -1,0 +1,360 @@
+{
+ "_not": "Gerçek depo ölçümü (Tur 1). Depolar herkese açık; yalnızca okunur, yerel kopyada analiz edilir, hiçbir yere yazılmaz. 'truth' çalışma zamanı bağımlılıklarıdır (tüketici → sağlayıcı); derleme düzeyindeki proje/import bağları ayrıca sayılır. Her bağın kaynağı 'source' alanında. 'role': geliştirme = çözümleyici bu depolara bakılarak geliştirildi; ayrılmış = sonuç ilk çalıştırmadan, ayar yapılmadan.",
+ "repositories": [
+  {
+   "name": "microservices-demo",
+   "url": "https://github.com/GoogleCloudPlatform/microservices-demo.git",
+   "commit": "a90a1c8ae12a847ede134c2c2731e7af721cd437",
+   "license": "Apache-2.0",
+   "roots": {
+    "--producers": "src",
+    "--python-root": "src",
+    "--java-root": "src",
+    "--csharp-root": "src",
+    "--consumers": "src"
+   },
+   "config": [
+    "kubernetes-manifests"
+   ],
+   "source": "README'deki mimari çizim (Online Boutique). frontend → shoppingassistantservice çizimden yeni; kubernetes-manifests/frontend.yaml ile eklendi.",
+   "truth": [
+    [
+     "frontend",
+     "adservice"
+    ],
+    [
+     "frontend",
+     "cartservice"
+    ],
+    [
+     "frontend",
+     "checkoutservice"
+    ],
+    [
+     "frontend",
+     "currencyservice"
+    ],
+    [
+     "frontend",
+     "productcatalogservice"
+    ],
+    [
+     "frontend",
+     "recommendationservice"
+    ],
+    [
+     "frontend",
+     "shippingservice"
+    ],
+    [
+     "frontend",
+     "shoppingassistantservice"
+    ],
+    [
+     "checkoutservice",
+     "cartservice"
+    ],
+    [
+     "checkoutservice",
+     "currencyservice"
+    ],
+    [
+     "checkoutservice",
+     "emailservice"
+    ],
+    [
+     "checkoutservice",
+     "paymentservice"
+    ],
+    [
+     "checkoutservice",
+     "productcatalogservice"
+    ],
+    [
+     "checkoutservice",
+     "shippingservice"
+    ],
+    [
+     "recommendationservice",
+     "productcatalogservice"
+    ],
+    [
+     "loadgenerator",
+     "frontend"
+    ]
+   ],
+   "role": "geliştirme"
+  },
+  {
+   "name": "eShop",
+   "url": "https://github.com/dotnet/eShop.git",
+   "commit": "f75cb1d7f56b6a65dbe0eb578a3e8317a542d6bd",
+   "license": "MIT",
+   "roots": {
+    "--csharp-root": "src"
+   },
+   "config": [
+    "src"
+   ],
+   "source": "HTTP: src/eShop.AppHost/AppHost.cs içindeki WithReference bildirimleri. Olaylar: her servisteki AddSubscription kaydı ve olayı oluşturan satır elle okunarak doğrulandı; bu kısım ArchGuard çıktısından tamamen bağımsız değildir.",
+   "truth": [
+    [
+     "WebApp",
+     "Basket.API"
+    ],
+    [
+     "WebApp",
+     "Catalog.API"
+    ],
+    [
+     "WebApp",
+     "Ordering.API"
+    ],
+    [
+     "WebhookClient",
+     "Webhooks.API"
+    ],
+    [
+     "Basket.API",
+     "Ordering.API"
+    ],
+    [
+     "Catalog.API",
+     "Ordering.API"
+    ],
+    [
+     "Ordering.API",
+     "Catalog.API"
+    ],
+    [
+     "Ordering.API",
+     "OrderProcessor"
+    ],
+    [
+     "Ordering.API",
+     "PaymentProcessor"
+    ],
+    [
+     "PaymentProcessor",
+     "Ordering.API"
+    ],
+    [
+     "Webhooks.API",
+     "Catalog.API"
+    ],
+    [
+     "Webhooks.API",
+     "Ordering.API"
+    ]
+   ],
+   "role": "geliştirme"
+  },
+  {
+   "name": "spring-petclinic-microservices",
+   "url": "https://github.com/spring-petclinic/spring-petclinic-microservices.git",
+   "commit": "dd3f577adadbfd3c98d00d53f119e3c1f4815ccf",
+   "license": "Apache-2.0",
+   "roots": {
+    "--java-root": "."
+   },
+   "config": [
+    "."
+   ],
+   "source": "README: API Gateway yönlendirmeleri, GenAI servisinin müşteri/veteriner çağrıları ve Eureka kaydı; her servisin application.yml içindeki config-server içe aktarması. Düzeltme (21 Aralık): ilk ölçümde discovery-server bağları doğru listede yoktu; docker-compose.yml depends_on ve README'deki Eureka anlatımı bu bağları doğruluyor, listeye eklendi.",
+   "truth": [
+    [
+     "spring-petclinic-api-gateway",
+     "spring-petclinic-customers-service"
+    ],
+    [
+     "spring-petclinic-api-gateway",
+     "spring-petclinic-visits-service"
+    ],
+    [
+     "spring-petclinic-api-gateway",
+     "spring-petclinic-vets-service"
+    ],
+    [
+     "spring-petclinic-api-gateway",
+     "spring-petclinic-genai-service"
+    ],
+    [
+     "spring-petclinic-genai-service",
+     "spring-petclinic-customers-service"
+    ],
+    [
+     "spring-petclinic-genai-service",
+     "spring-petclinic-vets-service"
+    ],
+    [
+     "spring-petclinic-admin-server",
+     "spring-petclinic-config-server"
+    ],
+    [
+     "spring-petclinic-discovery-server",
+     "spring-petclinic-config-server"
+    ],
+    [
+     "spring-petclinic-genai-service",
+     "spring-petclinic-config-server"
+    ],
+    [
+     "spring-petclinic-api-gateway",
+     "spring-petclinic-config-server"
+    ],
+    [
+     "spring-petclinic-customers-service",
+     "spring-petclinic-config-server"
+    ],
+    [
+     "spring-petclinic-vets-service",
+     "spring-petclinic-config-server"
+    ],
+    [
+     "spring-petclinic-visits-service",
+     "spring-petclinic-config-server"
+    ],
+    [
+     "spring-petclinic-admin-server",
+     "spring-petclinic-discovery-server"
+    ],
+    [
+     "spring-petclinic-api-gateway",
+     "spring-petclinic-discovery-server"
+    ],
+    [
+     "spring-petclinic-customers-service",
+     "spring-petclinic-discovery-server"
+    ],
+    [
+     "spring-petclinic-genai-service",
+     "spring-petclinic-discovery-server"
+    ],
+    [
+     "spring-petclinic-vets-service",
+     "spring-petclinic-discovery-server"
+    ],
+    [
+     "spring-petclinic-visits-service",
+     "spring-petclinic-discovery-server"
+    ]
+   ],
+   "role": "geliştirme"
+  },
+  {
+   "name": "robot-shop",
+   "url": "https://github.com/instana/robot-shop.git",
+   "commit": "55292e2199f2fb00a165b1f7d3045fe7f8922038",
+   "license": "Apache-2.0",
+   "roots": {
+    "--producers": ".",
+    "--python-root": ".",
+    "--java-root": ".",
+    "--consumers": "."
+   },
+   "config": [
+    "."
+   ],
+   "source": "docker-compose.yaml (depends_on, ortam değişkenleri), web/Dockerfile ve servis kodundaki adres varsayılanları elle okunarak. payment → dispatch bağlantısı RabbitMQ kuyruğu üzerinden (dispatch aboneliği).",
+   "role": "geliştirme",
+   "truth": [
+    [
+     "web",
+     "catalogue"
+    ],
+    [
+     "web",
+     "user"
+    ],
+    [
+     "web",
+     "cart"
+    ],
+    [
+     "web",
+     "shipping"
+    ],
+    [
+     "web",
+     "payment"
+    ],
+    [
+     "web",
+     "ratings"
+    ],
+    [
+     "cart",
+     "catalogue"
+    ],
+    [
+     "payment",
+     "cart"
+    ],
+    [
+     "payment",
+     "user"
+    ],
+    [
+     "shipping",
+     "cart"
+    ],
+    [
+     "ratings",
+     "catalogue"
+    ],
+    [
+     "load-gen",
+     "web"
+    ],
+    [
+     "catalogue",
+     "mongo"
+    ],
+    [
+     "user",
+     "mongo"
+    ],
+    [
+     "dispatch",
+     "payment"
+    ]
+   ]
+  },
+  {
+   "name": "bank-of-anthos",
+   "url": "https://github.com/GoogleCloudPlatform/bank-of-anthos.git",
+   "commit": "8914958e4f68fbc9aff2bd10bde360b337d485ab",
+   "license": "Apache-2.0",
+   "roots": {
+    "--python-root": "src",
+    "--java-root": "src"
+   },
+   "config": [
+    "kubernetes-manifests",
+    "src"
+   ],
+   "source": "README'deki servis tablosu ve mimari çizim; servisler src altındaki üst klasörlerle sayıldı (accounts = userservice + contacts, ledger = ledgerwriter + balancereader + transactionhistory). Doğru bağlar araç çalıştırılmadan önce yazıldı.",
+   "role": "geliştirme (ilk çalıştırması ayrılmış ölçüm olarak kayıtlı)",
+   "truth": [
+    [
+     "frontend",
+     "accounts"
+    ],
+    [
+     "frontend",
+     "ledger"
+    ],
+    [
+     "loadgenerator",
+     "frontend"
+    ]
+   ],
+   "firstRun": {
+    "date": "2026-12-21",
+    "recall": 0.0,
+    "found": 0,
+    "note": "İlk ve ayarsız çalıştırma: 3 bağın hiçbiri bulunamadı. Nedenler: Kubernetes ConfigMap (configMapKeyRef/envFrom) okunmuyordu; iç içe servis klasörleri (src/ledger/balancereader) servis adı olarak tanınmıyordu; okunamayan bir yapılandırma değeri sessizce atlanıyordu. Üçü düzeltildi; bu depo artık ayrılmış sayılmaz."
+   }
+  }
+ ]
+}

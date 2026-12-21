@@ -2,6 +2,17 @@
 
 ## Yayımlanmamış · 0.13.0-rc.1 sonrası
 
+### Tur 1 · Dinamik bağlantılar ve gerçek depolar
+
+- **Ölçüm:** Beş açık kaynak mikroservis deposunda (microservices-demo, eShop, spring-petclinic-microservices, robot-shop, bank-of-anthos) belgelenmiş 65 servis bağı ölçüldü. Önceki hâliyle ArchGuard hiçbirini bulamıyordu (%0). Bu turdan sonra 62'sini buluyor (%95,4) ve yanlış bağ üretmiyor (isabet %100). Ayrıntılar ve dürüstlük notları: [docs/Gercek-Depo-Olcumu.md](docs/Gercek-Depo-Olcumu.md). Tekrar etmek için: `python tools/real_repo_eval.py`.
+- **`--config-root`:** Yeni `config_links.py` dağıtım yapılandırmasını okuyor:
+  - Kubernetes `env`, ConfigMap ve `envFrom`; Docker Compose `environment` ve `depends_on`; Dockerfile `ENV`; `.env`; Spring `spring.application.name`; .NET Aspire `AddProject`.
+  - Koddaki adres değişkenleri, kodun yanına yazılmış varsayılanlar, servis keşif adlı adresler (`http://customers-service`, `lb://…`, `https+http://…`) ve C# entegrasyon olayları servis bağına çevriliyor.
+  - Bulunan her bağ kod satırı ve yapılandırma satırıyla birlikte raporlanıyor.
+  - Değeri olmayan ya da okunamayan değişken "çözülemeyen başvuru" olarak raporlanıyor. Servis olmayan bir ada (Redis, RabbitMQ) giden bağ dış bağımlılık olarak listeleniyor; bağ sayılmıyor.
+- **Ayrılmış ölçüm:** Ayarlanmadan çalıştırılan ilk depo (bank-of-anthos) 3 bağın hiçbirini bulamadı. Nedenler düzeltildi: ConfigMap okunmuyordu, iç içe servis klasörleri tanınmıyordu, okunamayan değer sessizce atlanıyordu. Sonuç ve düzeltme ayrı ayrı kayıtlı.
+- 5 yeni test eklendi (`test_config_links.py`).
+
 ### Aşama 15.0 · Pazara açılım (15.0.1–15.0.4 ve lisans)
 
 - **Lisans:** Apache-2.0 seçildi; `LICENSE`, `NOTICE`, `package.json` ve `pyproject.toml` lisans alanı eklendi.

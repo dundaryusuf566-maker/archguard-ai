@@ -36,6 +36,7 @@ py-modules = [
     "archguard_cli",
     "blast_radius",
     "catalog",
+    "config_links",
     "csharp_analysis",
     "dashboard",
     "digital_twin",

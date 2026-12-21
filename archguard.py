@@ -277,6 +277,12 @@ def check_architecture(args, report):
         after, new = snapshot(report["head"])
     else:
         after = scan_services(args.consumers, args.producers, **extra_roots(args))
+        if args.config_root:
+            import config_links
+            roots = [r for r in (args.consumers, args.producers, *extra_roots(args).values()) if r]
+            linked = config_links.analyze(roots, args.config_root, after)
+            report["configLinks"] = {k: linked[k] for k in ("external", "notes", "aliases")}
+            after.append(linked)
         if args.api_root:
             new = Inventory(args.api_root, args.api_root, policy)
         if args.api_base:
@@ -391,6 +397,9 @@ def main():
     parser.add_argument("--python-root", type=Path, help="Python servislerinin kök dizini")
     parser.add_argument("--producers", "--go-root", type=Path, help="Go üretici ve tüketici servislerinin kök dizini")
     parser.add_argument("--catalog", type=Path, help="Servis sahipliği ve kritiklik kataloğu")
+    parser.add_argument("--config-root", action="append", type=Path, default=[],
+                        help="Dağıtım yapılandırması (Kubernetes, Compose, .env, application.yml, Aspire); "
+                             "ortam değişkeni ve servis adıyla kurulan bağlantıları çözer. Birden çok verilebilir.")
     parser.add_argument("--allow-unparsed", action="store_true",
                         help="Ayrıştırılamayan kaynak dosyalarını yalnızca uyarı say (varsayılan: başarısız)")
     parser.add_argument("--require-coverage", action="store_true",

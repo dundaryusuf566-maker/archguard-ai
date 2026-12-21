@@ -54,13 +54,14 @@ def resolve(scans, policy, sites):
                 resources[target][consumer].append(location)
                 continue
             if kind == "http":
-                provider = policy.get("hosts", {}).get(target)
+                # A provider set by config_links comes from a discovery name found in configuration.
+                provider = ref.get("provider") or policy.get("hosts", {}).get(target)
                 if not provider and ref.get("discovery") and target in policy["layers"]:
                     provider = target
                 if not provider:
                     unresolved.append(dict(location, kind=kind))
                     continue
-            elif kind in ("project", "cargo", "grpc", "graphql", "rest"):
+            elif kind in ("project", "cargo", "grpc", "graphql", "rest", "config"):
                 provider = ref["provider"]
             elif kind == "import":
                 provider = ref.get("provider")
