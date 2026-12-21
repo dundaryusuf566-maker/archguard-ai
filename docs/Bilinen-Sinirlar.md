@@ -1,6 +1,6 @@
 # ArchGuard AI · Bilinen sınırlar
 
-Son güncelleme: 20 Aralık 2026 · Tur 1 sonrası
+Son güncelleme: 21 Aralık 2026 · Tur 2 sonrası · English: [docs/en/Known-Limitations.md](en/Known-Limitations.md)
 
 Bu liste, ArchGuard'ın bugün yapamadığı veya yalnızca kısmen yaptığı işleri toplar. Her satırda etki, şimdilik uygulanan güvenli davranış ve sınırın ele alınacağı aşama yazılıdır. Bir sınır kapandığında satırı silmeyin. Satırı "Kapandı" bölümüne taşıyıp commit'i ekleyin.
 
@@ -58,10 +58,10 @@ Bu liste, ArchGuard'ın bugün yapamadığı veya yalnızca kısmen yaptığı i
 
 | # | Sınır | Etkisi | Şimdilik | Ele alınacağı yer |
 |---|---|---|---|---|
-| G1 | PR iş akışı (`archguard.yml`) GitHub'da henüz çalışmadı (PR açılmadı). `ci.yml` ilk kez 20 Aralık'ta çalıştı: Ubuntu geçti; Windows'ta kısa yol adından doğan 3 hata ve imaj duman testindeki izin hatası düzeltildi, yeniden çalıştırma bekliyor. GitLab akışı yalnızca sahte sağlayıcıyla denendi; GitLab projesi yok. GitHub depo kimliği API'den okundu, iş akışında doğrulanmadı. | İlk gerçek çalıştırmada ortam farkından doğan hata çıkabilir. | Yorum ve kod tarama yazması varsayılan kapalı; yanlış depo kimliği yalnızca yorumun atlanmasına yol açar. 18 olaylı prova. | İlk push sonrası CI sonucu; PR yorumu için ayrı onayla tek test PR'ı. |
+| G1 | PR iş akışı (`archguard.yml`) GitHub'da henüz çalışmadı (PR açılmadı). `ci.yml` 21 Aralık'ta (36e48f6) Ubuntu, Windows ve imaj işlerinde geçti. GitLab akışı yalnızca sahte sağlayıcıyla denendi; GitLab projesi yok. | PR yorumu ve kod tarama yüklemesi gerçek bir PR'da kanıtlanmadı. | Yorum ve kod tarama yazması varsayılan kapalı; yanlış depo kimliği yalnızca yorumun atlanmasına yol açar. 18 olaylı prova. | Tur 8: ayrı onayla tek test PR'ı. |
 | D5 | Python modülleri bir paket klasörüne taşınmadı; `pyproject.toml` kökteki 44 modülü tek tek listeler. Yalnızca kaynak klasöründen düzenlenebilir kurulum (`pip install -e .`) ve Docker desteklenir. | Ortak bir Python ortamına kurulursa `policy`, `review` gibi adlar başka paketlerle çakışabilir; tekerlek (wheel) örnekleri, Go aracını ve Node paketlerini içermez. | `pipx install --editable .` veya Docker önerilir; listeyi kökteki modüllerle karşılaştıran test var. | Modüllerin `archguard` paketine taşınması (ayrı, büyük değişiklik). |
 | D6 | Docker temel imajları sürüm etiketiyle sabitlendi, özetle (digest) değil. | Aynı etiket zamanla farklı içerik verebilir. | 20 Aralık: imaj GitHub CI'da derlendi ve analiz konteynerde doğru sonucu verdi. | İlk başarılı derlemeden sonra özet sabitlemesi. |
-| L1 | İngilizce yalnızca SARIF iletileri, PR/MR yorum çerçevesi, `archguard` yardımı, README, kurulum ve politika kılavuzunda var. Diğer komut çıktıları, PR yorumundaki rapor satırları, HTML raporlar, panel, Forge ve Jira uygulamaları ve diğer kılavuzlar Türkçe. | Türkçe bilmeyen bir ekip çıktının bir kısmını okuyamaz. | Kataloglar eşit anahtarlarla testte; kapsam README.en.md'de tabloyla yazılı. | Modül modül çeviri anahtarlarına geçiş. |
+| L1 | Tur 2 ile bütün Python komut çıktıları, hata iletileri, `--help` metinleri, PR/MR yorumu, SARIF, JSON rapordaki açıklama alanları ve `docs/en/` altındaki kılavuzlar İngilizce (`ARCHGUARD_LANG=en`). Türkçe kalanlar: tarayıcı paneli ve HTML etki haritası (Tur 5'te yeniden tasarlanacak), Forge ve Jira uygulama ekranları, panel ve Atlassian kılavuzları, yol haritası ve CHANGELOG geçmişi, kullanıcının kendi verisi (ekip ve servis adları). Liste: [docs/en/README.md](en/README.md). | Türkçe bilmeyen bir ekip paneli okuyamaz. | 700 iletilik katalog testte: her iletinin İngilizcesi var, yer tutucular eşit, sarmalanmamış ileti kalmadı. | Tur 5: iki dilli panel; Forge ve Jira ekranları canlı denemeyle birlikte. |
 
 ## Yapılandırmadan çözülen bağlar (Tur 1)
 

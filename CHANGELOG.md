@@ -2,6 +2,14 @@
 
 ## Yayımlanmamış · 0.13.0-rc.1 sonrası
 
+### Tur 2 · Tam İngilizce
+
+- **Bütün kullanıcı iletileri İngilizce.** Komut çıktıları, hata iletileri, `--help` metinleri, PR/MR yorumu, SARIF ve JSON rapordaki açıklama alanları `ARCHGUARD_LANG=en` ile İngilizce. Türkçe varsayılan kalır ve çıktısı bayt bayt aynıdır.
+- **İleti kataloğu:** `locales/en.messages.json` (700 ileti). Kodda Türkçe ileti anahtardır: `tr("...")`, tablolarda `N_("...")`. `tools/i18n_wrap.py` iletileri sarmalar (`--check` sarmalanmamışları listeler), `tools/i18n_catalog.py --missing` çevirisi olmayanları gösterir.
+- **Test:** `test_i18n_messages.py` her iletinin İngilizcesini, yer tutucuların eşitliğini, sarmalanmamış ileti kalmadığını ve örnek analizin İngilizce çıktısında (kullanıcı verisi dışında) Türkçe kalmadığını denetler. `tools/strict_tests.py` testleri her zaman Türkçe çalıştırır, özeti kullanıcının dilinde yazar.
+- **İngilizce kılavuzlar** (`docs/en/`): mimari kılavuz, güvenlik, bilinen sınırlar, gerçek depo ölçümü, PR doğrulaması, olay kılavuzu, destek, sahiplik, sözleşme onarımı, üretim hazırlığı, ölçek testi, pilot, yayın kararı, kademeli dağıtım, demo. `README.en.md` güncellendi.
+- **Türkçe kalanlar** (dürüstçe listelendi, `docs/en/README.md`): tarayıcı paneli ve HTML etki haritası (Tur 5'te iki dilli yeniden tasarım), Forge ve Jira ekranları ile Atlassian kılavuzları (Tur 8 canlı denemeyle), CHANGELOG ve yol haritası geçmişi.
+
 ### Tur 1 · Dinamik bağlantılar ve gerçek depolar
 
 - **Ölçüm:** Beş açık kaynak mikroservis deposunda (microservices-demo, eShop, spring-petclinic-microservices, robot-shop, bank-of-anthos) belgelenmiş 65 servis bağı ölçüldü. Önceki hâliyle ArchGuard hiçbirini bulamıyordu (%0). Bu turdan sonra 62'sini buluyor (%95,4) ve yanlış bağ üretmiyor (isabet %100). Ayrıntılar ve dürüstlük notları: [docs/Gercek-Depo-Olcumu.md](docs/Gercek-Depo-Olcumu.md). Tekrar etmek için: `python tools/real_repo_eval.py`.

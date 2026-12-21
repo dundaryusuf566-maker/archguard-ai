@@ -6,7 +6,7 @@ ArchGuard reads the sources of six languages through their syntax trees, finds e
 
 **Version** · `0.13.0-rc.1` · local release candidate · [Changes (Turkish)](CHANGELOG.md) · [Türkçe](README.md)
 
-> Turkish is the default language of the tool and of most documentation. Set `ARCHGUARD_LANG=en` for English output where it is available (see [Language support](#language-support)).
+> Turkish is the default language. Set `ARCHGUARD_LANG=en` (PowerShell: `$env:ARCHGUARD_LANG="en"`) and every command, error message, `--help` text, PR comment and SARIF result is in English (see [Language support](#language-support)).
 
 ## What it does
 
@@ -48,6 +48,17 @@ docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" archguard-ai check ol
 
 The PR comment is created once and updated by later runs. Duplicate deliveries, runs that arrive out of order, results for an outdated head or base, PRs from forks and other repositories change nothing. `python tools/pr_rehearsal.py` replays these cases without sending anything.
 
+## Links found in deployment configuration
+
+Real microservices rarely write each other's addresses in code: the address comes from an environment variable, a Kubernetes ConfigMap, Docker Compose or a service-discovery name. Pass the deployment folders with `--config-root` (repeatable) and ArchGuard resolves these links with evidence on both sides, the code line and the configuration line:
+
+```bash
+archguard check old.json new.json --producers src --consumers src --architecture policy.json \
+  --config-root kubernetes-manifests --config-root docker-compose.yml
+```
+
+Measured on five public microservice repositories (Google microservices-demo, dotnet/eShop, spring-petclinic-microservices, robot-shop, bank-of-anthos): 62 of 65 documented links found (95.4%), 0 wrong links; syntax alone found 0%. Repeat it with `python tools/real_repo_eval.py`. The rate is optimistic because the resolver was tuned on these repositories; see [Real repository measurement](docs/en/Real-Repository-Measurement.md) for the honest details.
+
 ## Policies
 
 See the [policy guide](docs/en/Policy-Guide.md): layers, rules, severities, scopes, approval, impact preview, time-limited exceptions and rollback.
@@ -56,15 +67,34 @@ See the [policy guide](docs/en/Policy-Guide.md): layers, rules, severities, scop
 
 | Part | Turkish | English |
 |---|---|---|
-| SARIF messages and rules, PR/MR comment frame, `archguard` command help | ✓ | ✓ (`ARCHGUARD_LANG=en`) |
-| This README, installation, policy guide | ✓ | ✓ |
-| Other command output, HTML reports, dashboard, Forge and Jira apps, remaining guides | ✓ | not yet |
+| Command output, errors, `--help`, JSON report descriptions | ✓ | ✓ |
+| PR/MR comment, SARIF, GitLab Code Quality | ✓ | ✓ |
+| Guides in [docs/en/](docs/en/) | ✓ | ✓ |
+| Browser dashboard and HTML impact map | ✓ | redesigned bilingual in the next round |
+| Forge and Jira app screens, roadmap and change history | ✓ | not yet |
 
-Report lines inside a PR comment are still Turkish. The catalogs are in `locales/`; a key missing in either language fails the tests.
+Messages live in `locales/en.messages.json` (700 messages). The tests fail if a message in the code has no English, if placeholders differ, or if a Turkish message is not wrapped for translation. Your own data (service, team and contract names) is never translated.
 
 ## Status and limits
 
-The project is a release candidate verified on a local Windows machine and in a Linux cloud environment (323 Python and 32 Node tests, no skipped test; packaged install and rollback rehearsed). The GitHub, GitLab, Bitbucket, Jira and Confluence integrations were tested locally against recorded or simulated events; the live flows of this version have not been run yet. What ArchGuard cannot do today is listed, in Turkish, in [docs/Bilinen-Sinirlar.md](docs/Bilinen-Sinirlar.md).
+The project is a release candidate verified on a local Windows machine, in a Linux cloud environment and in GitHub Actions on Ubuntu and Windows (358 Python and 32 Node tests, no skipped test; packaged install and rollback rehearsed). The GitHub, GitLab, Bitbucket, Jira and Confluence integrations were tested locally against recorded or simulated events; their live flows have not been run for this version. What ArchGuard cannot do today: [Known limitations](docs/en/Known-Limitations.md).
+
+## Guides (English)
+
+| Guide | Contents |
+|---|---|
+| [Installation](docs/en/Installation.md) | Requirements, setup, Docker, CI |
+| [Policy guide](docs/en/Policy-Guide.md) | Layers, rules, scopes, approval, exceptions, rollback |
+| [Known limitations](docs/en/Known-Limitations.md) | What it cannot do yet, and the safe behaviour for now |
+| [Real repository measurement](docs/en/Real-Repository-Measurement.md) | Five public repositories, method and honesty notes |
+| [PR validation](docs/en/PR-Validation.md) | Triggers, event checks, comment rehearsal, live test plan |
+| [Incident guide](docs/en/Incident-Guide.md) | Timeout, corrupt cache, unknown quota, wrong team |
+| [Support](docs/en/Support.md) | Data flow, removing access, deleting records, troubleshooting |
+| [Architecture guide](docs/en/Architecture-Guide.md) | Graph, rules and score, event SDKs, accuracy, six languages, APIs, several repositories, digital twin, patches, batch moves |
+| [Security](docs/en/Security.md) | Encrypted vault, signed sessions, roles, key rotation, retention, isolation, health, recovery |
+| [Ownership](docs/en/Ownership.md) · [Contract repair](docs/en/Contract-Repair.md) | Review order and scoring; restoring required fields |
+| [Production readiness](docs/en/Production-Readiness.md) · [Scale testing](docs/en/Scale-Testing.md) · [Pilot](docs/en/Pilot-Guide.md) | Local readiness, performance thresholds, pilot steps |
+| [Release decision](docs/en/Release-Decision.md) · [Staged rollout](docs/en/Staged-Rollout.md) · [Demo](docs/en/Demo-PR.md) | Release and demo |
 
 ## License
 
