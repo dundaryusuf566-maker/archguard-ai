@@ -17,6 +17,10 @@
 + docs/*.md
 + docs/plan-data.json
 + .gitignore
++ .gitattributes
++ install.sh
++ install.ps1
++ action.yml
 
 # Analiz motoru, panel ve testler (kök klasör)
 + *.py

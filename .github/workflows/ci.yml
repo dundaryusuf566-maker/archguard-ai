@@ -1,4 +1,5 @@
-# 15.0.2 · Windows ve Linux'ta tam test; Linux imajının derlenmesi ve duman testi.
+# 15.0.2 + Tur 4 · Windows, macOS ve Linux'ta tek adımlı kurulum ve tam test; GitHub Action öz sınaması;
+# Linux imajının amd64 ve arm64 için derlenmesi ve duman testi.
 # Atlanan test başarısız sayılır (check --strict). Hiçbir şey yayımlanmaz ve hiçbir yere yazılmaz.
 name: CI
 
@@ -20,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2025]
+        os: [ubuntu-24.04, windows-2025, macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -42,19 +43,25 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - name: Kurulum
+      - name: Git kimliği (testlerdeki geçici depolar için)
         shell: bash
         run: |
           git config --global user.name "ArchGuard CI"
           git config --global user.email "ci@archguard.invalid"
-          python tools/project.py setup --apps
-          for part in security csharp rust api migrate sarif perf; do python tools/project.py "$part"; done
+      - name: Tek adımlı kurulum (macOS, Linux)
+        if: runner.os != 'Windows'
+        run: ./install.sh --profile full --apps
+      - name: Tek adımlı kurulum (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./install.ps1 --profile full --apps
       - name: Katı test
         shell: bash
         run: python tools/project.py check --strict
       - name: Tek komut
         shell: bash
         run: |
+          .ci-bin/bin/archguard version
           python -m pip install --no-deps -e .
           archguard version
           archguard check examples/published.json examples/proposed.json --consumers examples/consumers --producers examples/producers --sarif-out archguard.sarif || test $? -eq 1
@@ -69,11 +76,39 @@ jobs:
           path: |
             lab-local/check.json
             lab-local/strict-tests.json
+            lab-local/install.json
             lab-local/sbom/*.cdx.json
           if-no-files-found: ignore
 
+  action:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: GitHub Action (uses ./)
+        id: archguard
+        uses: ./
+        with:
+          args: examples/published.json examples/proposed.json --consumers examples/consumers --producers examples/producers --sarif-out action.sarif
+          fail-on-findings: "false"
+      - name: Beklenen sonuç
+        shell: bash
+        run: |
+          test "${{ steps.archguard.outputs.exit-code }}" = "1"
+          test -s action.sarif
+
   image:
-    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

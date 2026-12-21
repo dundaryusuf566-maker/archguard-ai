@@ -55,6 +55,18 @@ class PackagingTests(unittest.TestCase):
         self.assertIn("ubuntu-24.04", ci)
         for _, ref in re.findall(r"uses: ([^@\s]+)@(\S+)", ci):
             self.assertRegex(ref, r"^[0-9a-f]{40}$")
+        self.assertIn("macos-15", ci)
+        self.assertIn("ubuntu-24.04-arm", ci)
+        self.assertIn("uses: ./", ci)  # the GitHub Action is tested on every run
+
+    def test_github_action(self):
+        action = (ROOT / "action.yml").read_text(encoding="utf-8")
+        self.assertIn("using: composite", action)
+        self.assertIn("tools/install.py", action)
+        steps = "\n".join(line for line in action.splitlines() if not line.lstrip().startswith("#"))
+        for _, ref in re.findall(r"uses: ([^@\s]+)@(\S+)", steps):
+            self.assertRegex(ref, r"^[0-9a-f]{40}$")
+        self.assertNotIn("${{ inputs.args }}\n", action.split("run: |")[-1])  # inputs reach the shell through env
 
 
 if __name__ == "__main__":

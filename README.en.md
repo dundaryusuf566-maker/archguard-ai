@@ -17,16 +17,21 @@ ArchGuard reads the sources of six languages through their syntax trees, finds e
 
 ## Quick start
 
-Requirements: Git, Python 3.10+, Node.js 20+ with npm, Go 1.22+; JDK 17+ for the Java examples. Full steps: [Installation](docs/en/Installation.md).
-
 ```bash
-python tools/project.py setup     # builds the Go analyzer, installs Node packages from the lock file
-python tools/project.py doctor    # checks tool versions and parsers
-pip install -e .                  # adds the single "archguard" command
+git clone https://github.com/dundaryusuf566-maker/archguard-ai.git && cd archguard-ai
+./install.sh            # macOS, Linux, WSL      ·  Windows: .\install.ps1
 archguard check examples/published.json examples/proposed.json \
   --consumers examples/consumers --producers examples/producers \
   --architecture examples/policies/organization.json --catalog examples/services.json \
   --json-out report.json --sarif-out report.sarif
+```
+
+The installer checks Git, Python 3.10+, Node.js 20+ and Go 1.22+ and prints the exact install command for anything missing; it installs only inside the folder and proves the result with a sample analysis. Other ways (GitHub Action, Docker, release package) and the supported platforms: [Installation](docs/en/Installation.md). On GitHub, one step is enough:
+
+```yaml
+- uses: dundaryusuf566-maker/archguard-ai@v0.14.0   # from the v0.14.0 release on; until then pin a commit
+  with:
+    args: contracts/published.json contracts/proposed.json --consumers services --producers services --sarif-out archguard.sarif
 ```
 
 The example removes `currency` from `PaymentCompleted v1`. The expected result is a failed check: `billing` reads the field directly (`examples/consumers/billing/invoice-handler.ts:4`), and `invoice`, `reporting`, `ledger` and `notifications` may be affected through it. Exit codes: 0 passed, 1 violation, 2 input or analysis error.
@@ -87,7 +92,7 @@ The project is a release candidate verified on a local Windows machine, in a Lin
 
 | Guide | Contents |
 |---|---|
-| [Installation](docs/en/Installation.md) | Requirements, setup, Docker, CI |
+| [Installation](docs/en/Installation.md) | One-step installer, GitHub Action, Docker, release package, platforms, troubleshooting |
 | [Policy guide](docs/en/Policy-Guide.md) | Layers, rules, scopes, approval, exceptions, rollback |
 | [Known limitations](docs/en/Known-Limitations.md) | What it cannot do yet, and the safe behaviour for now |
 | [Real repository measurement](docs/en/Real-Repository-Measurement.md) | Five public repositories, method and honesty notes |

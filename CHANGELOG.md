@@ -2,6 +2,14 @@
 
 ## Yayımlanmamış · 0.13.0-rc.1 sonrası
 
+### Tur 4 · Her platformda kolay kurulum
+
+- **Tek adımlı kurulum:** `./install.sh` (macOS, Linux, WSL) ve `.\install.ps1` (Windows), ikisi de `tools/install.py` çalıştırır. Araç önce gereksinimleri denetler; eksik ya da eski olan her araç için platforma göre kurulum komutunu yazar (winget, Homebrew, apt, dnf; dağıtım paketi eskiyse indirme sayfası). Sistem yazılımı kurmaz, yönetici yetkisi istemez. Ardından Go aracını derler, npm paketlerini kurar, profilin ayrıştırıcılarını (`core` / `full`) kurar, `archguard` komutunu `.ci-bin/bin` altına yazar ve kurulumu sürüm, araç denetimi ve örnek analizle kanıtlar. Her adım `lab-local/install.json` dosyasına yazılır.
+- **GitHub Action:** depo kökündeki `action.yml` (bileşik eylem; Linux, macOS, Windows). CI her çalıştırmada eylemi `uses: ./` ile üç işletim sisteminde sınar.
+- **CI:** test matrisine macOS (macos-15) eklendi; kurulum adımı artık tek adımlı kurulum aracının kendisi. İmaj işi amd64 ve arm64 (ubuntu-24.04-arm) için derliyor.
+- **Yayın iş akışı** (`release.yml`): yalnızca `v*` etiketi gönderilince çalışır. GHCR'ye linux/amd64 + linux/arm64 imajı (`:sürüm`, ön sürüm değilse `:latest`) ve doğrulanmış ZIP, SHA-256 ve SBOM ile GitHub Release yayımlar. İlk etikete kadar çalışmadı.
+- **Belgeler:** `docs/Kurulum.md` ve `docs/en/Installation.md`: dört kurulum yolu, desteklenen platformlar, sorun giderme. `.gitattributes` betiklerin satır sonlarını sabitler (`*.sh` LF, `*.ps1` CRLF).
+
 ### Tur 3 · SBOM ve veri işleme açıklaması
 
 - **SBOM:** `python tools/project.py sbom` (`tools/sbom.py`) CycloneDX 1.6 JSON yazar: `requirements-*.txt` içindeki 26 Python paketi, üç kilit dosyasındaki 165 npm paketi (SHA-512 özetleri ve bağımlılık grafiğiyle), Go ve Java analiz araçları (yalnızca standart kütüphane ve JDK; test bunu denetler), Docker temel imajları ve Debian paketleri, isteğe bağlı Windows derleyicileri (SHA-256), depoya kopyalanmış şemalar. Resmî CycloneDX 1.6.1 şemasıyla doğrulanır (`tools/schemas/cyclonedx/`). Aynı commit her makinede aynı dosyayı verir. CI her Linux çalıştırmasında SBOM'u yapıt olarak saklar.

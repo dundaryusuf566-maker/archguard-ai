@@ -1,0 +1,80 @@
+# ArchGuard AI as a GitHub Action (Tur 4). One step installs ArchGuard on the runner (Linux, macOS or Windows)
+# and runs it on your repository.
+#
+#   - uses: actions/checkout@v4
+#     with: { fetch-depth: 0 }
+#   - uses: dundaryusuf566-maker/archguard-ai@v0.14.0        # pin a tag or a commit
+#     with:
+#       args: contracts/published.json contracts/proposed.json --consumers services --producers services
+#             --architecture architecture.json --sarif-out archguard.sarif
+#
+# Nothing is written anywhere except the files you ask for in `args` (e.g. --json-out, --sarif-out). To post a
+# PR comment or upload SARIF, add the separate steps shown in .github/workflows/archguard.yml.
+name: ArchGuard AI
+description: Catch breaking architecture and contract changes in Go, TypeScript, Python, Java, C# and Rust services.
+author: Yusuf Dündar
+branding:
+  icon: shield
+  color: purple
+inputs:
+  args:
+    description: Arguments for the archguard command, as you would type them after `archguard <command>`.
+    required: true
+  command:
+    description: "archguard subcommand: check (files) or pr (two commits)."
+    default: check
+  profile:
+    description: "core: Go, TypeScript, Python, Java and contracts. full: also C#, Rust, API contracts and batch moves."
+    default: core
+  java:
+    description: Install a JDK so Java sources can be analysed (true or false).
+    default: "false"
+  language:
+    description: Output language, en or tr.
+    default: en
+  fail-on-findings:
+    description: Fail the step when ArchGuard reports a violation (exit code 1). Input or analysis errors always fail.
+    default: "true"
+outputs:
+  exit-code:
+    description: "0 passed, 1 violations found, 2 input or analysis error."
+    value: ${{ steps.run.outputs.exit-code }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: "3.13"
+    - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        go-version: "1.27.5"
+        cache: false
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: "22"
+    - if: inputs.java == 'true'
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: "21"
+    - name: Install ArchGuard
+      shell: bash
+      env:
+        PROFILE: ${{ inputs.profile }}
+      run: python "$GITHUB_ACTION_PATH/tools/install.py" --profile "$PROFILE"
+    - name: Run ArchGuard
+      id: run
+      shell: bash
+      env:
+        ARCHGUARD_LANG: ${{ inputs.language }}
+        COMMAND: ${{ inputs.command }}
+        ARGS: ${{ inputs.args }}
+        FAIL_ON_FINDINGS: ${{ inputs.fail-on-findings }}
+      run: |
+        set -f  # no wildcard expansion: the arguments are passed as written, split on spaces
+        set +e
+        python "$GITHUB_ACTION_PATH/archguard_cli.py" "$COMMAND" $ARGS
+        code=$?
+        set -e
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+        if [ "$code" -ge 2 ] || { [ "$code" -eq 1 ] && [ "$FAIL_ON_FINDINGS" = "true" ]; }; then exit "$code"; fi

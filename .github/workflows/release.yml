@@ -1,0 +1,113 @@
+# Tur 4 · Release: runs only when a version tag (v*) is pushed. It writes to two places, both in this repository's
+# own GitHub account and nowhere else:
+#   * the container image ghcr.io/<owner>/archguard-ai:<version> for linux/amd64 and linux/arm64;
+#   * a GitHub Release with the verified ZIP package, its SHA-256 and the CycloneDX SBOM.
+# A tag with a hyphen (v0.14.0-rc.1) is published as a pre-release and does not move :latest.
+# Pushing a tag is the approval: nothing here runs on branches or pull requests.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  image:
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build, test and push the image
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/archguard-ai"
+          docker build --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.version=$version" -t "$image:$version-$ARCH" .
+          test "$(docker run --rm "$image:$version-$ARCH" version)" = "$version"
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" "$image:$version-$ARCH" check \
+            examples/published.json examples/proposed.json --consumers examples/consumers \
+            --producers examples/producers || test $? -eq 1
+          echo "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          docker push "$image:$version-$ARCH"
+
+  manifest:
+    needs: image
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: One tag for both architectures
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/archguard-ai"
+          echo "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          tags="$version"
+          case "$version" in *-*) ;; *) tags="$tags latest" ;; esac
+          for tag in $tags; do
+            docker manifest create "$image:$tag" "$image:$version-amd64" "$image:$version-arm64"
+            docker manifest push "$image:$tag"
+          done
+
+  release:
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.5"
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Package, verify and SBOM
+        run: |
+          ./install.sh --profile core
+          test "v$(.ci-bin/bin/archguard version)" = "$GITHUB_REF_NAME"
+          python tools/release.py package --out dist
+          python tools/release.py verify-package dist/*.zip
+          python tools/project.py sbom --out "dist/archguard-ai-${GITHUB_REF_NAME#v}.cdx.json"
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          flag=""
+          case "$GITHUB_REF_NAME" in *-*) flag="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" dist/*.zip dist/*.sha256 dist/*.cdx.json $flag --verify-tag \
+            --title "ArchGuard AI ${GITHUB_REF_NAME#v}" \
+            --notes "Container image: ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/archguard-ai:${GITHUB_REF_NAME#v} (linux/amd64, linux/arm64). Changes: CHANGELOG.md. Verify the ZIP with the .sha256 file; the SBOM lists every dependency with its licence."
