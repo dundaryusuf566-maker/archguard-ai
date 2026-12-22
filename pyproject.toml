@@ -71,6 +71,8 @@ py-modules = [
     "rovo_adr",
     "rust_analysis",
     "sarif",
+    "schema_compat",
+    "schema_formats",
     "secure_store",
     "sync_adr",
     "workspace_analysis"

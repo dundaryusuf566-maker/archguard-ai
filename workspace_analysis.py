@@ -359,9 +359,10 @@ def analyze(manifest, policy, catalog, cache_dir=None, timeline=None, workers=1,
     for key, (_, base) in sorted(old.contracts.items()):
         if key in new.contracts:
             proposed = new.contracts[key][1]
-            lost = sorted(set(base.get("required", [])) - set(proposed.get("required", [])))
-            if lost:
-                changes[key] = lost
+            import schema_compat
+            found = schema_compat.changes(base, proposed)
+            if found:
+                changes[key] = sorted({schema_compat.top_field(c["field"]) for c in found} - {"(root)", ""})
     primary = next(iter(changes.items()), ("", []))
     delta = erosion.compare_snapshots(old.inspect(*primary), new.inspect(*primary))
 
@@ -401,7 +402,7 @@ def analyze(manifest, policy, catalog, cache_dir=None, timeline=None, workers=1,
               for s, (name, local) in sorted(new.services.items())}
     cross = sum(bool(e.get("providerRepo") and e.get("consumerRepo") and
                      e["consumerRepo"] != e["providerRepo"]) for e in new.arch["edges"])
-    report = dict(version=1, result="FAILED" if findings or delta["introduced"] else "PASSED",
+    report = dict(version=1, result="FAILED" if any(f.get("blocking", True) for f in findings) or delta["introduced"] else "PASSED",
                   architecture=delta, findings=findings, twin=twin, workspace=dict(repositories=metadata,
                   services=owners, crossRepositoryEdges=cross, cache=cache.stats))
     report["review"] = review_plan(findings, catalog)

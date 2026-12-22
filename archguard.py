@@ -1,4 +1,5 @@
-"""Check a proposed flat event schema against its published version."""
+"""Check a proposed event contract against its published version: every schema change, the code that
+publishes the event, the consumers that read each changed field, and the architecture policy."""
 
 from i18n import tr
 import argparse
@@ -16,6 +17,8 @@ from blast_radius import analyze_impact, event_graph
 from adr import describe, fetch_decision, parse_decision, read_snapshot
 from ownership import alert_plan, load_catalog, review_lines, review_plan
 from repair import plan
+import schema_formats
+from schema_formats import CONTRACT_SUFFIXES
 from python_analysis import scan_python
 from java_analysis import scan_java
 from csharp_analysis import scan_csharp
@@ -54,51 +57,84 @@ def parse_contract(data, path):
 
 
 def compare(base, proposed, consumers, producers, path, findings, decision=None, scan_revision=None,
-            python_root=None, java_root=None, csharp_root=None, rust_root=None):
+            python_root=None, java_root=None, csharp_root=None, rust_root=None, mode=None):
+    """Every difference between two contract versions (schema_compat), with the code that publishes the event
+    and the consumer lines that read each changed field. Returns 1 when a change breaks the side the
+    compatibility mode protects (FULL: existing consumers and replay of old events)."""
+    import schema_compat
+    mode = schema_compat.mode_of(base, proposed, mode)
     applies = decision is not None and decision["contract"] == base["$id"]
-    label = f"{decision['id']} §{decision['section']}" if applies else tr("Zorunlu alan uyumluluğu")
-    lost = sorted(set(base.get("required", [])) - set(proposed.get("required", [])))
+    required_rule = f"{decision['id']} §{decision['section']}" if applies else tr("Zorunlu alan uyumluluğu")
+    general_rule = tr("Şema uyumluluğu ({0})", mode)
+    changes = schema_compat.changes(base, proposed)
+    if proposed.get(schema_compat.ANNOTATION, base.get(schema_compat.ANNOTATION)) != base.get(schema_compat.ANNOTATION):
+        print(tr('{0} | Uyumluluk kipi değişikliği yayımlanmış sürümden okunur: {1}', base["$id"], mode))
+    lost = sorted(c["field"] for c in changes if c["change"] in ("removed", "optional") and "." not in c["field"]
+                  and "[" not in c["field"])
     proposal = plan(base, proposed) if lost else None
     repairs = {item["field"]: item for item in (proposal or {}).get("changes", [])}
-    evidence = []
-    publishers = []
-    graph = {}
-    scans = []
-    if lost:
-        scans = (scan_revision(base["$id"], lost) if scan_revision else
-                 scan_services(consumers, producers, base["$id"], lost, python_root=python_root,
+    fields = sorted({schema_compat.top_field(c["field"]) for c in changes} - {"(root)", ""})
+    evidence, publishers, subscribers, graph, scans = [], [], [], {}, []
+    if changes and (consumers or producers or scan_revision or any((python_root, java_root, csharp_root, rust_root))):
+        scans = (scan_revision(base["$id"], fields) if scan_revision else
+                 scan_services(consumers, producers, base["$id"], fields, python_root=python_root,
                                java_root=java_root, csharp_root=csharp_root, rust_root=rust_root))
     if scans:
         publications = [site for scan in scans for site in scan["publications"]]
         subscriptions = [site for scan in scans for site in scan["subscriptions"]]
         publishers = [site for site in publications if site["topic"] == base["$id"]]
+        subscribers = [site for site in subscriptions if site["topic"] == base["$id"]]
         evidence = [hit for scan in scans for hit in scan["hits"]
-                    if hit["topic"] == base["$id"] and hit["field"] in lost]
+                    if hit["topic"] == base["$id"] and hit["field"] in fields]
         graph = event_graph(publications, subscriptions)
         for hit in publishers:
             print(tr('  {0} | {1}:{2} | {3} yayımlanıyor', hit['service'], hit['file'], hit['line'], base['$id']))
-    for field in lost:
+    status = 0
+    for change in changes:
+        kind, field = change["change"], change["field"]
+        top = schema_compat.top_field(field)
+        blocking = schema_compat.blocks(change["breaks"], mode)
+        required = kind in ("removed", "optional")
+        rule = required_rule if required else general_rule
+        if top in ("(root)", ""):
+            readers = [dict(site, field="*", subscriptionLine=site["line"]) for site in subscribers]
+        else:
+            readers = [hit for hit in evidence if hit["field"] == top]
         finding = {
-            "contract": base["$id"], "path": str(path), "rule": label,
-            "field": field, "change": "optional" if field in proposed["properties"] else "removed",
-            "producers": publishers, "consumers": [hit for hit in evidence if hit["field"] == field],
-            "risk": decision["risk"] if applies else "high",
+            "contract": base["$id"], "path": str(path), "rule": rule, "field": field, "change": kind,
+            "detail": change["detail"], "breaks": change["breaks"], "mode": mode, "blocking": blocking,
+            "producers": publishers, "consumers": readers,
+            "risk": (decision["risk"] if applies and required else
+                     "high" if blocking and "consumers" in change["breaks"] else "medium" if blocking else "low"),
         }
-        if applies:
+        if top != field and top not in ("(root)", ""):
+            finding["topField"] = top
+        if applies and required:
             finding["decision"] = decision
-        finding["repair"] = repairs.get(field, proposal)
+        if required and field in repairs:
+            finding["repair"] = repairs[field]
+        elif required and proposal and "manual" in proposal:
+            finding["repair"] = proposal
+        else:
+            finding["repair"] = {"manual": schema_compat.advice(kind)}
         finding["impact"] = analyze_impact(finding, graph)
         findings.append(finding)
-        change = tr("isteğe bağlı oldu") if field in proposed["properties"] else tr("kaldırıldı")
-        print(tr("{0} | {1} | Zorunlu alan {2}: {3}", base["$id"], label, change, field))
-        for hit in evidence:
-            if hit["field"] == field:
-                print(tr("  {0} | {1}:{2} | {3} okunuyor", hit["service"], hit["file"], hit["line"], field))
+        status = max(status, int(blocking))
+        if required:
+            text = tr("{0} | {1} | Zorunlu alan {2}: {3}", base["$id"], rule,
+                      tr("isteğe bağlı oldu") if kind == "optional" else tr("kaldırıldı"), field)
+            if change["detail"]:
+                text += f" ({change['detail']})"
+        else:
+            text = f"{base['$id']} | {rule} | {schema_compat.describe(change)}"
+        print(text + ("" if blocking or not change["breaks"] else tr(" · {0} kipinde engellemez", mode)))
+        for hit in readers:
+            print(tr("  {0} | {1}:{2} | {3} okunuyor", hit["service"], hit["file"], hit["line"], hit["field"]))
         for chain in finding["impact"]["potential"].values():
             print(tr('  Olası dolaylı etki ({0}. derece) | ', len(chain)) + " -> ".join(chain))
-    if not lost:
-        print(tr('{0}: Mevcut zorunlu alanlar korundu.', label))
-    return 1 if lost else 0
+    if not changes:
+        print(tr('{0}: şema değişikliği uyumlu ({1}).', base["$id"], mode))
+    return status
 
 
 UNPARSED = []  # every file a scanner skipped in this run; the same dicts are made relative for PR scans
@@ -161,10 +197,10 @@ def contract_index(repo, revision, directory):
             continue
         metadata, raw_path = entry.split(b"\t", 1)
         path = raw_path.decode("utf-8")
-        if path.endswith(".json"):
+        if path.lower().endswith(CONTRACT_SUFFIXES):
             mode, _, oid = metadata.split()
             if mode not in (b"100644", b"100755"):
-                raise ValueError(tr('{0}: normal bir JSON dosyası bekleniyor', path))
+                raise ValueError(tr('{0}: normal bir sözleşme dosyası bekleniyor', path))
             index[path] = oid.decode("ascii")
     return index
 
@@ -378,15 +414,35 @@ def check_architecture(args, report):
     return int(bool(failures))
 
 
-def changed_contracts(repo, index, paths):
-    contracts = {}
-    for path in sorted(paths.intersection(index)):
-        schema = parse_contract(git(repo, "cat-file", "blob", index[path]), path)
-        key = schema["$id"]
-        if key in contracts:
-            raise ValueError(tr('{0}: değişen şemalarda yinelenen kimlik: {1}', path, key))
-        contracts[key] = path, schema
-    return contracts
+def changed_contracts(repo, index, paths, topics=None):
+    """The contracts of the changed files in one revision, any format (schema_formats). Protobuf files compile
+    together with every other .proto of the folder so their imports resolve."""
+    wanted = sorted(paths.intersection(index))
+    needed = set(wanted)
+    if any(p.lower().endswith(".proto") for p in wanted):
+        needed |= {p for p in index if p.lower().endswith(".proto")}
+    files = {path: git(repo, "cat-file", "blob", index[path]) for path in sorted(needed)}
+    return schema_formats.load_files(files, wanted, topics, parse_json=parse_contract)
+
+
+def load_contracts(path, topics=None):
+    """The contracts in one file given on the command line; a .proto compiles with the .proto files beside it."""
+    path = Path(path)
+    if path.suffix.lower() == ".proto":
+        folder = path.resolve().parent
+        files = {p.relative_to(folder).as_posix(): p.read_bytes() for p in sorted(folder.rglob("*.proto"))
+                 if not p.is_symlink()}
+        return schema_formats.load_files(files, [path.resolve().relative_to(folder).as_posix()], topics)
+    return schema_formats.load_files({str(path): path.read_bytes()}, None, topics, parse_json=parse_contract)
+
+
+def read_topics(path):
+    if not path:
+        return None
+    topics = json.loads(Path(path).read_text(encoding="utf-8-sig"), object_pairs_hook=unique_keys)
+    if not isinstance(topics, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in topics.items()):
+        raise ValueError(tr('{0}: tür adı → konu eşlemesi (JSON nesnesi) bekleniyor', path))
+    return topics
 
 
 def check_pr(args, report):
@@ -401,8 +457,9 @@ def check_pr(args, report):
     if not changed:
         print(tr('{0}: değişen sözleşme bulunamadı.', args.contracts))
         return 0
-    old = changed_contracts(repo, before, changed)
-    new = changed_contracts(repo, after, changed)
+    topics = read_topics(args.topics)
+    old = changed_contracts(repo, before, changed, topics)
+    new = changed_contracts(repo, after, changed, topics)
     def scan_head(event_id, fields):
         return revision_scan(repo, head, args.consumers, args.producers, event_id, fields,
                              **extra_roots(args))
@@ -419,7 +476,8 @@ def check_pr(args, report):
             path, proposed = new[key]
             print(f"{path} | {key}")
             result = compare(old[key][1], proposed, args.consumers, args.producers, path, report["findings"],
-                             report["decision"], scan_head if args.architecture or any(extra_roots(args).values()) else None)
+                             report["decision"], scan_head if args.architecture or any(extra_roots(args).values()) else None,
+                             mode=args.compatibility)
             status = max(status, result)
     return status
 
@@ -445,7 +503,7 @@ def main():
         parser.add_argument("--base", required=True, help=tr('PR hedef dalı veya commit'))
         parser.add_argument("--head", default="HEAD", help="PR kaynak commit'i")
         parser.add_argument("--repo", type=Path, default=Path.cwd())
-        parser.add_argument("--contracts", default="contracts", help=tr('Repo köküne göre JSON sözleşme dizini'))
+        parser.add_argument("--contracts", default="contracts", help=tr('Repo köküne göre sözleşme dizini (JSON Schema, Avro, AsyncAPI, Protobuf)'))
     else:
         parser.add_argument("base", type=Path, nargs="?")
         parser.add_argument("proposed", type=Path, nargs="?")
@@ -465,6 +523,10 @@ def main():
     parser.add_argument("--require-coverage", action="store_true",
                         help=tr('Kritik serviste çözümlenemeyen bağlantı varsa başarısız say'))
     parser.add_argument("--architecture", type=Path, help=tr('Olay bağımlılıkları için katman politikası'))
+    parser.add_argument("--topics", type=Path,
+                        help=tr('Avro ve Protobuf tür adlarını koddaki konu adlarına eşleyen JSON dosyası (paket.Tür → konu)'))
+    parser.add_argument("--compatibility", type=str.upper, choices=("FULL", "FORWARD", "BACKWARD", "NONE"),
+                        help=tr('Olay şeması uyumluluk kipi: FULL (varsayılan; tüketiciler ve eski olaylar), FORWARD (mevcut tüketiciler), BACKWARD (eski olayların yeniden okunması), NONE (yalnızca raporla). Verilmezse sözleşmedeki x-archguard-compatibility, o da yoksa FULL.'))
     parser.add_argument("--events-config", type=Path,
                         help=tr('Go, Python ve TypeScript için olay SDK yapılandırması (varsayılan: ARCHGUARD_EVENTS_CONFIG)'))
     parser.add_argument("--json-out", type=Path, help=tr('JSON raporunun yazılacağı dosya'))
@@ -509,11 +571,23 @@ def main():
         elif not args.base:
             status = 0
         else:
-            base, proposed = [parse_contract(path.read_bytes(), path) for path in (args.base, args.proposed)]
-            if base["$id"] != proposed["$id"]:
+            topics = read_topics(args.topics)
+            old, new = load_contracts(args.base, topics), load_contracts(args.proposed, topics)
+            if len(old) == 1 and len(new) == 1 and old.keys() != new.keys():
                 raise ValueError(tr('Karşılaştırma aynı sözleşme sürümünü gerektirir'))
-            status = compare(base, proposed, args.consumers, args.producers, args.proposed, report["findings"],
-                             decision, **extra_roots(args))
+            status = 0
+            for key in sorted(old.keys() | new.keys()):
+                if key not in old:
+                    print(tr('{0} | Yeni sözleşme: {1}', args.proposed, key))
+                elif key not in new:
+                    print(tr('{0} | Yayımlanmış sözleşme kaldırıldı: {1}', args.proposed, key))
+                    report["findings"].append({"contract": key, "path": str(args.proposed), "change": "deleted",
+                                               "risk": "high", "producers": [], "consumers": []})
+                    status = 1
+                else:
+                    status = max(status, compare(old[key][1], new[key][1], args.consumers, args.producers,
+                                                 args.proposed, report["findings"], decision, **extra_roots(args),
+                                                 mode=args.compatibility))
         if args.architecture:
             status = max(status, check_architecture(args, report))
         unparsed = sorted({(item["file"], item.get("line") or 0): item for item in UNPARSED}.values(),

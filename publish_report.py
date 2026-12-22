@@ -32,8 +32,13 @@ def summary(findings, review=None, architecture=None):
         if item["change"] == "deleted":
             lines.append(tr('Yayımlanmış sözleşme silindi. Mevcut sürümü geri yükleyin.'))
             continue
-        change = tr("kaldırıldı") if item["change"] == "removed" else tr("isteğe bağlı oldu")
-        lines.append(tr('{0} · {1} {2}. Alanı zorunlu tutun veya yeni sürüm yayımlayın.', item['rule'], item['field'], change))
+        if item["change"] in ("removed", "optional"):
+            change = tr("kaldırıldı") if item["change"] == "removed" else tr("isteğe bağlı oldu")
+            lines.append(tr('{0} · {1} {2}. Alanı zorunlu tutun veya yeni sürüm yayımlayın.', item['rule'], item['field'], change))
+        else:
+            import schema_compat
+            detail = f" ({item['detail']})" if item.get("detail") else ""
+            lines.append(f"{item['rule']} · {schema_compat.label(item['change'])}: {item['field']}{detail}")
         repair = item.get("repair")
         if repair:
             if "manual" in repair:

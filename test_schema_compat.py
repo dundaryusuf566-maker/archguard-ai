@@ -1,0 +1,189 @@
+"""Tur 6d: every kind of event contract change, the compatibility modes and the consumer evidence."""
+import copy
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import archguard
+import schema_compat
+
+ROOT = Path(__file__).resolve().parent
+BASE = {
+    "$id": "urn:test:Order:v1", "type": "object",
+    "properties": {
+        "id": {"type": "string", "maxLength": 40},
+        "amount": {"type": "number", "minimum": 0},
+        "count": {"type": "integer"},
+        "status": {"type": "string", "enum": ["NEW", "PAID"]},
+        "note": {"type": "string"},
+        "address": {"$ref": "#/$defs/Address"},
+        "lines": {"type": "array", "items": {"type": "object", "properties": {"sku": {"type": "string"}},
+                                             "required": ["sku"]}},
+    },
+    "required": ["id", "amount", "status", "address"],
+    "$defs": {"Address": {"type": "object", "properties": {"city": {"type": "string"}}, "required": ["city"]}},
+}
+
+
+def kinds(old, new):
+    return {(c["field"], c["change"]): c for c in schema_compat.changes(old, new)}
+
+
+def edit(fn):
+    new = copy.deepcopy(BASE)
+    fn(new)
+    return new
+
+
+class ChangeKindTest(unittest.TestCase):
+    def test_identical_and_cosmetic(self):
+        self.assertEqual(schema_compat.changes(BASE, copy.deepcopy(BASE)), [])
+        same = edit(lambda s: s["properties"]["id"].update(description="Order id", title="Id"))
+        self.assertEqual(schema_compat.changes(BASE, same), [])
+
+    def test_optional_field_added_is_compatible_in_open_schema(self):
+        self.assertEqual(schema_compat.changes(BASE, edit(lambda s: s["properties"].update(extra={"type": "string"}))), [])
+
+    def test_required_removed_and_made_optional(self):
+        found = kinds(BASE, edit(lambda s: (s["required"].remove("id"), s["properties"].pop("amount"),
+                                            s["required"].remove("amount"))))
+        self.assertEqual(found["id", "optional"]["breaks"], ["consumers"])
+        self.assertEqual(found["amount", "removed"]["breaks"], ["consumers"])
+
+    def test_type_changes(self):
+        found = kinds(BASE, edit(lambda s: (s["properties"]["id"].update(type="integer"),
+                                            s["properties"]["count"].update(type="number"),
+                                            s["properties"]["amount"].update(type="integer"),
+                                            s["properties"]["note"].update(type=["string", "null"]))))
+        self.assertEqual(found["id", "type-changed"]["breaks"], ["consumers", "replay"])
+        self.assertIn("string → integer", found["id", "type-changed"]["detail"])
+        self.assertEqual(found["count", "type-widened"]["breaks"], ["consumers"])
+        self.assertEqual(found["amount", "type-narrowed"]["breaks"], ["replay"])
+        self.assertEqual(found["note", "nullable-added"]["breaks"], ["consumers"])
+        back = kinds(edit(lambda s: s["properties"]["note"].update(nullable=True)), BASE)
+        self.assertIn(("note", "nullable-removed"), back)
+
+    def test_enum_both_ways(self):
+        found = kinds(BASE, edit(lambda s: s["properties"]["status"].update(enum=["NEW", "SHIPPED"])))
+        self.assertEqual(found["status", "enum-narrowed"]["breaks"], ["replay"])
+        self.assertIn('"PAID"', found["status", "enum-narrowed"]["detail"])
+        self.assertEqual(found["status", "enum-widened"]["breaks"], ["consumers"])
+        self.assertIn(("note", "enum-narrowed"), kinds(BASE, edit(lambda s: s["properties"]["note"].update(const="x"))))
+
+    def test_constraints(self):
+        found = kinds(BASE, edit(lambda s: (s["properties"]["id"].update(maxLength=20),
+                                            s["properties"]["amount"].pop("minimum"),
+                                            s["properties"]["note"].update(pattern="^[a-z]+$"))))
+        self.assertEqual(found["id", "constraint-tightened"]["breaks"], ["replay"])
+        self.assertIn("maxLength 40 → 20", found["id", "constraint-tightened"]["detail"])
+        self.assertEqual(found["amount", "constraint-loosened"]["breaks"], ["consumers"])
+        self.assertIn(("note", "constraint-tightened"), found)
+
+    def test_new_required_field(self):
+        found = kinds(BASE, edit(lambda s: (s["properties"].update(region={"type": "string"}),
+                                            s["required"].append("region"))))
+        self.assertEqual(found["region", "required-added"]["breaks"], ["replay"])
+
+    def test_nested_ref_array_and_rename_hint(self):
+        def change(s):
+            s["$defs"]["Address"] = {"type": "object", "properties": {"town": {"type": "string"}}, "required": ["town"]}
+            s["properties"]["lines"]["items"]["properties"]["sku"]["type"] = "integer"
+        found = kinds(BASE, edit(change))
+        self.assertIn("city → town", found["address.city", "removed"]["detail"])
+        self.assertIn(("address.town", "required-added"), found)
+        self.assertIn(("lines[].sku", "type-changed"), found)
+        self.assertEqual(schema_compat.top_field("lines[].sku"), "lines")
+        self.assertEqual(schema_compat.top_field("address.city"), "address")
+
+    def test_closed_schemas(self):
+        closed = edit(lambda s: s.update(additionalProperties=False))
+        self.assertEqual(kinds(BASE, closed)["(root)", "closed"]["breaks"], ["replay"])
+        self.assertEqual(kinds(closed, BASE)["(root)", "opened"]["breaks"], ["consumers"])
+        grown = copy.deepcopy(closed)
+        grown["properties"]["extra"] = {"type": "string"}
+        self.assertEqual(kinds(closed, grown)["extra", "property-added"]["breaks"], ["consumers"])
+        self.assertEqual(kinds(grown, closed)["extra", "property-removed"]["breaks"], ["replay"])
+
+    def test_unsupported_constructs_are_never_silently_compatible(self):
+        old = edit(lambda s: s["properties"].update(pay={"oneOf": [{"type": "string"}, {"type": "number"}]}))
+        new = edit(lambda s: s["properties"].update(pay={"oneOf": [{"type": "string"}]}))
+        found = kinds(old, new)
+        self.assertEqual(found["pay", "unverified"]["breaks"], ["consumers", "replay"])
+        self.assertEqual(kinds(old, copy.deepcopy(old)), {})
+        remote = edit(lambda s: s["properties"].update(x={"$ref": "https://example.invalid/x.json"}))
+        changed = edit(lambda s: s["properties"].update(x={"$ref": "https://example.invalid/y.json"}))
+        self.assertIn(("x", "unverified"), kinds(remote, changed))
+        cyclic = edit(lambda s: s["$defs"].update(Loop={"$ref": "#/$defs/Loop"}) or s["properties"].update(note={"$ref": "#/$defs/Loop"}))
+        self.assertIn(("note", "unverified"), kinds(BASE, cyclic))
+
+
+class ModeTest(unittest.TestCase):
+    def test_blocking_by_mode(self):
+        self.assertTrue(schema_compat.blocks(["replay"], "FULL"))
+        self.assertFalse(schema_compat.blocks(["replay"], "FORWARD"))
+        self.assertTrue(schema_compat.blocks(["consumers"], "FORWARD"))
+        self.assertFalse(schema_compat.blocks(["consumers"], "BACKWARD"))
+        self.assertFalse(schema_compat.blocks(["consumers", "replay"], "NONE"))
+
+    def test_mode_precedence(self):
+        annotated = dict(BASE, **{schema_compat.ANNOTATION: "backward"})
+        self.assertEqual(schema_compat.mode_of(BASE, BASE), "FULL")
+        self.assertEqual(schema_compat.mode_of(annotated, BASE), "BACKWARD")
+        self.assertEqual(schema_compat.mode_of(annotated, BASE, "forward"), "FORWARD")
+        with self.assertRaises(ValueError):
+            schema_compat.mode_of(dict(BASE, **{schema_compat.ANNOTATION: "LOOSE"}), BASE)
+        # A proposal cannot lower its own bar: the published version's annotation decides.
+        loosened = dict(BASE, **{schema_compat.ANNOTATION: "NONE"})
+        self.assertEqual(schema_compat.mode_of(BASE, loosened), "FULL")
+
+    def test_compare_status_and_findings(self):
+        findings = []
+        new = edit(lambda s: (s["properties"].update(region={"type": "string"}), s["required"].append("region")))
+        self.assertEqual(archguard.compare(BASE, new, None, None, "p.json", findings), 1)
+        self.assertEqual(findings[0]["change"], "required-added")
+        self.assertTrue(findings[0]["blocking"])
+        self.assertIn("manual", findings[0]["repair"])
+        findings = []
+        self.assertEqual(archguard.compare(BASE, new, None, None, "p.json", findings, mode="FORWARD"), 0)
+        self.assertFalse(findings[0]["blocking"])
+        self.assertEqual(findings[0]["risk"], "low")
+
+
+class EvidenceTest(unittest.TestCase):
+    def run_cli(self, proposed, *extra):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "proposed.json"
+            path.write_text(json.dumps(proposed), encoding="utf-8")
+            report = Path(folder) / "report.json"
+            proc = subprocess.run([sys.executable, str(ROOT / "archguard.py"), str(ROOT / "contracts" / "payment-completed-v1.json"),
+                                   str(path), "--consumers", str(ROOT / "examples" / "consumers"),
+                                   "--json-out", str(report), *extra], capture_output=True, text=True,
+                                  encoding="utf-8", errors="replace", cwd=ROOT)
+            return proc, json.loads(report.read_text(encoding="utf-8"))
+
+    def test_type_change_points_at_the_consumer_line(self):
+        published = json.loads((ROOT / "contracts" / "payment-completed-v1.json").read_text(encoding="utf-8"))
+        proposed = copy.deepcopy(published)
+        proposed["properties"]["currency"]["type"] = "integer"
+        proc, report = self.run_cli(proposed)
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+        finding, = report["findings"]
+        self.assertEqual((finding["change"], finding["field"]), ("type-changed", "currency"))
+        self.assertEqual({c["service"] for c in finding["consumers"]}, {"billing"})
+        self.assertIn("billing", finding["impact"]["direct"])
+
+    def test_report_only_mode_passes_but_records(self):
+        published = json.loads((ROOT / "contracts" / "payment-completed-v1.json").read_text(encoding="utf-8"))
+        proposed = copy.deepcopy(published)
+        proposed["properties"]["currency"]["enum"] = ["EUR", "TRY"]
+        proc, report = self.run_cli(proposed, "--compatibility", "none")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(report["result"], "PASSED")
+        self.assertEqual(report["findings"][0]["change"], "enum-narrowed")
+
+
+if __name__ == "__main__":
+    unittest.main()

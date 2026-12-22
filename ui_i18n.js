@@ -14,6 +14,17 @@ function T(text,...args){
  return value.replace(/\{\{|\}\}|\{(\d+)\}/g,(m,n)=>m==="{{"?"{":m==="}}"?"}":String(args[+n]));
 }
 const N = text => text; // marks a stored value whose display goes through T() later
+// Names of contract changes (schema_compat.LABELS), shared by the dashboard and the impact map.
+const CHANGE_LABELS={removed:N("Zorunlu alan kaldırıldı"),optional:N("Zorunlu alan isteğe bağlı oldu"),deleted:N("Sözleşme silindi"),
+ "required-added":N("Yeni zorunlu alan"),"type-changed":N("Tür değişti"),"type-narrowed":N("Tür daraldı"),"type-widened":N("Tür genişledi"),
+ "nullable-added":N("Alan boş (null) olabilir oldu"),"nullable-removed":N("Boş (null) değer artık kabul edilmiyor"),
+ "enum-narrowed":N("İzin verilen değerler daraldı"),"enum-widened":N("Yeni izin verilen değer"),
+ "constraint-tightened":N("Kısıt sıkılaştı"),"constraint-loosened":N("Kısıt gevşedi"),
+ "property-removed":N("Alan kaldırıldı (kapalı şema)"),"property-added":N("Yeni alan (eski şema kapalı)"),
+ closed:N("Şema ek alanlara kapandı"),opened:N("Şema ek alanlara açıldı"),unverified:N("Desteklenmeyen şema yapısı değişti"),
+ "field-number-changed":N("Alan numarası değişti"),"field-removed":N("Alan kaldırıldı"),"number-reused":N("Alan numarası başka alana verildi"),
+ "field-renamed":N("Alan yeniden adlandırıldı (numara korundu)")};
+function changeLabel(kind){return CHANGE_LABELS[kind]?T(CHANGE_LABELS[kind]):String(kind??"");}
 function setLanguage(lang){store("archguard-lang",lang);location.reload();}
 function applyTheme(theme){
  if(theme==="light"||theme==="dark") document.documentElement.dataset.theme=theme;

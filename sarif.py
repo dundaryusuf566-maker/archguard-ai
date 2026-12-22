@@ -93,14 +93,23 @@ def convert(report, base="."):
                                        "services": item.get("path", [])}})
     for item in report.get("findings", []):
         identifier = CONTRACT_RULE
-        level = RISK.get(item.get("risk", "high"), "error")
+        level = RISK.get(item.get("risk", "high"), "error") if item.get("blocking", True) else "note"
         rule(identifier, t("sarif.rule.contract"), level, {"kind": "contract"})
         change = t(f"sarif.change.{item['change']}") if item.get("change") in ("removed", "optional") else item.get("change")
         decision = item.get("rule") or t("sarif.decision.default")
         readers = [c for c in item.get("consumers", []) if c.get("file")]
         services = sorted({c.get("service") for c in readers if c.get("service")})
-        message = (t("sarif.msg.contract", contract=item["contract"], field=item.get("field"), change=change,
-                     decision=decision) + " "
+        import schema_compat
+        if item.get("change") not in schema_compat.LABELS or item["change"] in ("removed", "optional"):
+            text = t("sarif.msg.contract", contract=item["contract"], field=item.get("field"), change=change,
+                     decision=decision)
+        else:
+            text = t("sarif.msg.schema", contract=item["contract"], field=item.get("field"),
+                     change=schema_compat.label(item["change"]), decision=decision,
+                     detail=f" ({item['detail']})" if item.get("detail") else "",
+                     breaks=", ".join(tr(schema_compat.DIRECTION[b]) for b in item.get("breaks", [])
+                                      if b in schema_compat.DIRECTION) or "—")
+        message = (text + " "
                    + (t("sarif.msg.readers", services=", ".join(services)) if readers else t("sarif.msg.noreaders")))
         places = [location(c["file"], c.get("line"), base) for c in readers[:10]] or \
             [location(item.get("path", "contract.json"), 1, base)]

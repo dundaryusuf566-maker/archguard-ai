@@ -110,7 +110,7 @@ if(report.architecture){
   }
 }
 issue.id="issue"; issue.setAttribute("aria-label",T("Bulgu seç"));
-report.findings.forEach((f,i)=>issue.add(new Option(f.contract.replace(/^urn:archguard:/,"")+" · "+(f.field??T("Sözleşme")),i)));
+report.findings.forEach((f,i)=>issue.add(new Option(f.contract.replace(/^urn:archguard:/,"")+" · "+(f.field??T("Sözleşme"))+(f.change&&!f.protocol?" · "+changeLabel(f.change):""),i)));
 issue.hidden=!report.findings.length;
 const change=add($("subtitle"),"span","","direct tag");
 const rule=add($("subtitle"),"span","");

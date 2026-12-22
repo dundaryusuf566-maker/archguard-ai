@@ -6,7 +6,7 @@
  "sarif.rule.forbidden": "Service link forbidden by the policy.",
  "sarif.rule.cycle": "Cyclic dependency between services.",
  "sarif.rule.other": "Architecture policy violation.",
- "sarif.rule.contract": "The required fields of a published event version are kept within that version.",
+ "sarif.rule.contract": "A published event version stays compatible within that version: fields, types, allowed values and constraints.",
  "sarif.msg.layer": "Layer violation: {chain} ({layers}). {rationale}",
  "sarif.msg.forbidden": "Forbidden link: {chain}. {rationale}",
  "sarif.msg.cycle": "Cyclic dependency: {chain}. {rationale}",
@@ -28,5 +28,6 @@
  "pr.done": "PR comment · {action} · {reason}",
  "pr.refused": "Event not accepted: {reason}",
  "pr.closed": "PR is closed; no comment.",
- "pr.error": "Could not write the PR comment: {error}"
+ "pr.error": "Could not write the PR comment: {error}",
+ "sarif.msg.schema": "Contract {contract}, field '{field}': {change}{detail} ({decision}); {breaks}."
 }

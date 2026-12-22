@@ -130,7 +130,7 @@ function model(data){
      for(const site of [...f.producers,...f.consumers])add(site.service);
    }
    const fix=f.repair;
-   return {label:f.rule,title:`${f.field??f.contract} · ${new Map([["removed",T("Alan kaldırıldı")],["optional",T("Alan isteğe bağlı oldu")],["deleted",T("Sözleşme silindi")]]).get(f.change)??f.change}`,
+   return {label:f.rule,title:`${f.field??f.contract} · ${changeLabel(f.change)}${f.detail?` (${f.detail})`:""}`,
      detail:f.contract, raw:f, suggestion:fix?.manual ?? (fix?.field ?
        `${T("{0}{1} alanını required listesine ekleyin.", fix.restore?`${T("{0} alanını {1} türüyle geri yükleyin.", fix.field, fix.type)} `:"", fix.field)}` :
        T("Yayımlanmış sözleşmeyle uyumluluğu elle inceleyin."))};

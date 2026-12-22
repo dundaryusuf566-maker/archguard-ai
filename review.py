@@ -173,7 +173,9 @@ def build(report, *, repo=None, commit=None, catalog=None, feedback=(), excerpts
         chain += [{"service": s, "degree": len(p), "path": origin + p, "team": team(s)}
                   for s, p in sorted(impact.get("potential", {}).items(), key=lambda kv: (len(kv[1]), kv[0]))]
         change = item.get("change", "")
-        title = item.get("field") and f"{item.get('field')} · {change}" or change
+        import schema_compat
+        shown = schema_compat.label(change) + (f" ({item['detail']})" if item.get("detail") else "") if change else ""
+        title = item.get("field") and f"{item.get('field')} · {shown}" or shown
         evidence = ([source.evidence(s, tr('yayıncı')) for s in item.get("producers", [])]
                     + [source.evidence(s, tr('tüketici')) for s in item.get("consumers", [])]
                     + [source.evidence(edge["subscriber"], tr('olası etki ({0})', edge['subscriber'].get('service')))

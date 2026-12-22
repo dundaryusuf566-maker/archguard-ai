@@ -6,7 +6,7 @@
  "sarif.rule.forbidden": "Politikada yasaklanmış servis bağlantısı.",
  "sarif.rule.cycle": "Servisler arasında döngüsel bağımlılık.",
  "sarif.rule.other": "Mimari politika ihlali.",
- "sarif.rule.contract": "Yayımlanmış bir olay sürümünün zorunlu alanları aynı sürümde korunur.",
+ "sarif.rule.contract": "Yayımlanmış bir olay sürümü kendi içinde uyumlu kalır: alanlar, türler, izin verilen değerler ve kısıtlar.",
  "sarif.msg.layer": "Katman ihlali: {chain} ({layers}). {rationale}",
  "sarif.msg.forbidden": "Yasak bağlantı: {chain}. {rationale}",
  "sarif.msg.cycle": "Döngüsel bağımlılık: {chain}. {rationale}",
@@ -28,5 +28,6 @@
  "pr.done": "PR yorumu · {action} · {reason}",
  "pr.refused": "Olay kabul edilmedi: {reason}",
  "pr.closed": "PR kapalı; yorum yok.",
- "pr.error": "PR yorumu yazılamadı: {error}"
+ "pr.error": "PR yorumu yazılamadı: {error}",
+ "sarif.msg.schema": "{contract} sözleşmesi, '{field}' alanı: {change}{detail} ({decision}); {breaks}."
 }

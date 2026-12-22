@@ -45,7 +45,8 @@ def contract_exposures(finding):
     impact = finding.get("impact") or {}
     edges = impact.get("edges", [])
     hops = {(e["publisher"]["service"], e["subscriber"]["service"]): e for e in edges}
-    change = tr('kaldırıldı') if finding.get("change") == "removed" else (finding.get("change") or tr('değişti'))
+    import schema_compat
+    change = schema_compat.label(finding["change"]) if finding.get("change") else tr('değişti')
     reason = f"{finding['contract']} · {finding.get('field', '')} {change}".strip()
     advice = (finding.get("repair") or {}).get("manual") or NEXT["contract"]
     for service, degree in sorted(impact.get("degree", {}).items()):
