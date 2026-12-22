@@ -381,8 +381,11 @@ for(const [edges,expected] of cases){
  const invalid={version:1,result:"PASSED",findings:[],architecture:{after:{
    dependencies:10,noncompliant:1,score:100,violations:[]}}};
  const priorCount=reports.length;
- const files=[new File(["{}"],"bad.json"),new File([JSON.stringify(invalid)],"invalid.json"),new File([JSON.stringify({
- version:1,result:"PASSED",findings:[],decision:{id:"<img src=x>"}})],"clean.json")];
+ // The text comes from memory: a real file read runs outside Chrome's virtual time, and on a busy machine the page
+ // was dumped before the read ended (Linux CI, 22 December 2026).
+ const report=(text,name)=>Object.assign(new File([text],name),{text:async()=>text});
+ const files=[report("{}","bad.json"),report(JSON.stringify(invalid),"invalid.json"),report(JSON.stringify({
+ version:1,result:"PASSED",findings:[],decision:{id:"<img src=x>"}}),"clean.json")];
  await $("#files").onchange({target:{files}});
  check(reports.length===priorCount+1&&$("#error").textContent.includes("invalid.json"),"invalid score");
  check($("#error").textContent.includes("bad.json") && !$("main img") &&
@@ -395,7 +398,7 @@ for(const [edges,expected] of cases){
    kind:"http",target:"s"+i,rules:[],evidence:[]}));
  const large={version:1,result:"PASSED",findings:[],architecture:{after:{
    dependencies:chain.length,noncompliant:0,score:100,violations:[],edges:chain}}};
- await $("#files").onchange({target:{files:[new File([JSON.stringify(large)],"chain.json")]}});
+ await $("#files").onchange({target:{files:[report(JSON.stringify(large),"chain.json")]}});
  check(document.querySelectorAll(".node").length===1000,"large graph");
  click('[data-page="1"]');
  check($(".node").getBoundingClientRect().height>=44,"large graph scale");
