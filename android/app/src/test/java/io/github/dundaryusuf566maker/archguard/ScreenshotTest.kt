@@ -102,7 +102,10 @@ class ScreenshotTest {
         shoot("$prefix-4-teams")
 
         compose.onNodeWithContentDescription(context.getString(R.string.back)).performClick()
-        compose.waitUntil(5_000) { compose.onAllNodesWithText("dynamic-topics.json").fetchSemanticsNodes().isNotEmpty() }
+        val samples = context.getString(R.string.open_samples)
+        compose.waitUntil(15_000) { compose.onAllNodesWithText(samples).fetchSemanticsNodes().isNotEmpty() }
+        // The home list is lazy too: with large text the last report starts below the screen.
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("dynamic-topics.json"))
         shoot("$prefix-5-saved")
     }
 

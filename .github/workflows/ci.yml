@@ -133,7 +133,8 @@ jobs:
         env:
           # Tur 7: bağımlılıklar gradle.lockfile ile sabit. Kilit dosyası yoksa bu çalıştırma yazar ve yükler.
           LOCKS: ${{ hashFiles('android/app/gradle.lockfile') == '' && '--write-locks' || '' }}
-        run: ./gradlew --no-daemon --stacktrace testDebugUnitTest lintDebug assembleDebug $LOCKS
+        # --continue: bir test düşse de lint ve APK çalışır; bütün hatalar tek çalıştırmada görünür.
+        run: ./gradlew --no-daemon --continue testDebugUnitTest lintDebug assembleDebug $LOCKS
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

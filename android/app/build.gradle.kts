@@ -76,6 +76,13 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
 
+// A failed test shows its message and the assertion tree in the CI log, not only the line number.
+tasks.withType<Test>().configureEach {
+    testLogging {
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
+}
+
 // Every resolved dependency is pinned in gradle.lockfile (Tur 7). Refresh after a version change with
 //   ./gradlew :app:dependencies buildEnvironment --write-locks
 dependencyLocking {
