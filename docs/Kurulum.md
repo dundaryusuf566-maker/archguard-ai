@@ -16,7 +16,7 @@ Size uyan yolu seçin. Hepsi aynı `archguard` komutunu ve aynı sonuçları ver
 | Platform | Kurulum | Docker imajı | Doğrulayan |
 |---|---|---|---|
 | Windows 10/11 x64 | `install.ps1` | Docker Desktop ile | CI (windows-2025) ve proje sahibinin bilgisayarı |
-| macOS 14+ (Apple silicon ve Intel) | `install.sh` | Docker Desktop ile (arm64 imajı) | CI (macos-15, Apple silicon) |
+| macOS 14+ (Apple silicon ve Intel) | `install.sh` | Docker Desktop ile (arm64 imajı) | CI gece çalışması ve elle tetikleme (macos-15, Apple silicon) |
 | Linux x64 (Debian, Ubuntu, Fedora, RHEL ailesi, diğerleri) | `install.sh` | linux/amd64 | CI (ubuntu-24.04) |
 | Linux arm64 | `install.sh` | linux/arm64 | CI imaj derlemesi (ubuntu-24.04-arm) |
 | WSL 2 | WSL içinde `install.sh` | — | Linux ile aynı |

@@ -13,6 +13,7 @@
 - **Kotlin ayrıştırıcısı:** `python tools/project.py kotlin` (tam kurulum profilinde) tree-sitter-kotlin kuruyor; sözdizimi hatası satırıyla raporlanıyor. Türle bildirilen `KafkaTemplate`/`RestTemplate` alıcıları ve aynı adlı yerel değişken ayrımı. Doğruluk veri kümesine 15 Kotlin vakası; ölçüm 67 doğru pozitif, 0 yanlış, 0 kaçırma.
 - **Android:** yeni değişiklik türleri (yeni/kaldırılan seçenek) iki dilde.
 - Bilinen sınırlar K8–K11 güncellendi.
+- **CI:** GitHub macOS makinelerini üst üste ayıramadığı için macOS testi ve Action sınaması her gece (04:17) ve elle tetiklemede çalışıyor; push ve PR'da Linux ve Windows. Gece çalışması push'la birbirini iptal etmiyor.
 
 ### Tur 6d · Derinlik: tam sözleşme uyumluluğu, tek komutla kurulum, yeni biçimler, mesaj sistemleri ve Kotlin
 

@@ -1,6 +1,9 @@
 # 15.0.2 + Tur 4 · Windows, macOS ve Linux'ta tek adımlı kurulum ve tam test; GitHub Action öz sınaması;
 # Linux imajının amd64 ve arm64 için derlenmesi ve duman testi; Android görüntüleyicinin derlenmesi (Tur 6).
 # Atlanan test başarısız sayılır (check --strict). Hiçbir şey yayımlanmaz ve hiçbir yere yazılmaz.
+# macOS (22 Aralık 2026): GitHub'ın barındırılan macOS makineleri üst üste ayrılamadı ve işler başlamadan iptal
+# oldu. macOS testi ve Action sınaması bu yüzden her gece ve elle tetiklemede çalışır; push ve PR'da Linux ve
+# Windows çalışır. Gece çalışması başarısız olursa Actions sekmesinde kırmızı görünür.
 name: CI
 
 on:
@@ -8,12 +11,14 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: "17 1 * * *"  # her gece 04:17 (İstanbul); macOS dahil tam matris
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ github.event_name }}  # a nightly run is not cancelled by a push
   cancel-in-progress: true
 
 jobs:
@@ -21,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2025, macos-15]
+        os: ${{ fromJSON(contains(fromJSON('["schedule","workflow_dispatch"]'), github.event_name) && '["ubuntu-24.04","windows-2025","macos-15"]' || '["ubuntu-24.04","windows-2025"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -92,7 +97,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2025, macos-15]
+        os: ${{ fromJSON(contains(fromJSON('["schedule","workflow_dispatch"]'), github.event_name) && '["ubuntu-24.04","windows-2025","macos-15"]' || '["ubuntu-24.04","windows-2025"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:

@@ -16,7 +16,7 @@ Pick the way that fits. All of them give the same `archguard` command and the sa
 | Platform | Installer | Docker image | Verified by |
 |---|---|---|---|
 | Windows 10/11 x64 | `install.ps1` | via Docker Desktop | CI (windows-2025) and the project owner's machine |
-| macOS 14+ (Apple silicon and Intel) | `install.sh` | via Docker Desktop (arm64 image) | CI (macos-15, Apple silicon) |
+| macOS 14+ (Apple silicon and Intel) | `install.sh` | via Docker Desktop (arm64 image) | CI nightly run and manual trigger (macos-15, Apple silicon) |
 | Linux x64 (Debian, Ubuntu, Fedora, RHEL family, others) | `install.sh` | linux/amd64 | CI (ubuntu-24.04) |
 | Linux arm64 | `install.sh` | linux/arm64 | CI image build (ubuntu-24.04-arm) |
 | WSL 2 | `install.sh` inside WSL | — | same as Linux |
