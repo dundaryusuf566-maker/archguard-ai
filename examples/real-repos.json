@@ -652,6 +652,148 @@
     "precision": 100.0,
     "note": "Araç bu depoya göre ayarlanmadan ilk çalıştırma. Ham isabet %75 idi: load-generator → ui bağı gerçek ama dondururken sayılmayacağı yazılmıştı. Kaçanlar: ui → cart (adres Helm şablonunda ve Spring 'relaxed binding' adıyla; çoğul ana makine adı 'carts'), checkout → orders (değer Helm şablonunda ve compose.override.yaml'da)."
    }
+  },
+  {
+   "name": "spring-cloud-java-event-driven",
+   "url": "https://github.com/thorlauridsen/spring-cloud-java-event-driven.git",
+   "commit": "a1c8582ec93adf506ff86b7aff64552603d98613",
+   "license": "MIT",
+   "roots": {
+    "--java-root": "apps"
+   },
+   "config": [
+    "."
+   ],
+   "source": "README'deki 'Project structure' tablosu: order OrderCreated yayımlar, payment tüketir; payment PaymentCompleted/PaymentFailed yayımlar, order tüketir (AWS SNS ve SQS, Spring Cloud AWS). modules/ altındaki ortak kütüphaneler servis sayılmadı.",
+   "role": "ayrılmış (Tur 6e; ilk çalıştırması kayıtlı; sonraki düzeltmelerden sonra geliştirme sayılır)",
+   "frozen": "2026-12-22, ArchGuard 264dac5 (Tur 6d sonrası), bu depolarda araç çalıştırılmadan önce",
+   "truth": [
+    [
+     "payment",
+     "order"
+    ],
+    [
+     "order",
+     "payment"
+    ]
+   ]
+  },
+  {
+   "name": "springboot-aws-localstack-dynamodb-lambda-sns-sqs",
+   "url": "https://github.com/ivangfr/springboot-aws-localstack-dynamodb-lambda-sns-sqs.git",
+   "commit": "67c7dcaedbfd0529c8f5379957756c77d2ae6166",
+   "license": "MIT",
+   "roots": {
+    "--java-root": "."
+   },
+   "config": [
+    "."
+   ],
+   "source": "README 'Applications': news-producer DynamoDB news tablosuna yazar; dynamodb-lambda-function tablonun değişiklik akışını (DynamoDB Stream) dinler ve SNS konusuna yayımlar; SNS olayı SQS kuyruğuna iletir; news-consumer kuyruğu okur.",
+   "role": "ayrılmış (Tur 6e; ilk çalıştırması kayıtlı; sonraki düzeltmelerden sonra geliştirme sayılır)",
+   "frozen": "2026-12-22, ArchGuard 264dac5 (Tur 6d sonrası), bu depolarda araç çalıştırılmadan önce",
+   "truth": [
+    [
+     "news-consumer",
+     "dynamodb-lambda-function"
+    ],
+    [
+     "dynamodb-lambda-function",
+     "news-producer"
+    ]
+   ]
+  },
+  {
+   "name": "gomicro",
+   "url": "https://github.com/afteracademy/gomicro.git",
+   "commit": "6d3aec7aee37cd46a5e15c56c8096e5408e76dbc",
+   "license": "Apache-2.0",
+   "roots": {
+    "--producers": "."
+   },
+   "config": [
+    "."
+   ],
+   "source": "README: blog_service, auth_service'e NATS istek/yanıtıyla belirteç ve rol doğrulatır; Kong istekleri eşleşen servise iletir ve apikey eklentisi auth servisinin /verify/apikey adresini çağırır (kong/ altında Go eklentisi).",
+   "role": "ayrılmış (Tur 6e; ilk çalıştırması kayıtlı; sonraki düzeltmelerden sonra geliştirme sayılır)",
+   "frozen": "2026-12-22, ArchGuard 264dac5 (Tur 6d sonrası), bu depolarda araç çalıştırılmadan önce",
+   "truth": [
+    [
+     "blog_service",
+     "auth_service"
+    ],
+    [
+     "kong",
+     "auth_service"
+    ],
+    [
+     "kong",
+     "blog_service"
+    ]
+   ]
+  },
+  {
+   "name": "kafka-microservices-microservices",
+   "url": "https://github.com/thecodemonkey/kafka-microservices.git",
+   "commit": "a4752cdb21d1d06bffb398fd5d128d14a87c6cec",
+   "license": "MIT",
+   "roots": {
+    "--java-root": "hello-kafka-microservices"
+   },
+   "config": [
+    "hello-kafka-microservices"
+   ],
+   "source": "hello-kafka-microservices/readme.md (Kotlin, Spring Kafka): invoice-service OrderListener ile sipariş olaylarını okur; servisler birbirini çağırmaz.",
+   "role": "ayrılmış (Tur 6e; ilk çalıştırması kayıtlı; sonraki düzeltmelerden sonra geliştirme sayılır)",
+   "frozen": "2026-12-22, ArchGuard 264dac5 (Tur 6d sonrası), bu depolarda araç çalıştırılmadan önce",
+   "truth": [
+    [
+     "invoice-service",
+     "order-service"
+    ]
+   ]
+  },
+  {
+   "name": "kafka-microservices-cqrs",
+   "url": "https://github.com/thecodemonkey/kafka-microservices.git",
+   "commit": "a4752cdb21d1d06bffb398fd5d128d14a87c6cec",
+   "license": "MIT",
+   "roots": {
+    "--java-root": "hello-kafka-cqrs"
+   },
+   "config": [
+    "hello-kafka-cqrs"
+   ],
+   "source": "hello-kafka-cqrs/readme.md (Kotlin, Spring Kafka): order-query-service cqrs-orders konusunu okur; servisler birbirini çağırmaz.",
+   "role": "ayrılmış (Tur 6e; ilk çalıştırması kayıtlı; sonraki düzeltmelerden sonra geliştirme sayılır)",
+   "frozen": "2026-12-22, ArchGuard 264dac5 (Tur 6d sonrası), bu depolarda araç çalıştırılmadan önce",
+   "truth": [
+    [
+     "order-query-service",
+     "order-command-service"
+    ]
+   ]
+  },
+  {
+   "name": "kafka-microservices-es",
+   "url": "https://github.com/thecodemonkey/kafka-microservices.git",
+   "commit": "a4752cdb21d1d06bffb398fd5d128d14a87c6cec",
+   "license": "MIT",
+   "roots": {
+    "--java-root": "hello-kafka-es"
+   },
+   "config": [
+    "hello-kafka-es"
+   ],
+   "source": "hello-kafka-es/readme.md (Kotlin, Spring Kafka): order-query-service es-orders konusunu okur; servisler birbirini çağırmaz.",
+   "role": "ayrılmış (Tur 6e; ilk çalıştırması kayıtlı; sonraki düzeltmelerden sonra geliştirme sayılır)",
+   "frozen": "2026-12-22, ArchGuard 264dac5 (Tur 6d sonrası), bu depolarda araç çalıştırılmadan önce",
+   "truth": [
+    [
+     "order-query-service",
+     "order-command-service"
+    ]
+   ]
   }
  ]
 }
