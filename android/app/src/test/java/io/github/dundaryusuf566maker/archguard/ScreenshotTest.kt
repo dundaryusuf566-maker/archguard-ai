@@ -84,13 +84,19 @@ class ScreenshotTest {
         shoot("$prefix-2-report")
 
         val list = compose.onNode(hasScrollToNodeAction() and !hasAnyAncestor(hasScrollToNodeAction()))
-        compose.onNode(hasText(findings) and hasClickAction()).performClick()
+        // The section chips sit in a horizontal lazy row; with large text a chip can start off screen.
+        val chips = compose.onNode(hasScrollToNodeAction() and hasAnyAncestor(hasScrollToNodeAction()))
+        fun chip(label: String) {
+            chips.performScrollToNode(hasText(label))
+            compose.onNode(hasText(label) and hasClickAction()).performClick()
+        }
+        chip(findings)
         list.performScrollToNode(hasText("totalAmount", substring = true))
         shoot("$prefix-3-findings")
 
         // The section chips scrolled out of the lazy list (and out of the semantics tree): bring them back first.
         list.performScrollToIndex(1)
-        compose.onNode(hasText(context.getString(R.string.section_teams)) and hasClickAction()).performClick()
+        chip(context.getString(R.string.section_teams))
         list.performScrollToNode(hasText("Growth", substring = true))
         assertTrue(compose.onAllNodesWithText("Finance", substring = true).fetchSemanticsNodes().isNotEmpty())
         shoot("$prefix-4-teams")
