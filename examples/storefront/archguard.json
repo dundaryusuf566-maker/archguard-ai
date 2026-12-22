@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "roots": {
+    "--producers": "services",
+    "--consumers": "services",
+    "--python-root": "services",
+    "--java-root": "services"
+  },
+  "services": {
+    "go": [
+      "checkout"
+    ],
+    "typescript": [
+      "shipping"
+    ],
+    "python": [
+      "billing"
+    ],
+    "java": [
+      "loyalty"
+    ]
+  },
+  "uncovered": {},
+  "config": [],
+  "contracts": [
+    "contracts"
+  ],
+  "compatibility": "FULL",
+  "topics": {},
+  "architecture": "archguard-architecture.json",
+  "notes": [],
+  "contractKinds": {
+    "asyncapi": 1
+  },
+  "catalog": "archguard-catalog.json",
+  "events": "archguard-events.json"
+}

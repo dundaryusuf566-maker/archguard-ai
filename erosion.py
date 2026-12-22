@@ -1,5 +1,5 @@
 """Directed service dependencies and shared database resources."""
-from i18n import N_, tr
+from i18n import N_, percent, tr
 from collections import Counter, defaultdict, deque
 import re
 
@@ -265,7 +265,7 @@ def lines(result):
         cov = snapshot.get("coverage")
         if not cov:
             return ""
-        ratio = tr("ölçülemedi") if cov["ratio"] is None else f"%{cov['ratio']:g}"
+        ratio = tr("ölçülemedi") if cov["ratio"] is None else percent(f"{cov['ratio']:g}")
         state = tr(COMPLIANCE[snapshot["compliance"]])
         if snapshot["compliance"] == "partial":
             reasons = [tr("{0} çözümlenemeyen bağlantı", cov["unresolved"])] if cov["unresolved"] else []

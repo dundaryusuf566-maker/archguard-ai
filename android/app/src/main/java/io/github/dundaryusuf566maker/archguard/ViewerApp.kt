@@ -77,7 +77,8 @@ private enum class Section(val label: Int) {
     COVERAGE(R.string.section_coverage),
 }
 
-private val SAMPLES = listOf("samples/payment-contract.json", "samples/contract-changes.json",
+/** Bundled reports, first one opened after loading (Tur 7: the English storefront demo leads). */
+private val SAMPLES = listOf("samples/storefront.json", "samples/payment-contract.json", "samples/contract-changes.json",
     "samples/architecture-cycle.json", "samples/dynamic-topics.json")
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -161,7 +162,22 @@ fun ViewerApp(
             snackbar = snackbar,
             onOpen = { picker.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
             onSamples = {
-                SAMPLES.forEach { name -> importReport(name.substringAfter('/')) { openAsset(name) } }
+                // One after another, the first sample last so it is the newest in the list, then open it.
+                scope.launch {
+                    val added = withContext(Dispatchers.IO) {
+                        val now = System.currentTimeMillis()
+                        SAMPLES.reversed().mapIndexedNotNull { index, name ->
+                            try {
+                                openAsset(name).use { store.add(name.substringAfter('/'), it, now + index) }
+                            } catch (error: Exception) {
+                                null
+                            }
+                        }
+                    }
+                    saved = store.list()
+                    val first = added.lastOrNull()
+                    if (first == null) snackbar.showSnackbar(context.getString(R.string.error_unreadable)) else show(first.id)
+                }
             },
             onSelect = { show(it.id) },
             onDelete = { deleting = it },

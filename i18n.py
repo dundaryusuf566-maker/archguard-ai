@@ -32,6 +32,11 @@ def t(key, lang=None, **values):
     return text.format(**values) if values else text
 
 
+def percent(value, lang=None):
+    """A percentage written the local way: %42 in Turkish, 42% in English."""
+    return f"%{value}" if language(lang) == "tr" else f"{value}%"
+
+
 def safe_console(streams=None):
     """Never crash on a console or pipe that cannot show Turkish letters (e.g. cp1252 on a Windows CI
     runner): pipes and files get UTF-8, an interactive console keeps its encoding and replaces what it

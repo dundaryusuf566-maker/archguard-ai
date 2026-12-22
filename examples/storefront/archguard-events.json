@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "includeDefaults": false,
+  "sdks": [
+    {"id": "storefront-bus-ts", "language": "typescript", "module": "@storefront/bus",
+     "publish": ["publish"], "subscribe": ["subscribe"], "handlerArg": 1,
+     "note": "The company's thin wrapper around Kafka (TypeScript)"},
+    {"id": "storefront-bus-py", "language": "python", "module": "storefront.bus",
+     "publish": ["publish"], "subscribe": ["subscribe"],
+     "note": "The company's thin wrapper around Kafka (Python)"},
+    {"id": "storefront-bus-go", "language": "go", "module": "example.com/storefront/bus",
+     "publish": ["Publish"], "subscribe": ["Subscribe"], "topicArg": 1, "payloadArg": 2,
+     "note": "The company's thin wrapper around Kafka (Go); the first argument is a context"}
+  ]
+}

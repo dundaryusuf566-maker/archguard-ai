@@ -1,0 +1,5 @@
+[project]
+name = "storefront-billing"
+version = "1.0.0"
+description = "Issues an invoice for every placed order."
+dependencies = ["storefront-bus>=3.2"]

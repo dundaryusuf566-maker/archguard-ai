@@ -1,0 +1,6 @@
+{
+  "checkout": {"id": "svc-checkout", "repository": "storefront/storefront", "team": "Checkout", "criticality": "critical"},
+  "billing":  {"id": "svc-billing", "repository": "storefront/storefront", "team": "Finance", "criticality": "critical"},
+  "shipping": {"id": "svc-shipping", "repository": "storefront/storefront", "team": "Fulfillment", "criticality": "important"},
+  "loyalty":  {"id": "svc-loyalty", "repository": "storefront/storefront", "team": "Growth", "criticality": "standard"}
+}

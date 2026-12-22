@@ -1,0 +1,586 @@
+{
+  "version": 1,
+  "findings": [
+    {
+      "contract": "orders.placed",
+      "path": "contracts/asyncapi.yaml",
+      "rule": "Schema compatibility (FULL)",
+      "field": "currency",
+      "change": "enum-narrowed",
+      "detail": "− \"TRY\"",
+      "breaks": [
+        "replay"
+      ],
+      "mode": "FULL",
+      "blocking": true,
+      "producers": [
+        {
+          "service": "checkout",
+          "file": "services/checkout/main.go",
+          "line": 30,
+          "topic": "orders.placed"
+        }
+      ],
+      "consumers": [
+        {
+          "file": "services/billing/billing/invoices.py",
+          "service": "billing",
+          "line": 11,
+          "topic": "orders.placed",
+          "field": "currency",
+          "subscriptionLine": 7
+        }
+      ],
+      "risk": "medium",
+      "repair": {
+        "manual": "Old values remain in stored events; mark them deprecated instead of removing them."
+      },
+      "impact": {
+        "direct": [
+          "billing"
+        ],
+        "potential": {},
+        "degree": {
+          "billing": 1
+        },
+        "edges": [
+          {
+            "publisher": {
+              "service": "checkout",
+              "file": "services/checkout/main.go",
+              "line": 30,
+              "topic": "orders.placed"
+            },
+            "subscriber": {
+              "file": "services/billing/billing/invoices.py",
+              "service": "billing",
+              "line": 7,
+              "topic": "orders.placed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "contract": "orders.placed",
+      "path": "contracts/asyncapi.yaml",
+      "rule": "Required-field compatibility",
+      "field": "shippingAddress.postalCode",
+      "change": "optional",
+      "detail": "",
+      "breaks": [
+        "consumers"
+      ],
+      "mode": "FULL",
+      "blocking": true,
+      "producers": [
+        {
+          "service": "checkout",
+          "file": "services/checkout/main.go",
+          "line": 30,
+          "topic": "orders.placed"
+        }
+      ],
+      "consumers": [
+        {
+          "field": "shippingAddress.postalCode",
+          "service": "shipping",
+          "file": "services/shipping/src/handler.ts",
+          "line": 6,
+          "topic": "orders.placed",
+          "subscriptionLine": 5
+        }
+      ],
+      "risk": "high",
+      "topField": "shippingAddress",
+      "repair": {
+        "manual": "Make the field required again, or show that the consumers handle a missing value."
+      },
+      "impact": {
+        "direct": [
+          "shipping"
+        ],
+        "potential": {},
+        "degree": {
+          "shipping": 1
+        },
+        "edges": [
+          {
+            "publisher": {
+              "service": "checkout",
+              "file": "services/checkout/main.go",
+              "line": 30,
+              "topic": "orders.placed"
+            },
+            "subscriber": {
+              "topic": "orders.placed",
+              "service": "shipping",
+              "file": "services/shipping/src/handler.ts",
+              "line": 5
+            }
+          }
+        ]
+      }
+    },
+    {
+      "contract": "orders.placed",
+      "path": "contracts/asyncapi.yaml",
+      "rule": "Schema compatibility (FULL)",
+      "field": "totalAmount",
+      "change": "type-changed",
+      "detail": "number → string",
+      "breaks": [
+        "consumers",
+        "replay"
+      ],
+      "mode": "FULL",
+      "blocking": true,
+      "producers": [
+        {
+          "service": "checkout",
+          "file": "services/checkout/main.go",
+          "line": 30,
+          "topic": "orders.placed"
+        }
+      ],
+      "consumers": [
+        {
+          "file": "services/billing/billing/invoices.py",
+          "service": "billing",
+          "line": 9,
+          "topic": "orders.placed",
+          "field": "totalAmount",
+          "subscriptionLine": 7
+        },
+        {
+          "service": "loyalty",
+          "file": "services/loyalty/src/main/kotlin/storefront/loyalty/LoyaltyListener.kt",
+          "line": 11,
+          "topic": "orders.placed",
+          "field": "totalAmount",
+          "subscriptionLine": 9
+        }
+      ],
+      "risk": "high",
+      "repair": {
+        "manual": "Keep the old type; open a new field or a new contract version for the new type."
+      },
+      "impact": {
+        "direct": [
+          "billing",
+          "loyalty"
+        ],
+        "potential": {},
+        "degree": {
+          "billing": 1,
+          "loyalty": 1
+        },
+        "edges": [
+          {
+            "publisher": {
+              "service": "checkout",
+              "file": "services/checkout/main.go",
+              "line": 30,
+              "topic": "orders.placed"
+            },
+            "subscriber": {
+              "file": "services/billing/billing/invoices.py",
+              "service": "billing",
+              "line": 7,
+              "topic": "orders.placed"
+            }
+          },
+          {
+            "publisher": {
+              "service": "checkout",
+              "file": "services/checkout/main.go",
+              "line": 30,
+              "topic": "orders.placed"
+            },
+            "subscriber": {
+              "service": "loyalty",
+              "file": "services/loyalty/src/main/kotlin/storefront/loyalty/LoyaltyListener.kt",
+              "line": 9,
+              "topic": "orders.placed"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "decision": {
+    "id": "ADR-017",
+    "section": 3,
+    "status": "pilot",
+    "contract": "urn:archguard:PaymentCompleted:v1",
+    "check": "preserve-required-fields",
+    "risk": "high",
+    "sha256": "eae5cdee89bc44468971a3fa7853f3371715410a01aea6c2a0e6d04d8de549f6",
+    "source": "snapshot",
+    "sourceLabel": "Local Markdown copy (examples/ADR-017.md; not synced with Confluence)"
+  },
+  "eventSdks": {
+    "digest": "60cf21b0304ac2e250351bf31282b1ba7c42e2861965dacb1628dfdd65079aa9",
+    "ids": [
+      "storefront-bus-ts",
+      "storefront-bus-py",
+      "storefront-bus-go"
+    ]
+  },
+  "base": "e11b624e369d262f473f73ec27f67426046af371",
+  "head": "38517e2b3f1ab428909dc1d41e519c0945f818b2",
+  "ancestor": "e11b624e369d262f473f73ec27f67426046af371",
+  "policy": {
+    "id": "archguard-architecture.json",
+    "schema": "legacy",
+    "digest": "sha256:92d6073f6f24c02aac44a4aecd4b1bbc4598ac7588c3f9460ac4cc90e8f3cd47"
+  },
+  "configLinks": {
+    "external": [],
+    "notes": [],
+    "aliases": {
+      "billing": "billing",
+      "checkout": "checkout",
+      "loyalty": "loyalty",
+      "shipping": "shipping",
+      "src": "loyalty"
+    }
+  },
+  "architecture": {
+    "before": {
+      "dependencies": 3,
+      "noncompliant": 0,
+      "score": 100.0,
+      "compliance": "full",
+      "coverage": {
+        "resolved": 3,
+        "unresolved": 0,
+        "candidates": 3,
+        "ratio": 100.0,
+        "denominator": "link candidates with evidence (resolved + unresolved)",
+        "unresolvedByKind": {},
+        "servicesWithGaps": [],
+        "unpublishedTopics": 0,
+        "unparsedFiles": 0,
+        "servicesWithUnparsedFiles": []
+      },
+      "unparsed": [],
+      "unresolvedTopics": [],
+      "edges": [
+        {
+          "consumer": "billing",
+          "provider": "checkout",
+          "kind": "event",
+          "target": "orders.placed",
+          "evidence": [
+            {
+              "publisher": {
+                "service": "checkout",
+                "file": "services/checkout/main.go",
+                "line": 30,
+                "topic": "orders.placed"
+              },
+              "subscriber": {
+                "file": "services/billing/billing/invoices.py",
+                "service": "billing",
+                "line": 7,
+                "topic": "orders.placed"
+              }
+            }
+          ],
+          "rules": []
+        },
+        {
+          "consumer": "loyalty",
+          "provider": "checkout",
+          "kind": "event",
+          "target": "orders.placed",
+          "evidence": [
+            {
+              "publisher": {
+                "service": "checkout",
+                "file": "services/checkout/main.go",
+                "line": 30,
+                "topic": "orders.placed"
+              },
+              "subscriber": {
+                "service": "loyalty",
+                "file": "services/loyalty/src/main/kotlin/storefront/loyalty/LoyaltyListener.kt",
+                "line": 9,
+                "topic": "orders.placed"
+              }
+            }
+          ],
+          "rules": []
+        },
+        {
+          "consumer": "shipping",
+          "provider": "checkout",
+          "kind": "event",
+          "target": "orders.placed",
+          "evidence": [
+            {
+              "publisher": {
+                "service": "checkout",
+                "file": "services/checkout/main.go",
+                "line": 30,
+                "topic": "orders.placed"
+              },
+              "subscriber": {
+                "topic": "orders.placed",
+                "service": "shipping",
+                "file": "services/shipping/src/handler.ts",
+                "line": 5
+              }
+            }
+          ],
+          "rules": []
+        }
+      ],
+      "databases": [],
+      "unresolvedReferences": [],
+      "endpoints": [],
+      "violations": []
+    },
+    "after": {
+      "dependencies": 3,
+      "noncompliant": 0,
+      "score": 100.0,
+      "compliance": "full",
+      "coverage": {
+        "resolved": 3,
+        "unresolved": 0,
+        "candidates": 3,
+        "ratio": 100.0,
+        "denominator": "link candidates with evidence (resolved + unresolved)",
+        "unresolvedByKind": {},
+        "servicesWithGaps": [],
+        "unpublishedTopics": 0,
+        "unparsedFiles": 0,
+        "servicesWithUnparsedFiles": [],
+        "criticalGaps": []
+      },
+      "unparsed": [],
+      "unresolvedTopics": [],
+      "edges": [
+        {
+          "consumer": "billing",
+          "provider": "checkout",
+          "kind": "event",
+          "target": "orders.placed",
+          "evidence": [
+            {
+              "publisher": {
+                "service": "checkout",
+                "file": "services/checkout/main.go",
+                "line": 30,
+                "topic": "orders.placed"
+              },
+              "subscriber": {
+                "file": "services/billing/billing/invoices.py",
+                "service": "billing",
+                "line": 7,
+                "topic": "orders.placed"
+              }
+            }
+          ],
+          "rules": []
+        },
+        {
+          "consumer": "loyalty",
+          "provider": "checkout",
+          "kind": "event",
+          "target": "orders.placed",
+          "evidence": [
+            {
+              "publisher": {
+                "service": "checkout",
+                "file": "services/checkout/main.go",
+                "line": 30,
+                "topic": "orders.placed"
+              },
+              "subscriber": {
+                "service": "loyalty",
+                "file": "services/loyalty/src/main/kotlin/storefront/loyalty/LoyaltyListener.kt",
+                "line": 9,
+                "topic": "orders.placed"
+              }
+            }
+          ],
+          "rules": []
+        },
+        {
+          "consumer": "shipping",
+          "provider": "checkout",
+          "kind": "event",
+          "target": "orders.placed",
+          "evidence": [
+            {
+              "publisher": {
+                "service": "checkout",
+                "file": "services/checkout/main.go",
+                "line": 30,
+                "topic": "orders.placed"
+              },
+              "subscriber": {
+                "topic": "orders.placed",
+                "service": "shipping",
+                "file": "services/shipping/src/handler.ts",
+                "line": 5
+              }
+            }
+          ],
+          "rules": []
+        }
+      ],
+      "databases": [],
+      "unresolvedReferences": [],
+      "endpoints": [],
+      "violations": []
+    },
+    "addedSharing": [],
+    "removedSharing": [],
+    "introduced": [],
+    "resolved": [],
+    "existing": 0
+  },
+  "review": {
+    "sources": [
+      {
+        "service": "checkout",
+        "team": "Checkout"
+      }
+    ],
+    "teams": [
+      {
+        "team": "Finance",
+        "priority": 100,
+        "services": [
+          {
+            "service": "billing",
+            "degree": 1,
+            "criticality": "critical",
+            "score": 100,
+            "points": {
+              "distance": 60,
+              "criticality": 40
+            }
+          }
+        ]
+      },
+      {
+        "team": "Fulfillment",
+        "priority": 80,
+        "services": [
+          {
+            "service": "shipping",
+            "degree": 1,
+            "criticality": "important",
+            "score": 80,
+            "points": {
+              "distance": 60,
+              "criticality": 20
+            }
+          }
+        ]
+      },
+      {
+        "team": "Growth",
+        "priority": 60,
+        "services": [
+          {
+            "service": "loyalty",
+            "degree": 1,
+            "criticality": "standard",
+            "score": 60,
+            "points": {
+              "distance": 60,
+              "criticality": 0
+            }
+          }
+        ]
+      }
+    ],
+    "unassessed": [],
+    "uncatalogued": []
+  },
+  "alerts": {
+    "sources": [
+      {
+        "service": "checkout",
+        "team": "Checkout"
+      }
+    ],
+    "teams": [
+      {
+        "team": "Finance",
+        "priority": 100,
+        "services": [
+          {
+            "service": "billing",
+            "degree": 1,
+            "criticality": "critical",
+            "score": 100,
+            "points": {
+              "distance": 60,
+              "criticality": 40
+            },
+            "evidence": [
+              "Suggestion · Keep the old type; open a new field or a new contract version for the new type.",
+              "Suggestion · Old values remain in stored events; mark them deprecated instead of removing them.",
+              "orders.placed · currency · direct",
+              "orders.placed · totalAmount · direct"
+            ]
+          }
+        ],
+        "risk": "P1"
+      },
+      {
+        "team": "Fulfillment",
+        "priority": 80,
+        "services": [
+          {
+            "service": "shipping",
+            "degree": 1,
+            "criticality": "important",
+            "score": 80,
+            "points": {
+              "distance": 60,
+              "criticality": 20
+            },
+            "evidence": [
+              "Suggestion · Make the field required again, or show that the consumers handle a missing value.",
+              "orders.placed · shippingAddress.postalCode · direct"
+            ]
+          }
+        ],
+        "risk": "P1"
+      },
+      {
+        "team": "Growth",
+        "priority": 60,
+        "services": [
+          {
+            "service": "loyalty",
+            "degree": 1,
+            "criticality": "standard",
+            "score": 60,
+            "points": {
+              "distance": 60,
+              "criticality": 0
+            },
+            "evidence": [
+              "Suggestion · Keep the old type; open a new field or a new contract version for the new type.",
+              "orders.placed · totalAmount · direct"
+            ]
+          }
+        ],
+        "risk": "P2"
+      }
+    ],
+    "unassessed": [],
+    "uncatalogued": [],
+    "unowned": []
+  },
+  "result": "FAILED"
+}

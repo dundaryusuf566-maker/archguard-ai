@@ -17,4 +17,8 @@ python archguard.py examples/published.json examples/proposed.json --consumers e
 
 **5. What it does not do.** Nothing is sent in this demo. On GitHub the same result becomes a PR comment and code-scanning alerts, on Bitbucket a Code Insights report, in Jira a single draft card per team; each needs separate approval and none was tried live again in 0.13.0-rc.1.
 
+## In English, on a real Git repository (Tur 7)
+
+`archguard demo --storefront` builds `lab-local/storefront`, a Git repository with four services in four languages (Go, Python, TypeScript, Kotlin) on one Kafka topic described by AsyncAPI 3, and one pull request. `archguard scan --base main` then fails with three findings, each with the reading line and the team to tell: `totalAmount` number → string (`billing`, `loyalty`), `currency` without `TRY` (`billing`), `shippingAddress.postalCode` optional (`shipping`). The data and every text are English; see [examples/storefront](../../examples/storefront/README.md). The demo video follows this story.
+
 The pilot's five scenarios (`python pilot.py run`) complete the same story with a clean PR, a layer violation, a missing team and an outage.

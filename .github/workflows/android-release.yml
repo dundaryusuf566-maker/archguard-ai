@@ -1,0 +1,88 @@
+# Tur 7 · Signed Android viewer. Runs by hand (Actions → Android release → Run workflow) or when a version tag (v*)
+# is pushed. The signing key lives only in four repository secrets; it is written to the runner's temporary folder
+# for the build and deleted afterwards. Without the secrets the job stops with a message and builds nothing.
+#
+#   ARCHGUARD_KEYSTORE_BASE64   the .jks file, base64       ARCHGUARD_KEY_ALIAS      the key's alias
+#   ARCHGUARD_KEYSTORE_PASSWORD the keystore password       ARCHGUARD_KEY_PASSWORD   the key's password
+#
+# How to make the key and set the secrets: docs/en/Android-Viewer.md ("Signed release"). On a tag the APK, its
+# SHA-256 and the signing certificate's fingerprint are added to the GitHub Release that release.yml creates.
+name: Android release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ARCHGUARD_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::Signing secrets are not set. See docs/en/Android-Viewer.md, 'Signed release'."
+            exit 1
+          fi
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "ARCHGUARD_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+      - name: Test and build the signed APK
+        working-directory: android
+        env:
+          ARCHGUARD_KEYSTORE_PASSWORD: ${{ secrets.ARCHGUARD_KEYSTORE_PASSWORD }}
+          ARCHGUARD_KEY_ALIAS: ${{ secrets.ARCHGUARD_KEY_ALIAS }}
+          ARCHGUARD_KEY_PASSWORD: ${{ secrets.ARCHGUARD_KEY_PASSWORD }}
+          ARCHGUARD_VERSION_CODE: ${{ github.run_number }}
+        run: ./gradlew --no-daemon --stacktrace testDebugUnitTest assembleRelease
+      - name: Verify the signature
+        run: |
+          apksigner="$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
+          version="$(grep -oP 'versionName = "\K[^"]+' android/app/build.gradle.kts)"
+          mkdir dist
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/archguard-viewer-$version.apk"
+          "$apksigner" verify --verbose --print-certs "dist/archguard-viewer-$version.apk" | tee dist/signature.txt
+          grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" dist/signature.txt
+          (cd dist && sha256sum "archguard-viewer-$version.apk" > "archguard-viewer-$version.apk.sha256")
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-release
+          path: dist/*
+      - name: Attach to the GitHub Release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # release.yml creates the release after its image jobs; wait for it up to 30 minutes.
+          for attempt in $(seq 1 60); do
+            if gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+              gh release upload "$GITHUB_REF_NAME" dist/*.apk dist/*.sha256 dist/signature.txt \
+                -R "$GITHUB_REPOSITORY" --clobber
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::Release $GITHUB_REF_NAME was not created; the APK is in this run's artifact."
+          exit 1

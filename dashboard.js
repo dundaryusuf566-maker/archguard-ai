@@ -29,7 +29,7 @@ const fixes = new Map([
  ["unmapped",T("Servisin katman eşlemesini mimari politikaya ekleyin.")]
 ]);
 function serviceLanguages(edges,databases,findings,endpoints=[]){
- const result=new Map(),names=new Map([["py","Python"],["ts","TypeScript"],["go","Go"],["java","Java"],["cs","C#"],["csproj","C#"],["rs","Rust"]]);
+ const result=new Map(),names=new Map([["py","Python"],["ts","TypeScript"],["go","Go"],["java","Java"],["kt","Kotlin"],["kts","Kotlin"],["cs","C#"],["csproj","C#"],["rs","Rust"],["js","JavaScript"],["cjs","JavaScript"],["mjs","JavaScript"],["tsx","TypeScript"]]);
  function note(site){
    if(typeof site?.file!=="string"||typeof site.service!=="string")return;
    const language=/(^|[\\/])Cargo\.toml$/.test(site.file)?"Rust":names.get(site.file.split(".").pop().toLowerCase());
@@ -212,7 +212,11 @@ function graph(view=m,match=null){
    if(!dy && Math.abs(u-x)===300) d=`M${x} ${y+dx*12}H${u-dx*112}`;
    else if(!dy) d=`M${x} ${y} C${x} ${y-78} ${u} ${y-78} ${u} ${y-35}`;
    else if(!dx && Math.abs(v-y)===130) d=`M${x-dy*15} ${y}V${v-dy*35}`;
-   else d=`M${x} ${y+dy*12}H${x+(dx||1)*148}V${v-dy*12}H${u-(dx||-1)*112}`;
+   else{
+     // Tur 7: run along the gaps between columns and rows, never across another service's box.
+     const cx=x+(dx||1)*150, gy=v-dy*65;
+     d=`M${x+(dx||1)*108} ${y}H${cx}V${gy}H${u}V${v-dy*35}`;
+   }
    return `<path data-provider="${ids.get(e.provider)}" data-consumer="${ids.get(e.consumer)}" d="${d}" fill="none" stroke="${c}" stroke-width="2.5" marker-end="url(#a${c.slice(1)})"/>`;
  }).join("");
  const buttons=order.map(s=>{

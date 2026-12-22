@@ -16,4 +16,8 @@ python archguard.py examples/published.json examples/proposed.json --consumers e
 
 **5. Neyi yapmaz.** Bu gösterimde hiçbir şey gönderilmez. Bitbucket'ta aynı sonuç Code Insights raporu olur, Jira'da ekip başına tek bir taslak kart; ikisi de ayrı onay ister ve 0.13.0-rc.1'de canlı olarak yeniden denenmedi.
 
+## İngilizce, gerçek bir Git deposunda (Tur 7)
+
+`archguard demo --storefront`, `lab-local/storefront` altında bir Git deposu kurar: AsyncAPI 3 ile tanımlanan tek bir Kafka konusunda dört dilde (Go, Python, TypeScript, Kotlin) dört servis ve bir PR. `archguard scan --base main` üç bulguyla başarısız olur; her biri alanı okuyan satırı ve haber verilecek takımı gösterir: `totalAmount` sayı → metin (`billing`, `loyalty`), `TRY`'siz `currency` (`billing`), isteğe bağlı `shippingAddress.postalCode` (`shipping`). Veri ve bütün metinler İngilizce; bkz. [examples/storefront](../examples/storefront/README.md). Tanıtım videosu bu hikâyeyi izler.
+
 Pilotun beş senaryosu (`python pilot.py run`) aynı hikâyeyi temiz PR, katman ihlali, eksik ekip ve hizmet kesintisiyle tamamlar.

@@ -46,6 +46,13 @@ SUBTYPES = {
 }
 LOWER = ("minimum", "exclusiveMinimum", "minLength", "minItems", "minProperties")
 UPPER = ("maximum", "exclusiveMaximum", "maxLength", "maxItems", "maxProperties")
+# Which JSON types a keyword constrains (Tur 7): when the type itself changes, the old type's keywords and the new
+# type's keywords are part of that one change, not separate findings.
+APPLIES = {"minimum": {"number", "integer"}, "exclusiveMinimum": {"number", "integer"}, "maximum": {"number", "integer"},
+           "exclusiveMaximum": {"number", "integer"}, "multipleOf": {"number", "integer"},
+           "minLength": {"string"}, "maxLength": {"string"}, "pattern": {"string"}, "format": {"string"},
+           "minItems": {"array"}, "maxItems": {"array"}, "uniqueItems": {"array"},
+           "minProperties": {"object"}, "maxProperties": {"object"}}
 
 LABELS = {
     "removed": N_("Zorunlu alan kaldırıldı"),
@@ -411,9 +418,17 @@ class Diff:
             self.add("enum-widened", path, {"consumers"}, "+ " + ", ".join(map(canon, gained)))
 
     def bounds(self, old, new, path):
+        before, after = types_of(old), types_of(new)
+
+        def moot(key):
+            """The keyword constrains a type that only one side has: the type change already says it."""
+            if before is None or after is None:
+                return False
+            family = lambda types: {"number" if t == "integer" else t for t in types}
+            return not (family(APPLIES.get(key, set())) & family(before) & family(after))
         for key in (*LOWER, *UPPER):
             a, b = old.get(key), new.get(key)
-            if a == b or isinstance(a, bool) or isinstance(b, bool):
+            if a == b or isinstance(a, bool) or isinstance(b, bool) or moot(key):
                 continue
             detail = f"{key} {canon(a) if a is not None else '—'} → {canon(b) if b is not None else '—'}"
             if a is None or b is None:
@@ -424,7 +439,7 @@ class Diff:
                      {"replay"} if tighter else {"consumers"}, detail)
         for key in ("pattern", "format", "multipleOf", "uniqueItems"):
             a, b = old.get(key), new.get(key)
-            if a == b or (key == "uniqueItems" and not a and not b):
+            if a == b or (key == "uniqueItems" and not a and not b) or moot(key):
                 continue
             detail = f"{key} {canon(a) if a is not None else '—'} → {canon(b) if b is not None else '—'}"
             if a in (None, False):

@@ -390,6 +390,10 @@ def scan(argv):
                 "--sarif-out", str(out / "report.sarif"), "--html-out", str(out / "impact-map.html")]
     if config.get("compatibility"):
         command += ["--compatibility", config["compatibility"]]
+    # Ownership catalog and the company's event SDKs (Tur 7): paths relative to the repository root.
+    for key, flag in (("catalog", "--catalog"), ("events", "--events-config")):
+        if config.get(key):
+            command += [flag, str(repo / config[key])]
     if config.get("topics"):
         topics = out / "topics.json"
         topics.write_text(json.dumps(config["topics"], ensure_ascii=False), encoding="utf-8")

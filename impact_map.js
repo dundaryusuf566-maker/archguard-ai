@@ -243,7 +243,7 @@ function resize(value){
   scale=Math.min(2,Math.max(.25,value));
   $("extent").style.width=width*scale+"px"; $("extent").style.height=height*scale+"px";
   stage.style.transform="scale("+scale+")";
-  $("zoom").textContent="%"+Math.round(100*scale);
+  $("zoom").textContent=(LANG==="tr"?"%":"")+Math.round(100*scale)+(LANG==="tr"?"":"%");
   $("minus").disabled=scale<=.25; $("plus").disabled=scale>=2;
 }
 function fit(){resize(Math.min(1,viewport.clientWidth/width,viewport.clientHeight/height))}

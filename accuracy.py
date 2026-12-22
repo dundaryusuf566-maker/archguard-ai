@@ -20,7 +20,7 @@ report that no case explains is counted as an unlabelled false positive.
     python accuracy.py --baseline examples/accuracy/baseline.json        # regression gate
     python accuracy.py --update-baseline examples/accuracy/baseline.json # record a new reference
 """
-from i18n import language, tr
+from i18n import language, percent, tr
 import argparse
 import html
 import json
@@ -247,7 +247,7 @@ def baseline_of(result):
 
 def lines(result):
     def pct(value):
-        return "—" if value is None else f"%{value * 100:.0f}"
+        return "—" if value is None else percent(f"{value * 100:.0f}")
     yield tr('Doğruluk ölçümü · {0}', result['dataset'])
     yield tr('Dil         Tür     DP  YP  YN  Belirsiz(bildirilen/sessiz)  Kesinlik  Duyarlılık')
     for row in result["metrics"]["rows"]:

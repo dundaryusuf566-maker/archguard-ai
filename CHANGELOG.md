@@ -2,6 +2,16 @@
 
 ## Yayımlanmamış · 0.13.0-rc.1 sonrası
 
+### Tur 7 · İngilizce demo, Android ekran testleri, kilitli bağımlılıklar ve imzalı sürüm
+
+- **Mağaza demosu (İngilizce):** `archguard demo --storefront` (`examples/storefront`, `examples/storefront-pr`) gerçek bir Git deposu kurup `archguard scan --base main` çalıştırıyor. Go, Python, TypeScript ve Kotlin'deki dört servis, AsyncAPI 3 ile tanımlanan tek bir Kafka konusunu paylaşıyor; PR üç bulguyla başarısız oluyor ve her bulgu alanı okuyan satırı ve haber verilecek takımı gösteriyor. Strict test paketinde doğrulanıyor.
+- **`archguard.json`:** `catalog` (sahiplik kataloğu) ve `events` (şirketin olay SDK'ları) anahtarları; `scan` bunları `--catalog` ve `--events-config` olarak geçiriyor.
+- **Daha az gürültü:** bir alanın türü değişince eski ve yeni türe ait kısıtlar (`minimum`, `pattern` vb.) ayrı bulgu olarak yazılmıyor; aynı tür ailesinde (number → integer) kısıt değişiklikleri gösterilmeye devam ediyor.
+- **Panel düzeltmeleri:** servis haritasında bir bağlantı başka bir servisin kutusunun içinden geçiyordu (yanlış bağlantı gibi görünüyordu); artık sütun ve satır aralarından geçiyor. Kotlin ve JavaScript servislerinin dili haritada yazılıyor. İngilizce arayüz ve çıktılarda yüzde `%100` yerine `100%`.
+- **Android:** İngilizce mağaza raporu ilk örnek; "Örnek raporlar" raporları sırayla ekleyip ilkini açıyor. Robolectric ekran testleri uygulamayı dört biçimde dolaşıp (İngilizce açık/koyu, Türkçe, 1,5 kat yazı) her ekranı doğruluyor ve PNG olarak `android-screenshots` yapıtına koyuyor.
+- **Kilitli Gradle bağımlılıkları:** `gradle.lockfile` ve `buildscript-gradle.lockfile`; kilit dosyası yoksa CI yazıp yapıta ekliyor.
+- **İmzalı Android sürümü:** `Android release` iş akışı (elle ve `v*` etiketinde) dört depo gizli değeriyle imzalı APK derliyor, `apksigner` ile doğruluyor, SHA-256 ve sertifika parmak iziyle saklıyor. Anahtar depoya girmiyor; gizli değerler yoksa iş akışı derlemeden duruyor.
+
 ### Tur 6e · Kalan eksikler: ayrılmış ölçüm, altyapı dosyaları, oneOf, çoklu kök, Kotlin ayrıştırıcısı, iç içe kanıt
 
 - **Yeni ayrılmış ölçüm:** altı depo (AWS SNS/SQS ile iki Spring projesi, NATS ile Go, Spring Kafka ile üç Kotlin projesi) doğru bağ listeleri README'lerden yazılıp araç çalışmadan ayrı commit'le donduruldu. İlk çalıştırma 10 bağın 5'i (isabet %100); kaçanlar kayıtlı. Düzeltmelerden sonra 8/10. 15 depoda toplam 121 bağın %81,8'i.

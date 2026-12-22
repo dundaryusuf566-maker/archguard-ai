@@ -748,6 +748,7 @@
  "Liste bekleniyor.": "A list is expected.",
  "MEVCUT BORÇ": "EXISTING DEBT",
  "Makineye özgü yol: {0}": "Machine-specific path: {0}",
+ "Mağaza demosu: {0} (dashboard.html, impact-map.html, report.sarif)": "Storefront demo: {0} (dashboard.html, impact-map.html, report.sarif)",
  "Mevcut borç": "Existing debt",
  "Mevcut tanımı koruyun. ": "Keep the current definition. ",
  "Mimari analiz için en az bir kaynak dizini gerekli": "Architecture analysis needs at least one source folder",

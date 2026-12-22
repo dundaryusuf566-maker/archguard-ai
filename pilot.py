@@ -20,7 +20,7 @@ lab-local/pilot/report.json and report.md.
 The expected outputs come from how the examples were built. They show the tool finds what the
 examples contain; a false alarm rate on a real repository needs the second round.
 """
-from i18n import tr
+from i18n import percent, tr
 import argparse
 import json
 import os
@@ -405,7 +405,7 @@ def markdown(r):
     for row in r["scenarios"]:
         lines.append(f"| {row['title']} | {tr('geçti') if row['passed'] else tr('kaldı')} | {row['ms']} ms | {row['network']} | "
                      f"{' '.join(row['observations'])} |")
-    lines += ["", tr('Yanlış alarm oranı: {0} ({1}).', '—' if r['falseAlarmPct'] is None else '%' + str(r['falseAlarmPct']), r['falseAlarmBasis']), ""]
+    lines += ["", tr('Yanlış alarm oranı: {0} ({1}).', '—' if r['falseAlarmPct'] is None else percent(r['falseAlarmPct']), r['falseAlarmBasis']), ""]
     lines += [tr('## Elle inceleme ve araç'), ""]
     if not r["comparison"]:
         lines.append(tr('Başlangıç ölçümü alınmadı.'))

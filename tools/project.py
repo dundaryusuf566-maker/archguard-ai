@@ -101,9 +101,15 @@ def install_migrate():
         "--no-deps", "--upgrade", "--target", ".ci-bin/migrate", "-r", "requirements-migrate.txt")
 
 
-def demo(java=False, csharp=False, rust=False, api=False, workspace=False, twin=False, remediate=False, migrate=False):
+def demo(java=False, csharp=False, rust=False, api=False, workspace=False, twin=False, remediate=False, migrate=False,
+         storefront=False):
     folder = ROOT / "lab-local"
     folder.mkdir(exist_ok=True)
+    if storefront:
+        from storefront_demo import run as storefront_run
+        out = storefront_run(folder)
+        print(tr('Mağaza demosu: {0} (dashboard.html, impact-map.html, report.sarif)', out))
+        return
     reports = []
     scenarios = [
             ("payment", "proposed", "consumers", "producers", []),
@@ -251,6 +257,8 @@ def main():
     examples.add_argument("--remediate", action="store_true", help="Preview a verified Python import patch")
     examples.add_argument("--migrate", action="store_true", help="Preview a six-language migration")
     examples.add_argument("--rust", action="store_true", help="Include six-language demo (requires JDK)")
+    examples.add_argument("--storefront", action="store_true",
+                          help="English storefront repository and one pull request, checked with archguard scan")
     if sys.version_info < (3, 10):
         parser.error("Python 3.10+ required")
     options = parser.parse_args()
@@ -306,7 +314,7 @@ def main():
         install_migrate()
     else:
         demo(options.java, options.csharp, options.rust, options.api, options.workspace, options.twin,
-             options.remediate, options.migrate)
+             options.remediate, options.migrate, options.storefront)
 
 
 if __name__ == "__main__":

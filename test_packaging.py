@@ -59,6 +59,27 @@ class PackagingTests(unittest.TestCase):
         self.assertIn("ubuntu-24.04-arm", ci)
         self.assertIn("uses: ./", ci)  # the GitHub Action is tested on every run
 
+    def test_every_workflow_pins_actions(self):
+        for workflow in (ROOT / ".github/workflows").glob("*.yml"):
+            text = workflow.read_text(encoding="utf-8")
+            for _, ref in re.findall(r"uses: ([^@\s]+)@(\S+)", text):
+                self.assertRegex(ref, r"^[0-9a-f]{40}$", workflow.name)
+            self.assertNotIn("pull_request_target", text, workflow.name)
+
+    def test_android_release(self):
+        # Tur 7: the signing key comes only from secrets, through env, and is deleted after the build.
+        text = (ROOT / ".github/workflows/android-release.yml").read_text(encoding="utf-8")
+        run_lines = [line for line in text.splitlines() if "secrets." in line]
+        self.assertTrue(run_lines)
+        self.assertTrue(all(re.match(r"\s+[A-Z0-9_]+: \$\{\{ secrets\.[A-Z0-9_]+ \}\}$", line) for line in run_lines), run_lines)
+        self.assertIn('rm -f "$RUNNER_TEMP/release.jks"', text)
+        self.assertIn("apksigner", text)
+        gradle = (ROOT / "android/app/build.gradle.kts").read_text(encoding="utf-8")
+        self.assertIn('System.getenv("ARCHGUARD_KEYSTORE")', gradle)
+        self.assertIn("lockAllConfigurations()", gradle)
+        ignore = (ROOT / "android/.gitignore").read_text(encoding="utf-8").split()
+        self.assertIn("*.jks", ignore)
+
     def test_github_action(self):
         action = (ROOT / "action.yml").read_text(encoding="utf-8")
         self.assertIn("using: composite", action)

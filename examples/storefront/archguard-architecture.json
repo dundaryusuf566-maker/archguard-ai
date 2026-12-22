@@ -1,0 +1,5 @@
+{
+  "layers": {"checkout": "core", "billing": "back-office", "shipping": "back-office", "loyalty": "engagement"},
+  "allows": {"core": ["core"], "back-office": ["core", "back-office"], "engagement": ["core", "back-office"]},
+  "forbidden": [["checkout", "loyalty"]]
+}

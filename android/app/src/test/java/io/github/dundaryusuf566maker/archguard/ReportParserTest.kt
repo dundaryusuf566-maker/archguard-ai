@@ -82,6 +82,21 @@ class ReportParserTest {
     }
 
     @Test
+    fun storefrontSample() {
+        // Tur 7: the English storefront demo (archguard scan --base main), four languages on one Kafka topic.
+        val report = sample("storefront.json")
+        assertFalse(report.passed)
+        assertEquals(listOf("enum-narrowed", "optional", "type-changed"), report.findings.map { it.change })
+        val amount = report.findings.single { it.field == "totalAmount" }
+        assertEquals("number \u2192 string", amount.detail)
+        assertEquals(listOf("billing", "loyalty"), amount.consumers.map { it.service })
+        assertEquals("services/loyalty/src/main/kotlin/storefront/loyalty/LoyaltyListener.kt:11", amount.consumers[1].place)
+        val postal = report.findings.single { it.change == "optional" }
+        assertEquals("shippingAddress.postalCode", postal.field)
+        assertEquals(listOf("Finance", "Fulfillment", "Growth"), report.teams.map { it.team })
+    }
+
+    @Test
     fun olderReportsDefaultToBlocking() {
         val report = ReportParser.parse("""{"result": "FAILED", "findings": [{"contract": "c", "field": "f", "change": "removed"}]}""")
         val finding = report.findings.single()

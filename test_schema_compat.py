@@ -66,6 +66,14 @@ class ChangeKindTest(unittest.TestCase):
         back = kinds(edit(lambda s: s["properties"]["note"].update(nullable=True)), BASE)
         self.assertIn(("note", "nullable-removed"), back)
 
+    def test_type_change_carries_its_own_keywords(self):
+        # Tur 7: number → string with a pattern is one change, not a type change plus two constraint changes.
+        found = kinds(BASE, edit(lambda s: s["properties"].update(amount={"type": "string", "pattern": "^[0-9]+$"})))
+        self.assertEqual(sorted(k for f, k in found if f == "amount"), ["type-changed"])
+        # number → integer keeps the shared numeric keywords visible.
+        found = kinds(BASE, edit(lambda s: s["properties"].update(amount={"type": "integer", "minimum": 1})))
+        self.assertEqual(sorted(k for f, k in found if f == "amount"), ["constraint-tightened", "type-narrowed"])
+
     def test_enum_both_ways(self):
         found = kinds(BASE, edit(lambda s: s["properties"]["status"].update(enum=["NEW", "SHIPPED"])))
         self.assertEqual(found["status", "enum-narrowed"]["breaks"], ["replay"])
