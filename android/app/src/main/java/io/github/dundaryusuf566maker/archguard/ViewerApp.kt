@@ -74,9 +74,10 @@ private enum class Section(val label: Int) {
     FINDINGS(R.string.section_findings),
     ARCHITECTURE(R.string.section_architecture),
     TEAMS(R.string.section_teams),
+    COVERAGE(R.string.section_coverage),
 }
 
-private val SAMPLES = listOf("samples/payment-contract.json", "samples/architecture-cycle.json")
+private val SAMPLES = listOf("samples/payment-contract.json", "samples/architecture-cycle.json", "samples/dynamic-topics.json")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -353,6 +354,29 @@ private fun ReportScreen(entry: SavedReport, report: Report, snackbar: SnackbarH
                     else {
                         item { ArchitectureSummary(architecture) }
                         items(architecture.violations) { ViolationCard(it) }
+                        if (architecture.links.isNotEmpty()) {
+                            item { Heading(stringResource(R.string.links_title, architecture.links.size)) }
+                            items(architecture.links) { LinkCard(it) }
+                        }
+                    }
+                }
+                Section.COVERAGE -> {
+                    val architecture = report.architecture
+                    if (architecture == null) item { Empty(R.string.no_architecture) }
+                    else {
+                        item { CoverageSummary(architecture, report.external.size) }
+                        if (architecture.unresolved.isNotEmpty()) {
+                            item { Heading(stringResource(R.string.unresolved_title)) }
+                            items(architecture.unresolved) { UnresolvedCard(it) }
+                        }
+                        if (architecture.topicsWithoutPublisher.isNotEmpty()) {
+                            item { Heading(stringResource(R.string.topics_title)) }
+                            item { TopicList(architecture.topicsWithoutPublisher) }
+                        }
+                        if (report.external.isNotEmpty()) {
+                            item { Heading(stringResource(R.string.external_title)) }
+                            items(report.external) { ExternalCard(it) }
+                        }
                     }
                 }
                 Section.TEAMS ->
@@ -541,9 +565,9 @@ private fun ViolationCard(violation: Violation) {
                 fontWeight = FontWeight.SemiBold,
             )
             if (violation.kind.isNotEmpty() || violation.target.isNotEmpty()) {
-                Code(listOf(violation.kind, violation.target).filter { it.isNotEmpty() }.joinToString(" · "))
+                Code(listOf(violation.kind, topicLabel(violation.target)).filter { it.isNotEmpty() }.joinToString(" · "))
             }
-            violation.evidence.forEach { Text(it.place, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace) }
+            EvidenceList(violation.evidence)
         }
     }
 }
@@ -590,6 +614,156 @@ private fun Code(text: String) {
 private fun Empty(text: Int) {
     Text(stringResource(text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(8.dp))
+}
+
+@Composable
+private fun Heading(text: String) {
+    Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp).semantics { heading() })
+}
+
+/** Evidence lines: the code line, the configuration line that made the link, or publisher and subscriber of an event. */
+@Composable
+private fun EvidenceList(evidence: List<Evidence>) {
+    evidence.take(6).forEach { line ->
+        Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth()) {
+            Text(
+                stringResource(
+                    when (line.role) {
+                        EvidenceRole.CODE -> R.string.evidence_code
+                        EvidenceRole.CONFIG -> R.string.evidence_config
+                        EvidenceRole.PUBLISHER -> R.string.evidence_publisher
+                        EvidenceRole.SUBSCRIBER -> R.string.evidence_subscriber
+                    },
+                ),
+                style = MaterialTheme.typography.labelMedium,
+                color = if (line.role == EvidenceRole.CONFIG) MaterialTheme.colorScheme.secondary
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.width(96.dp),
+            )
+            Column(Modifier.weight(1f)) {
+                Text(line.location.place, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+                line.resolvedBy?.let {
+                    Text(stringResource(R.string.resolved_by, resolvedLabel(it)), style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+    if (evidence.size > 6) {
+        Text(stringResource(R.string.more_evidence, evidence.size - 6), style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun LinkCard(link: Link) {
+    Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("${link.consumer} → ${link.provider}", style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Text(
+                    if (link.rules.isEmpty()) stringResource(R.string.link_ok)
+                    else link.rules.map { ruleLabel(it) }.joinToString(", "),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (link.rules.isEmpty()) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.error,
+                )
+            }
+            Code(listOf(link.kind, topicLabel(link.target)).filter { it.isNotEmpty() }.joinToString(" · "))
+            EvidenceList(link.evidence)
+        }
+    }
+}
+
+@Composable
+private fun CoverageSummary(architecture: Architecture, external: Int) = Column {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Metric(stringResource(R.string.metric_unresolved), architecture.unresolved.size.toString(), Modifier.weight(1f))
+        Metric(stringResource(R.string.metric_topics), architecture.topicsWithoutPublisher.size.toString(), Modifier.weight(1f))
+        Metric(stringResource(R.string.metric_external), external.toString(), Modifier.weight(1f))
+    }
+    if (architecture.unresolved.isEmpty() && architecture.topicsWithoutPublisher.isEmpty()) {
+        Text(stringResource(R.string.coverage_complete), style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(top = 12.dp))
+    } else {
+        Text(stringResource(R.string.coverage_explain), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
+    }
+}
+
+@Composable
+private fun UnresolvedCard(item: Unresolved) {
+    Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(reasonLabel(item.reason), style = MaterialTheme.typography.labelLarge,
+                color = if (isSystemInDarkTheme()) WarningDark else WarningLight)
+            Text(
+                stringResource(R.string.unresolved_line, item.service, kindLabel(item.kind, item.role)),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            item.target?.let { Code(it) }
+            Text(item.location.place, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+        }
+    }
+}
+
+@Composable
+private fun TopicList(topics: List<String>) {
+    Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.topics_explain), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            topics.forEach { Code(topicLabel(it)) }
+        }
+    }
+}
+
+@Composable
+private fun ExternalCard(item: External) {
+    Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("${item.service} → ${item.host}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            if (item.variable.isNotEmpty()) Code(item.variable)
+            EvidenceList(listOfNotNull(Evidence(EvidenceRole.CODE, item.code), item.config?.let { Evidence(EvidenceRole.CONFIG, it) }))
+        }
+    }
+}
+
+/** rabbitmq:["exchange","key"] as text a person reads; Kafka topics and other targets unchanged. */
+@Composable
+private fun topicLabel(target: String): String {
+    if (!target.startsWith("rabbitmq:")) return target
+    val parts = Regex("\"((?:[^\"\\\\]|\\\\.)*)\"").findAll(target.removePrefix("rabbitmq:")).map { it.groupValues[1] }.toList()
+    if (parts.size != 2) return target
+    return if (parts[0].isEmpty()) stringResource(R.string.rabbit_queue, parts[1])
+    else stringResource(R.string.rabbit_exchange, parts[0], parts[1])
+}
+
+@Composable
+private fun resolvedLabel(how: String): String = when (how) {
+    "literal" -> stringResource(R.string.resolved_literal)
+    "constant" -> stringResource(R.string.resolved_constant)
+    "configuration" -> stringResource(R.string.resolved_configuration)
+    "default" -> stringResource(R.string.resolved_default)
+    "spring-property" -> stringResource(R.string.resolved_spring)
+    else -> how
+}
+
+@Composable
+private fun reasonLabel(reason: String): String = when (reason) {
+    "dynamic-topic" -> stringResource(R.string.reason_dynamic)
+    "config-value-missing" -> stringResource(R.string.reason_missing)
+    "config-value-unreadable" -> stringResource(R.string.reason_unreadable)
+    "ambiguous-constant" -> stringResource(R.string.reason_ambiguous)
+    else -> stringResource(R.string.reason_other, reason)
+}
+
+@Composable
+private fun kindLabel(kind: String, role: String?): String = when {
+    kind == "event" && role == "publish" -> stringResource(R.string.kind_publish)
+    kind == "event" -> stringResource(R.string.kind_subscribe)
+    kind == "config" -> stringResource(R.string.kind_config)
+    else -> kind
 }
 
 @Composable

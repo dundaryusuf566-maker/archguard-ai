@@ -1,0 +1,230 @@
+{
+  "version": 1,
+  "findings": [],
+  "decision": {
+    "id": "ADR-017",
+    "section": 3,
+    "status": "pilot",
+    "contract": "urn:archguard:PaymentCompleted:v1",
+    "check": "preserve-required-fields",
+    "risk": "high",
+    "sha256": "eae5cdee89bc44468971a3fa7853f3371715410a01aea6c2a0e6d04d8de549f6",
+    "source": "snapshot",
+    "sourceLabel": "Local Markdown copy (examples/ADR-017.md; not synced with Confluence)"
+  },
+  "eventSdks": {
+    "digest": "7205954cf6d183f850654533363e8dbca4a9c5695893614f6339c8dc47f8ab09",
+    "ids": [
+      "archguard-python",
+      "archguard-typescript",
+      "archguard-go"
+    ]
+  },
+  "policy": {
+    "id": "policy.json",
+    "schema": "legacy",
+    "digest": "sha256:fd8795ef15739ecb0f513982a892ba570023c29e5f6ead8ac1eabfd1cab9b9ee"
+  },
+  "configLinks": {
+    "external": [
+      {
+        "service": "billing",
+        "file": "src/billing/app.py",
+        "line": 6,
+        "target": "REDIS_URL",
+        "value": "redis://cache:6379",
+        "host": "cache",
+        "config": {
+          "file": "deploy/compose.yaml",
+          "line": 7
+        }
+      }
+    ],
+    "notes": [],
+    "aliases": {
+      "billing": "billing",
+      "dispatch": "dispatch",
+      "ledger": "ledger",
+      "orders": "orders",
+      "payment": "payment"
+    }
+  },
+  "architecture": {
+    "after": {
+      "dependencies": 3,
+      "noncompliant": 1,
+      "score": 66.67,
+      "compliance": "violations",
+      "coverage": {
+        "resolved": 4,
+        "unresolved": 2,
+        "candidates": 6,
+        "ratio": 66.67,
+        "denominator": "link candidates with evidence (resolved + unresolved)",
+        "unresolvedByKind": {
+          "event": 2
+        },
+        "servicesWithGaps": [
+          "ledger",
+          "orders"
+        ],
+        "unpublishedTopics": 1,
+        "unparsedFiles": 0,
+        "servicesWithUnparsedFiles": []
+      },
+      "unparsed": [],
+      "unresolvedTopics": [
+        "rabbitmq:[\"\",\"dispatch\"]"
+      ],
+      "edges": [
+        {
+          "consumer": "billing",
+          "provider": "ledger",
+          "kind": "config",
+          "target": "LEDGER_URL",
+          "evidence": [
+            {
+              "caller": {
+                "service": "billing",
+                "file": "src/billing/app.py",
+                "line": 5
+              },
+              "config": {
+                "file": "deploy/compose.yaml",
+                "line": 6
+              }
+            }
+          ],
+          "rules": [
+            "layer"
+          ]
+        },
+        {
+          "consumer": "billing",
+          "provider": "orders",
+          "kind": "event",
+          "target": "orders",
+          "evidence": [
+            {
+              "publisher": {
+                "service": "orders",
+                "file": "src/orders/app.py",
+                "line": 4,
+                "topic": "orders",
+                "via": "broker-client",
+                "resolvedBy": "constant"
+              },
+              "subscriber": {
+                "service": "billing",
+                "file": "src/billing/app.py",
+                "line": 4,
+                "topic": "orders",
+                "via": "broker-client",
+                "resolvedBy": "configuration"
+              }
+            }
+          ],
+          "rules": []
+        },
+        {
+          "consumer": "dispatch",
+          "provider": "payment",
+          "kind": "event",
+          "target": "rabbitmq:[\"shop\",\"paid\"]",
+          "evidence": [
+            {
+              "publisher": {
+                "service": "payment",
+                "file": "src/payment/publish.py",
+                "line": 4,
+                "topic": "rabbitmq:[\"shop\",\"paid\"]",
+                "via": "broker-client",
+                "resolvedBy": "constant"
+              },
+              "subscriber": {
+                "service": "dispatch",
+                "file": "src/dispatch/consume.py",
+                "line": 4,
+                "topic": "rabbitmq:[\"shop\",\"paid\"]",
+                "via": "broker-client",
+                "resolvedBy": "literal"
+              }
+            },
+            {
+              "publisher": {
+                "service": "payment",
+                "file": "src/payment/publish.py",
+                "line": 4,
+                "topic": "rabbitmq:[\"shop\",\"paid\"]",
+                "via": "broker-client",
+                "resolvedBy": "constant"
+              },
+              "subscriber": {
+                "service": "dispatch",
+                "file": "src/dispatch/consume.py",
+                "line": 5,
+                "topic": "rabbitmq:[\"shop\",\"paid\"]",
+                "via": "broker-client",
+                "resolvedBy": "literal"
+              }
+            }
+          ],
+          "rules": []
+        }
+      ],
+      "databases": [],
+      "unresolvedReferences": [
+        {
+          "service": "ledger",
+          "file": "src/ledger/app.py",
+          "line": 3,
+          "kind": "event",
+          "role": "subscribe",
+          "reason": "config-value-missing",
+          "target": "os.getenv(\"PAYMENTS_TOPIC\")"
+        },
+        {
+          "service": "orders",
+          "file": "src/orders/app.py",
+          "line": 5,
+          "kind": "event",
+          "role": "publish",
+          "reason": "dynamic-topic",
+          "target": "topic_for(order)"
+        }
+      ],
+      "endpoints": [],
+      "violations": [
+        {
+          "rule": "layer",
+          "consumer": "billing",
+          "provider": "ledger",
+          "topic": "LEDGER_URL",
+          "kind": "config",
+          "layers": [
+            "finance",
+            "accounting"
+          ],
+          "evidence": [
+            {
+              "caller": {
+                "service": "billing",
+                "file": "src/billing/app.py",
+                "line": 5
+              },
+              "config": {
+                "file": "deploy/compose.yaml",
+                "line": 6
+              }
+            }
+          ],
+          "path": [
+            "billing",
+            "ledger"
+          ]
+        }
+      ]
+    }
+  },
+  "result": "FAILED"
+}

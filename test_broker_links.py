@@ -161,6 +161,8 @@ class BrokerLinkTests(unittest.TestCase):
                  if e["kind"] == "event"}
         self.assertEqual(edges, {("billing", "orders"), ("ledger", "payments"), ("notify", "shipping"),
                                  ("invoice", "billing"), ("dispatch", "payment")})
+        unresolved, = erosion.inspect([self.scan], policy)["unresolvedReferences"]
+        self.assertEqual((unresolved["reason"], unresolved["target"]), ("dynamic-topic", "topic_for(order)"))
 
 
 if __name__ == "__main__":

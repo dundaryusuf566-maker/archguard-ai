@@ -170,9 +170,15 @@ class Index:
         return service
 
 
+ANY_SCHEME = re.compile(r"^[a-z][a-z0-9+.-]*://(?:[^@/\s]*@)?([a-z0-9][a-z0-9.-]*[a-z0-9])(?=[:/?#]|$)", re.I)
+
+
 def host_of(value):
     value = str(value).strip().strip("\"'")
     match = URL.search(value)
+    if match:
+        return match.group(1).lower()
+    match = ANY_SCHEME.match(value)  # redis://cache:6379, amqp://guest:guest@rabbitmq, postgres://db/orders
     if match:
         return match.group(1).lower()
     match = re.match(r"^([a-z0-9][a-z0-9.-]*[a-z0-9])(?::\d+)?(?:/.*)?$", value, re.I)

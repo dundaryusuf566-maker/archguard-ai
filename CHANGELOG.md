@@ -2,6 +2,13 @@
 
 ## Yayımlanmamış · 0.13.0-rc.1 sonrası
 
+### Tur 6c · Android görüntüleyicide dinamik bağlantı ayrıntıları
+
+- **Kanıt:** ihlal ve bağlantı kartlarında kod satırının yanında bağı kuran yapılandırma satırı; olay bağlarında yayımlayan ve abone, konu adının nasıl çözüldüğüyle. Mimari bölümü artık bütün bağlantıları da listeliyor.
+- **Kapsam bölümü (yeni):** çözülemeyen başvuru ve konular nedenleri ve ifadeleriyle, yayımcısı olmayan konular, servisler dışındaki hedefler. RabbitMQ konuları okunur biçimde.
+- **Yeni örnek rapor:** dinamik konular (`--config-root` ile üretildi). Birim testi bu raporu ayrıştırıyor.
+- **Analiz motoru:** çözülemeyen başvurular rapora ifadeleriyle yazılıyor (`unresolvedReferences[].target`); `redis://`, `amqp://`, `postgres://` gibi her şemalı adres ana makine adıyla okunuyor (önceden "okunamadı" sayılıyordu).
+
 ### Tur 6b · Dinamik konular, PR kipinde yapılandırma ve yeni ayrılmış ölçüm
 
 - **Kafka ve RabbitMQ istemcileri** (`broker_links.py`): `--config-root` ile yaygın istemci kütüphanelerinin yayımla/abone ol çağrıları her dilde tanınıyor. Konu adı dizeden, aynı servisin herhangi bir dosyasındaki sabitten, ortam değişkeninden (önce dağıtım yapılandırması, sonra koddaki varsayılan) ya da Spring yer tutucusundan çözülüyor. Çözülemeyen ad tahmin edilmiyor, nedeniyle raporlanıyor.

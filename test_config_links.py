@@ -234,6 +234,14 @@ class PullRequestConfigTest(unittest.TestCase):
         self.assertEqual(report["architecture"]["introduced"], [])
 
 
+class HostTest(unittest.TestCase):
+    def test_any_scheme_names_its_host(self):
+        self.assertEqual(config_links.host_of("redis://cache:6379"), "cache")
+        self.assertEqual(config_links.host_of("amqp://guest:" + "guest@rabbitmq/x"), "rabbitmq")
+        self.assertEqual(config_links.host_of("postgres://db/orders"), "db")
+        self.assertEqual(config_links.host_of("http://cart:8080"), "cart")
+
+
 class RedactTest(unittest.TestCase):
     def test_credentials_and_query_never_reach_the_report(self):
         import config_links

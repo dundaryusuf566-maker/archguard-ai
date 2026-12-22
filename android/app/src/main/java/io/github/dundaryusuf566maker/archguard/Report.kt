@@ -23,6 +23,16 @@ data class Finding(
     val degrees: Map<String, Int>,
 )
 
+/** One line of evidence for a link: who the line belongs to and, for an event topic, how its name was resolved. */
+data class Evidence(
+    val role: EvidenceRole,
+    val location: Location,
+    /** literal, constant, configuration, default, spring-property (broker_links), or null. */
+    val resolvedBy: String? = null,
+)
+
+enum class EvidenceRole { CODE, CONFIG, PUBLISHER, SUBSCRIBER }
+
 /** A link that breaks an architecture rule. */
 data class Violation(
     val rule: String,
@@ -31,8 +41,31 @@ data class Violation(
     val kind: String,
     val target: String,
     val path: List<String>,
-    val evidence: List<Location>,
+    val evidence: List<Evidence>,
 )
+
+/** A link between two services (compliant or not). */
+data class Link(
+    val consumer: String,
+    val provider: String,
+    val kind: String,
+    val target: String,
+    val rules: List<String>,
+    val evidence: List<Evidence>,
+)
+
+/** A reference ArchGuard could not resolve: a topic or address variable without a usable value. */
+data class Unresolved(
+    val service: String,
+    val location: Location,
+    val kind: String,
+    val role: String?,
+    val target: String?,
+    val reason: String,
+)
+
+/** A deployment value that points outside the services: a database, a cache, a third-party daemon. */
+data class External(val service: String, val variable: String, val host: String, val code: Location, val config: Location?)
 
 data class Architecture(
     val score: Double?,
@@ -43,6 +76,9 @@ data class Architecture(
     val unresolvedTopics: Int,
     val unparsedFiles: Int,
     val violations: List<Violation>,
+    val links: List<Link> = emptyList(),
+    val unresolved: List<Unresolved> = emptyList(),
+    val topicsWithoutPublisher: List<String> = emptyList(),
 )
 
 data class ServiceScore(val service: String, val score: Int, val degree: Int?, val criticality: String)
@@ -58,6 +94,7 @@ data class Report(
     val architecture: Architecture?,
     val teams: List<TeamAlert>,
     val repositories: List<String>,
+    val external: List<External> = emptyList(),
 ) {
     val passed: Boolean get() = result.equals("PASSED", ignoreCase = true)
 
@@ -94,6 +131,15 @@ object ReportParser {
                 .sortedWith(compareBy<TeamAlert> { it.risk }.thenByDescending { it.priority }),
             repositories = objects(root.optJSONObject("workspace")?.optJSONArray("repositories"))
                 .map { it.optString("name", it.optString("id")) }.filter { it.isNotEmpty() },
+            external = objects(root.optJSONObject("configLinks")?.optJSONArray("external")).map {
+                External(
+                    service = it.optString("service"),
+                    variable = it.optString("target"),
+                    host = it.optString("host"),
+                    code = location(it),
+                    config = it.optJSONObject("config")?.let(::location),
+                )
+            },
         )
     }
 
@@ -130,13 +176,46 @@ object ReportParser {
                 kind = v.optString("kind"),
                 target = v.optString("topic", v.optString("target")),
                 path = strings(v.optJSONArray("path")),
-                evidence = objects(v.optJSONArray("evidence")).mapNotNull { e ->
-                    (e.optJSONObject("caller") ?: e.optJSONObject("publisher") ?: e.optJSONObject("subscriber")
-                        ?: e.takeIf { it.has("file") })?.let(::location)
-                },
+                evidence = evidence(v.optJSONArray("evidence")),
             )
         },
+        links = objects(o.optJSONArray("edges")).map { e ->
+            Link(
+                consumer = e.optString("consumer"),
+                provider = e.optString("provider"),
+                kind = e.optString("kind"),
+                target = e.optString("target"),
+                rules = strings(e.optJSONArray("rules")),
+                evidence = evidence(e.optJSONArray("evidence")),
+            )
+        }.sortedWith(compareBy({ it.rules.isEmpty() }, { it.consumer }, { it.provider })),
+        unresolved = objects(o.optJSONArray("unresolvedReferences")).map {
+            Unresolved(
+                service = it.optString("service"),
+                location = location(it),
+                kind = it.optString("kind"),
+                role = it.optString("role").takeIf { r -> r.isNotEmpty() && r != "null" },
+                target = it.optString("target").takeIf { t -> t.isNotEmpty() },
+                reason = it.optString("reason", "unresolved"),
+            )
+        },
+        topicsWithoutPublisher = strings(o.optJSONArray("unresolvedTopics")),
     )
+
+    /** The evidence lines of a link: code and configuration (config_links), or publisher and subscriber (events). */
+    private fun evidence(array: JSONArray?): List<Evidence> = objects(array).flatMap { e ->
+        val out = mutableListOf<Evidence>()
+        e.optJSONObject("caller")?.let { out += Evidence(EvidenceRole.CODE, location(it)) }
+        e.optJSONObject("config")?.let { out += Evidence(EvidenceRole.CONFIG, location(it)) }
+        e.optJSONObject("publisher")?.let {
+            out += Evidence(EvidenceRole.PUBLISHER, location(it), it.optString("resolvedBy").takeIf { r -> r.isNotEmpty() })
+        }
+        e.optJSONObject("subscriber")?.let {
+            out += Evidence(EvidenceRole.SUBSCRIBER, location(it), it.optString("resolvedBy").takeIf { r -> r.isNotEmpty() })
+        }
+        if (out.isEmpty() && e.has("file")) out += Evidence(EvidenceRole.CODE, location(e))
+        out
+    }.distinct()
 
     private fun team(o: JSONObject): TeamAlert = TeamAlert(
         team = o.optString("team"),

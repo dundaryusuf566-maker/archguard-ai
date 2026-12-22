@@ -9,7 +9,8 @@ ArchGuard Viewer is a read-only Android app for ArchGuard JSON reports. A review
 | Reports on this phone | Every report opened so far, with its result, number of findings and violations, and when it was opened. Remove a report with the bin button; the original file is not touched. |
 | Overview | Result, contract findings, dependency compliance score, affected services, architecture violations, a coverage warning when links could not be resolved, the ADR and policy. |
 | Contract findings | Field and change, contract, rule, the services that read the field directly, the impact path by degree, and the source lines (file:line) of producers and consumers. |
-| Architecture | Score bar, links and noncompliant links, coverage, and each violation (layer, cycle, forbidden link, service without a layer) with its path and evidence. |
+| Architecture | Score bar, links and noncompliant links, coverage, each violation (layer, cycle, forbidden link, service without a layer) with its path and evidence, then every link. Evidence is two-sided: the code line and the configuration line that made the link (e.g. `compose.yaml:6`); for an event, publisher and subscriber with how the topic name was resolved (written in code, constant in the service, deployment configuration, default in code, Spring property). RabbitMQ topics read as "RabbitMQ exchange → key" or "RabbitMQ queue". |
+| Coverage | References and topics that could not be resolved, with the reason (topic built at run time, variable with no value in the configuration, unreadable value, constant with more than one value) and the expression; topics without a publisher; targets outside the services (a database, a cache, a third-party service) with their code and configuration lines. |
 | Teams | Teams by review priority (P1 first), with each service's score and criticality. |
 
 The app follows the phone's language (English or Turkish; Android 13 and newer also offer a per-app language setting) and its light or dark theme. Text scales with the system font size, every button has a TalkBack label, and the layout works in both orientations.
@@ -20,7 +21,7 @@ The app follows the phone's language (English or Turkish; Android 13 and newer a
 python archguard.py examples/published.json examples/proposed.json --consumers examples/consumers --producers examples/producers --json-out report.json
 ```
 
-Send `report.json` to the phone (mail, chat, a file manager, a downloaded CI artifact). Then either tap **Open report** and pick the file, or choose ArchGuard Viewer in the Android share sheet or "Open with" list. **Sample reports** adds two reports produced by `python tools/project.py demo` (a removed contract field, and a layer violation with a dependency cycle).
+Send `report.json` to the phone (mail, chat, a file manager, a downloaded CI artifact). Then either tap **Open report** and pick the file, or choose ArchGuard Viewer in the Android share sheet or "Open with" list. **Sample reports** adds three reports: two produced by `python tools/project.py demo` (a removed contract field; a layer violation with a dependency cycle) and one produced with `--config-root` on dynamic topics (a layer violation opened by configuration, a Kafka topic resolved through a constant and an environment variable, a RabbitMQ exchange and queue, two topics that cannot be resolved, a cache).
 
 ## Installing
 

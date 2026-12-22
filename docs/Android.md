@@ -9,7 +9,8 @@ ArchGuard Görüntüleyici, ArchGuard JSON raporlarını yalnızca okuyan bir An
 | Bu telefondaki raporlar | Açılan her rapor: sonucu, bulgu ve ihlal sayısı, açıldığı zaman. Çöp kutusu düğmesi raporu uygulamadan kaldırır; özgün dosyaya dokunmaz. |
 | Genel bakış | Sonuç, sözleşme bulguları, bağımlılık uyumu puanı, etkilenen servisler, mimari ihlaller, çözümlenemeyen bağlantı varsa kapsam uyarısı, ADR ve politika. |
 | Sözleşme bulguları | Alan ve değişiklik, sözleşme, kural, alanı doğrudan okuyan servisler, dereceye göre etki yolu, yayımcı ve tüketicilerin kaynak satırları (dosya:satır). |
-| Mimari | Puan çubuğu, bağlantı ve uyumsuz bağlantı sayısı, kapsam ve her ihlal (katman, döngü, yasak bağlantı, katmanı olmayan servis) yolu ve kanıtıyla. |
+| Mimari | Puan çubuğu, bağlantı ve uyumsuz bağlantı sayısı, kapsam, her ihlal (katman, döngü, yasak bağlantı, katmanı olmayan servis) yolu ve kanıtıyla, ardından bütün bağlantılar. Kanıt iki taraflıdır: kod satırı ve bağı kuran yapılandırma satırı (ör. `compose.yaml:6`); olay bağında yayımlayan ve abone, konu adının nasıl çözüldüğüyle (kodda yazılı, servisteki sabit, dağıtım yapılandırması, koddaki varsayılan, Spring ayarı). RabbitMQ konuları "RabbitMQ exchange → anahtar" ya da "RabbitMQ kuyruğu" olarak okunur. |
+| Kapsam | Çözülemeyen başvurular ve konular nedenleriyle (çalışma anında oluşan konu, yapılandırmada değeri olmayan değişken, okunamayan değer, birden çok değerli sabit) ve çözülemeyen ifade; yayımcısı olmayan konular; servisler dışındaki hedefler (veritabanı, önbellek, üçüncü taraf servis) kod ve yapılandırma satırıyla. |
 | Takımlar | İnceleme önceliğine göre takımlar (önce P1), servislerin puanı ve kritikliği. |
 
 Uygulama telefonun dilini (Türkçe veya İngilizce; Android 13 ve sonrasında uygulamaya özel dil ayarı da var) ve açık/koyu temasını izler. Yazılar sistem yazı boyutuyla büyür, her düğmenin TalkBack etiketi var, yatay ve dikey kullanılabilir.
@@ -20,7 +21,7 @@ Uygulama telefonun dilini (Türkçe veya İngilizce; Android 13 ve sonrasında u
 python archguard.py examples/published.json examples/proposed.json --consumers examples/consumers --producers examples/producers --json-out report.json
 ```
 
-`report.json` dosyasını telefona gönderin (e-posta, sohbet, dosya yöneticisi, indirilen CI yapıtı). Sonra **Rapor aç** ile dosyayı seçin ya da Android paylaşım menüsünde veya "Birlikte aç" listesinde ArchGuard Görüntüleyici'yi seçin. **Örnek raporlar**, `python tools/project.py demo` ile üretilmiş iki rapor ekler (kaldırılan bir sözleşme alanı; katman ihlali ve bağımlılık döngüsü).
+`report.json` dosyasını telefona gönderin (e-posta, sohbet, dosya yöneticisi, indirilen CI yapıtı). Sonra **Rapor aç** ile dosyayı seçin ya da Android paylaşım menüsünde veya "Birlikte aç" listesinde ArchGuard Görüntüleyici'yi seçin. **Örnek raporlar** üç rapor ekler: `python tools/project.py demo` ile üretilmiş iki rapor (kaldırılan bir sözleşme alanı; katman ihlali ve bağımlılık döngüsü) ve `--config-root` ile üretilmiş bir dinamik konu raporu (yapılandırmanın açtığı katman ihlali, sabit ve ortam değişkeniyle çözülen Kafka konusu, RabbitMQ exchange ve kuyruğu, çözülemeyen iki konu, bir önbellek).
 
 ## Kurulum
 

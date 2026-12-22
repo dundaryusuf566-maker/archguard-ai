@@ -160,8 +160,11 @@ def _inspect(scans, policy):
     for scan in scans:
         for site in scan.get("unresolved", []):
             location = {k: site[k] for k in ("service", "file", "line", "repository") if k in site}
-            unresolved.append(dict(location, kind=site.get("kind", "event"), role=site.get("role"),
-                                   reason=site.get("reason", "dynamic-topic")))
+            item = dict(location, kind=site.get("kind", "event"), role=site.get("role"),
+                        reason=site.get("reason", "dynamic-topic"))
+            if site.get("target"):  # the variable or expression that could not be resolved (Tur 6b)
+                item["target"] = str(site["target"])[:120]
+            unresolved.append(item)
     for consumer, provider, _, _ in sites:
         adjacency[consumer].add(provider)
     component, _ = components(adjacency)
