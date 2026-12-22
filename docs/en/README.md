@@ -15,7 +15,7 @@ Start with the [README](../../README.en.md). Every guide here has a Turkish orig
 | [PR validation](PR-Validation.md) · [Incident guide](Incident-Guide.md) · [Support](Support.md) | Operations |
 | [Ownership](Ownership.md) · [Contract repair](Contract-Repair.md) | Review order; restoring required fields |
 | [Production readiness](Production-Readiness.md) · [Scale testing](Scale-Testing.md) · [Pilot](Pilot-Guide.md) | Verification |
-| [Release decision](Release-Decision.md) · [Staged rollout](Staged-Rollout.md) · [Demo](Demo-PR.md) | Release |
+| [Release decision](Release-Decision.md) · [Staged rollout](Staged-Rollout.md) · [Demo](Demo-PR.md) · [Demo video](Demo-Video.md) | Release |
 
 ## Still in Turkish only
 

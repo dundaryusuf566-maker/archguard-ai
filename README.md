@@ -10,7 +10,7 @@ ArchGuard AI, altı dilin kaynaklarını AST üzerinden tarar. Olay, HTTP ve mod
 
 **20 Aralık 2026 · Sürüm adayı 0.13.0-rc.1** — 11.5'ten 13.1'in ilk turuna kadar aşamalar yerelde tamamlandı ve Windows'ta doğrulandı (son katı test: 316 Python testi, atlanan yok; 32 Node testi). Pilotun ilk turunda yerel kabul verildi. İkinci üyenin bağımsız incelemesi ve canlı Atlassian denemeleri bekliyor. Bunlar yapılmadan salt okunur deneme ve yazma yetkisi açılmaz. ArchGuard'ın bugün yapamadıkları [bilinen sınırlar listesinde](docs/Bilinen-Sinirlar.md).
 
-**[Uygulama ve teslim planı (PDF)](output/pdf/ArchGuard-AI-Yol-Haritasi.pdf)** · [Düzenlenebilir görev listesi](docs/Yol-Haritasi.md) · [Destek kılavuzu](docs/Destek.md) · [Olay kılavuzu](docs/Olay-Kilavuzu.md) · [Demo PR hikâyesi](docs/Demo-PR.md)
+**[Uygulama ve teslim planı (PDF)](output/pdf/ArchGuard-AI-Yol-Haritasi.pdf)** · [Düzenlenebilir görev listesi](docs/Yol-Haritasi.md) · [Destek kılavuzu](docs/Destek.md) · [Olay kılavuzu](docs/Olay-Kilavuzu.md) · [Demo PR hikâyesi](docs/Demo-PR.md) · [Tanıtım videosu](docs/Demo-Video.md)
 
 | Aşama | Durum |
 | --- | --- |

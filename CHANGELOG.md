@@ -10,6 +10,8 @@
 - **Panel düzeltmeleri:** servis haritasında bir bağlantı başka bir servisin kutusunun içinden geçiyordu (yanlış bağlantı gibi görünüyordu); artık sütun ve satır aralarından geçiyor. Kotlin ve JavaScript servislerinin dili haritada yazılıyor. İngilizce arayüz ve çıktılarda yüzde `%100` yerine `100%`.
 - **Android:** İngilizce mağaza raporu ilk örnek; "Örnek raporlar" raporları sırayla ekleyip ilkini açıyor. Robolectric ekran testleri uygulamayı dört biçimde dolaşıp (İngilizce açık/koyu, Türkçe, 1,5 kat yazı) her ekranı doğruluyor ve PNG olarak `android-screenshots` yapıtına koyuyor.
 - **Kilitli Gradle bağımlılıkları:** `gradle.lockfile` ve `buildscript-gradle.lockfile`; kilit dosyası yoksa CI yazıp yapıta ekliyor.
+- **Tanıtım videosu:** `tools/demo_video` mağaza demosunun gerçek çıktılarından (fark, konsol, rapor, panel, etki haritası, Android ekran testleri) İngilizce sentetik sesli (Kokoro TTS), İngilizce ve Türkçe altyazılı, yaklaşık 2,5 dakikalık bir video üretiyor. Metin ve sahne betimlemeleri `docs/Demo-Video.md`; video depoda tutulmuyor.
+- **`archguard init` / `scan` özeti:** Java ve Kotlin ortak kökü `jvm` olarak gösteriliyor.
 - **İmzalı Android sürümü:** `Android release` iş akışı (elle ve `v*` etiketinde) dört depo gizli değeriyle imzalı APK derliyor, `apksigner` ile doğruluyor, SHA-256 ve sertifika parmak iziyle saklıyor. Anahtar depoya girmiyor; gizli değerler yoksa iş akışı derlemeden duruyor.
 
 ### Tur 6e · Kalan eksikler: ayrılmış ölçüm, altyapı dosyaları, oneOf, çoklu kök, Kotlin ayrıştırıcısı, iç içe kanıt

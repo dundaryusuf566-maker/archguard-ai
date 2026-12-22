@@ -1,0 +1,77 @@
+{
+  "voice": "af_heart",
+  "note": "English narration (Kokoro TTS, synthetic voice) with English and Turkish captions. 'say' is what the voice reads, 'en' and 'tr' are the captions.",
+  "scenes": [
+    {"id": "title", "lines": [
+      {"say": "This is Arch Guard A I. It catches breaking contract and architecture changes before they are merged.",
+       "en": "This is ArchGuard AI. It catches breaking contract and architecture changes before they are merged.",
+       "tr": "Bu, ArchGuard AI. Bozucu sözleşme ve mimari değişikliklerini birleştirilmeden önce yakalar."}]},
+    {"id": "system", "lines": [
+      {"say": "Here is a small storefront. Four services, written in Go, Python, TypeScript and Kotlin, share one Kafka topic: orders dot placed.",
+       "en": "Here is a small storefront. Four services, written in Go, Python, TypeScript and Kotlin, share one Kafka topic: orders.placed.",
+       "tr": "Küçük bir mağaza düşünün. Go, Python, TypeScript ve Kotlin ile yazılmış dört servis tek bir Kafka konusunu paylaşıyor: orders.placed."},
+      {"say": "Checkout publishes the event. Billing, shipping and loyalty read it.",
+       "en": "Checkout publishes the event. Billing, shipping and loyalty read it.",
+       "tr": "Checkout olayı yayımlıyor. Billing, shipping ve loyalty onu okuyor."}]},
+    {"id": "change", "lines": [
+      {"say": "A developer on the checkout team opens a pull request. The total amount becomes text, Turkish lira leaves the currency list, and the postal code is no longer required.",
+       "en": "A developer on the checkout team opens a pull request. The total amount becomes text, Turkish lira leaves the currency list, and the postal code is no longer required.",
+       "tr": "Checkout ekibinden bir geliştirici bir PR açıyor. Toplam tutar metne dönüşüyor, Türk lirası para birimi listesinden çıkıyor ve posta kodu artık zorunlu değil."},
+      {"say": "The code compiles. Every team's own tests pass. Nothing looks wrong.",
+       "en": "The code compiles. Every team's own tests pass. Nothing looks wrong.",
+       "tr": "Kod derleniyor. Her ekibin kendi testleri geçiyor. Görünürde sorun yok."}]},
+    {"id": "scan", "lines": [
+      {"say": "Arch Guard runs in the pipeline with one command: arch guard scan, against the main branch.",
+       "en": "ArchGuard runs in the pipeline with one command: archguard scan, against the main branch.",
+       "tr": "ArchGuard işlem hattında tek komutla çalışıyor: main dalına karşı archguard scan."},
+      {"say": "It reads the contract and the source code of all four services. The check fails.",
+       "en": "It reads the contract and the source code of all four services. The check fails.",
+       "tr": "Sözleşmeyi ve dört servisin kaynak kodunu okuyor. Denetim başarısız oluyor."}]},
+    {"id": "findings", "lines": [
+      {"say": "First: total amount changed from a number to a string. Billing reads it in its Python invoice handler, and loyalty in its Kotlin listener. Both lines are shown.",
+       "en": "First: totalAmount changed from a number to a string. Billing reads it in its Python invoice handler, and loyalty in its Kotlin listener. Both lines are shown.",
+       "tr": "Birincisi: totalAmount sayıdan metne dönüştü. Billing onu Python fatura işleyicisinde, loyalty Kotlin dinleyicisinde okuyor. İki satır da gösteriliyor."},
+      {"say": "Second: removing a currency means that events already stored can no longer be read.",
+       "en": "Second: removing a currency means that events already stored can no longer be read.",
+       "tr": "İkincisi: bir para birimini kaldırmak, saklanmış olayların artık okunamayacağı anlamına geliyor."},
+      {"say": "Third: shipping still reads the postal code, which may now be missing.",
+       "en": "Third: shipping still reads the postal code, which may now be missing.",
+       "tr": "Üçüncüsü: shipping, artık eksik olabilecek posta kodunu hâlâ okuyor."},
+      {"say": "Every finding says which side breaks, and what to do instead, such as publishing a new version of the event.",
+       "en": "Every finding says which side breaks, and what to do instead, such as publishing a new version of the event.",
+       "tr": "Her bulgu hangi tarafın kırıldığını ve bunun yerine ne yapılacağını söylüyor; örneğin olayın yeni bir sürümünü yayımlamak."}]},
+    {"id": "dashboard", "lines": [
+      {"say": "The dashboard shows the service map, the findings, and which teams to tell first.",
+       "en": "The dashboard shows the service map, the findings, and which teams to tell first.",
+       "tr": "Panel servis haritasını, bulguları ve önce hangi ekiplere haber verileceğini gösteriyor."},
+      {"say": "Finance comes first, because billing is critical and reads the field directly.",
+       "en": "Finance comes first, because billing is critical and reads the field directly.",
+       "tr": "Finance ilk sırada, çünkü billing kritik ve alanı doğrudan okuyor."}]},
+    {"id": "impact", "lines": [
+      {"say": "The impact map ties each finding to exact lines of code: who publishes, who subscribes, and who reads the field.",
+       "en": "The impact map ties each finding to exact lines of code: who publishes, who subscribes, and who reads the field.",
+       "tr": "Etki haritası her bulguyu kodun tam satırlarına bağlıyor: kim yayımlıyor, kim abone, kim alanı okuyor."}]},
+    {"id": "android", "lines": [
+      {"say": "Reviewers can open the same report on their phone. The Android viewer is read only, works offline, and asks for no network permission.",
+       "en": "Reviewers can open the same report on their phone. The Android viewer is read-only, works offline, and asks for no network permission.",
+       "tr": "İnceleyenler aynı raporu telefonlarında açabiliyor. Android görüntüleyici salt okunur, çevrimdışı çalışıyor ve ağ izni istemiyor."},
+      {"say": "It follows the phone's language and theme, and it scales with large text.",
+       "en": "It follows the phone's language and theme, and it scales with large text.",
+       "tr": "Telefonun dilini ve temasını izliyor, büyük yazıyla da ölçekleniyor."}]},
+    {"id": "platforms", "lines": [
+      {"say": "Arch Guard runs as a GitHub Action, on the command line on Windows, macOS and Linux, or in a container. It reads seven languages and four contract formats.",
+       "en": "ArchGuard runs as a GitHub Action, on the command line on Windows, macOS and Linux, or in a container. It reads seven languages and four contract formats.",
+       "tr": "ArchGuard bir GitHub Action olarak, Windows, macOS ve Linux'ta komut satırında ya da bir kapsayıcıda çalışıyor. Yedi dil ve dört sözleşme biçimi okuyor."}]},
+    {"id": "limits", "lines": [
+      {"say": "It is honest about its limits. A topic built at run time is reported as unresolved, never guessed.",
+       "en": "It is honest about its limits. A topic built at run time is reported as unresolved, never guessed.",
+       "tr": "Sınırları konusunda dürüst. Çalışma anında kurulan bir konu tahmin edilmiyor, çözülemedi olarak raporlanıyor."},
+      {"say": "On fifteen real open source repositories, it found about eighty two percent of the known links. And nothing is sent anywhere unless you approve it.",
+       "en": "On fifteen real open-source repositories, it found about 82% of the known links. And nothing is sent anywhere unless you approve it.",
+       "tr": "On beş gerçek açık kaynak depoda bilinen bağlantıların yaklaşık %82'sini buldu. Ve siz onaylamadıkça hiçbir şey hiçbir yere gönderilmiyor."}]},
+    {"id": "end", "lines": [
+      {"say": "Arch Guard A I is open source, under the Apache two point oh license. Try the storefront demo yourself.",
+       "en": "ArchGuard AI is open source, under the Apache 2.0 license. Try the storefront demo yourself.",
+       "tr": "ArchGuard AI, Apache 2.0 lisansıyla açık kaynak. Mağaza demosunu kendiniz deneyin."}]}
+  ]
+}

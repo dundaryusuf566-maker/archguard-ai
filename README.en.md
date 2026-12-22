@@ -119,7 +119,7 @@ The project is a release candidate verified on a local Windows machine, in a Lin
 | [Security](docs/en/Security.md) | Encrypted vault, signed sessions, roles, key rotation, retention, isolation, health, recovery |
 | [Ownership](docs/en/Ownership.md) · [Contract repair](docs/en/Contract-Repair.md) | Review order and scoring; restoring required fields |
 | [Production readiness](docs/en/Production-Readiness.md) · [Scale testing](docs/en/Scale-Testing.md) · [Pilot](docs/en/Pilot-Guide.md) | Local readiness, performance thresholds, pilot steps |
-| [Release decision](docs/en/Release-Decision.md) · [Staged rollout](docs/en/Staged-Rollout.md) · [Demo](docs/en/Demo-PR.md) | Release and demo |
+| [Release decision](docs/en/Release-Decision.md) · [Staged rollout](docs/en/Staged-Rollout.md) · [Demo](docs/en/Demo-PR.md) · [Demo video](docs/en/Demo-Video.md) | Release and demo |
 
 ## License
 

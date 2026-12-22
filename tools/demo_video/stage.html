@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ArchGuard AI demo video stage</title>
+<style>
+@font-face{font-family:"JB";src:url("fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"JB";src:url("fonts/jetbrains-mono-latin-700-normal.woff2") format("woff2");font-weight:700}
+:root{--bg:#0b1020;--panel:#121a2e;--panel2:#18213a;--line:#2a3550;--text:#e7ebf5;--muted:#9aa6bd;--accent:#8b80ff;
+ --accent2:#5b48e6;--red:#ff8597;--redbg:#3b1824;--green:#55d6ae;--greenbg:#0f3329;--amber:#f5bf62;--amberbg:#3a2a10;--blue:#7cb7ff}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:var(--bg);color:var(--text);
+ font-family:"Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.mono{font-family:"JB","DejaVu Sans Mono",monospace}
+#bg{position:absolute;inset:0;background:radial-gradient(1200px 700px at 78% -10%,#2a2470 0%,transparent 60%),
+ radial-gradient(900px 600px at 0% 110%,#0f2a3a 0%,transparent 60%),var(--bg)}
+#grid{position:absolute;inset:0;opacity:.18;background-image:radial-gradient(#3a4466 1.2px,transparent 1.2px);background-size:32px 32px}
+.scene{position:absolute;inset:0;display:none}
+.scene.on{display:block}
+#chrome{position:absolute;left:72px;top:46px;right:72px;display:flex;align-items:center;gap:16px;font-size:24px;color:var(--muted)}
+#chrome b{color:var(--text);font-weight:700;letter-spacing:-.4px}
+#chrome .sep{opacity:.4}
+#chrome .chapter{color:var(--accent);font-weight:600}
+#dots{margin-left:auto;display:flex;gap:10px}
+#dots i{width:12px;height:12px;border-radius:6px;background:#2a3550;display:block}
+#dots i.done{background:#4b4596}#dots i.now{background:var(--accent);width:34px}
+h1{font-family:"Inter Display","Inter";font-weight:700;letter-spacing:-2px}
+.h{position:absolute;left:120px;top:150px;font-family:"Inter Display","Inter";font-size:58px;font-weight:700;letter-spacing:-1.5px;line-height:1.1}
+.h small{display:block;font-family:"Inter";font-size:28px;font-weight:500;color:var(--muted);letter-spacing:0;margin-top:14px}
+.card{background:var(--panel);border:1.5px solid var(--line);border-radius:22px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;font-size:22px;font-weight:600;background:var(--panel2);color:var(--muted);border:1.5px solid var(--line)}
+.abs{position:absolute}
+/* title */
+#s-title .mark{position:absolute;left:50%;top:250px;width:190px;margin-left:-95px}
+#s-title h1{position:absolute;left:0;right:0;top:470px;text-align:center;font-size:120px}
+#s-title h1 span{color:#aeabff}
+#s-title .tag{position:absolute;left:0;right:0;top:625px;text-align:center;font-size:38px;color:var(--muted);font-weight:500}
+#s-title .langs{position:absolute;left:0;right:0;top:720px;display:flex;justify-content:center;gap:14px}
+/* system */
+.svc{position:absolute;width:420px;padding:26px 30px;border-radius:22px;background:var(--panel);border:2px solid var(--line)}
+.svc .name{font-size:40px;font-weight:700;letter-spacing:-.8px}
+.svc .meta{font-size:24px;color:var(--muted);margin-top:6px}
+.svc .reads{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}
+.svc .reads span{font-family:"JB";font-size:20px;padding:4px 10px;border-radius:8px;background:#1d2747;color:#c9cff0}
+.topic{position:absolute;left:760px;top:470px;width:400px;height:150px;border-radius:75px;background:linear-gradient(135deg,#2d2780,#1b1f4a);
+ border:2px solid #5a52c9;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.topic b{font-family:"JB";font-size:38px}
+.topic small{font-size:22px;color:#b9b4ff;margin-top:6px}
+svg.wires{position:absolute;inset:0}
+/* diff */
+.code{position:absolute;padding:0 0 22px;overflow:hidden}
+.code .title{display:flex;align-items:center;gap:12px;padding:18px 26px;border-bottom:1.5px solid var(--line);font-size:22px;color:var(--muted)}
+.code .title .d{width:14px;height:14px;border-radius:7px;background:#2a3550}
+.code pre{font-family:"JB";font-size:22px;line-height:32px;padding:14px 0 0}
+.code pre div{padding:0 26px;white-space:pre;border-left:5px solid transparent}
+.code pre .add{background:rgba(85,214,174,.10);color:#b8f3df;border-left-color:var(--green)}
+.code pre .del{background:rgba(255,133,151,.10);color:#ffc2cc;border-left-color:var(--red)}
+.code pre .hunk{color:#7f8db3}
+.code pre .hl{box-shadow:inset 0 0 0 2px var(--amber)}
+.pr{position:absolute;left:1250px;top:300px;width:560px;padding:30px}
+.pr .branch{font-family:"JB";font-size:22px;color:var(--muted)}
+.pr .t{font-size:32px;font-weight:700;margin:14px 0 22px;line-height:1.25}
+.check{display:flex;align-items:center;gap:14px;font-size:26px;padding:12px 0;border-top:1.5px solid var(--line)}
+.check i{width:34px;height:34px;border-radius:17px;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:22px}
+.ok i{background:var(--greenbg);color:var(--green)}.bad i{background:var(--redbg);color:var(--red)}.wait i{background:#2a3550;color:var(--muted)}
+/* terminal */
+.term{position:absolute;left:110px;top:140px;width:1700px;height:720px;background:#070b16;border:1.5px solid var(--line);border-radius:22px;overflow:hidden}
+.term .bar{height:58px;display:flex;align-items:center;gap:10px;padding:0 22px;background:#0e1425;border-bottom:1.5px solid var(--line)}
+.term .bar i{width:15px;height:15px;border-radius:8px;display:block;background:#2a3550}
+.term .bar span{margin-left:16px;font-size:21px;color:var(--muted)}
+.term pre{font-family:"JB";font-size:19px;line-height:30px;padding:22px 30px;white-space:pre;color:#cfd6e8}
+.term .p{color:var(--green)}.term .c{color:#fff}.term .f{color:var(--red);font-weight:700}.term .m{color:#7f8db3}.term .e{color:#ffd28a}.term .k{color:#b9b4ff}
+.status{position:absolute;right:150px;top:885px;display:flex;gap:14px}
+.pill{padding:12px 24px;border-radius:999px;font-size:26px;font-weight:700}
+.pill.red{background:var(--redbg);color:var(--red);border:2px solid #7a2d40}
+/* findings */
+.find{position:absolute;left:120px;width:1680px;height:232px;padding:22px 30px;display:grid;grid-template-columns:600px 1fr;gap:10px 40px}
+.find .rule{font-size:21px;font-weight:700;color:var(--red);text-transform:uppercase;letter-spacing:.6px}
+.find .what{font-size:32px;font-weight:700;letter-spacing:-.5px;margin-top:4px}
+.find .what code{display:block;font-family:"JB";font-size:28px;color:#fff;margin-top:2px}
+.find .detail{font-family:"JB";font-size:22px;color:var(--amber);margin-top:4px}
+.find .breaks{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+.find .breaks span{font-size:20px;font-weight:600;padding:5px 12px;border-radius:999px;background:var(--redbg);color:var(--red)}
+.find .ev div{font-family:"JB";font-size:19px;line-height:34px;color:#cfd6e8;white-space:nowrap}
+.find .ev b{display:inline-block;width:120px;color:var(--accent)}
+.find .fix{margin-top:12px;font-size:24px;color:var(--green);line-height:1.35}
+.find .fix b{color:#a8f0d7}
+/* screenshots */
+.browser{position:absolute;left:160px;top:140px;width:1600px;height:760px;border-radius:20px;overflow:hidden;background:#fff;border:1.5px solid var(--line);box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.browser .bar{height:50px;background:#e9edf5;display:flex;align-items:center;gap:9px;padding:0 20px}
+.browser .bar i{width:14px;height:14px;border-radius:7px;background:#c6cdda;display:block}
+.browser .bar span{margin-left:20px;font-size:19px;color:#56657e;background:#fff;border-radius:8px;padding:5px 16px}
+.browser .view{position:absolute;left:0;right:0;top:50px;bottom:0;overflow:hidden}
+.browser .view img{position:absolute;left:0;top:0;width:1600px;transform-origin:0 0}
+.ring{position:absolute;border:4px solid var(--amber);border-radius:18px;box-shadow:0 0 0 9999px rgba(7,11,22,.0)}
+/* phones */
+.phone{position:absolute;width:300px;height:625px;border-radius:42px;background:#05070d;padding:11px;box-shadow:0 30px 70px rgba(0,0,0,.55);border:2px solid #2a3550}
+.phone img{width:278px;height:603px;border-radius:32px;display:block;object-fit:cover;object-position:top}
+.phone .cap{position:absolute;left:0;right:0;top:-44px;text-align:center;font-size:22px;color:var(--muted);font-weight:600}
+/* tiles */
+.tiles{position:absolute;left:120px;top:330px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:26px}
+.tile{padding:30px;min-height:220px}
+.tile .k{font-size:22px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.8px}
+.tile .v{font-size:34px;font-weight:700;margin-top:12px;letter-spacing:-.5px;line-height:1.2}
+.tile .s{font-size:23px;color:var(--muted);margin-top:10px;line-height:1.35}
+.big{font-family:"Inter Display";font-size:150px;font-weight:700;letter-spacing:-5px;color:#fff;line-height:1}
+#s-end .mark{position:absolute;left:50%;top:210px;width:150px;margin-left:-75px}
+#s-end h1{position:absolute;left:0;right:0;top:390px;text-align:center;font-size:96px}
+#s-end h1 span{color:#aeabff}
+#s-end .url{position:absolute;left:0;right:0;top:530px;text-align:center;font-family:"JB";font-size:36px;color:#cfd6e8}
+#s-end .cmd{position:absolute;left:50%;top:620px;transform:translateX(-50%);font-family:"JB";font-size:34px;padding:18px 34px;border-radius:16px;background:#070b16;border:1.5px solid var(--line)}
+#s-end .cmd span{color:var(--green)}
+#s-end .lic{position:absolute;left:0;right:0;top:740px;text-align:center;font-size:26px;color:var(--muted)}
+#fade{position:absolute;inset:0;background:var(--bg);opacity:0;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="bg"></div><div id="grid"></div>
+<div id="chrome"><svg width="34" height="38" viewBox="0 0 36 40"><defs><linearGradient id="m0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9d8fff"/><stop offset="1" stop-color="#5b48e6"/></linearGradient></defs><path fill="url(#m0)" d="M18 1 35 7V19Q33 32 18 39Q3 32 1 19V7Z"/><path fill="none" stroke="white" stroke-width="3.5" d="m9 26 9-17 9 17M13 21h10"/></svg>
+ <b>ArchGuard AI</b><span class="sep">/</span><span class="chapter" id="chapter"></span><div id="dots"></div></div>
+<div id="scenes"></div>
+<div id="fade"></div>
+<script>
+const DATA = /*DATA*/{};
+const MARK = (id,w)=>`<svg class="mark" viewBox="0 0 36 40" width="${w}"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9d8fff"/><stop offset="1" stop-color="#5b48e6"/></linearGradient></defs><path fill="url(#${id})" d="M18 1 35 7V19Q33 32 18 39Q3 32 1 19V7Z"/><path fill="none" stroke="white" stroke-width="3.5" d="m9 26 9-17 9 17M13 21h10"/></svg>`;
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const ease=x=>{x=clamp(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
+const out=x=>{x=clamp(x);return 1-Math.pow(1-x,3)};
+const p=(t,s,d=.6)=>out((t-s)/d);
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+function appear(el,k,dy=24){el.style.opacity=k;el.style.transform=`translateY(${(1-k)*dy}px)`}
+
+const html = {
+title: ()=>`${MARK("m1",190)}<h1>ArchGuard <span>AI</span></h1>
+ <div class="tag">Catch breaking contract and architecture changes before they merge.</div>
+ <div class="langs">${["Go","TypeScript","JavaScript","Python","Java","Kotlin","C#","Rust"].map(l=>`<span class="chip">${l}</span>`).join("")}</div>`,
+system: ()=>`<div class="h">Four services, one Kafka topic<small>A storefront: one publisher, three readers, four languages.</small></div>
+ <svg class="wires" viewBox="0 0 1920 1080"><defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#8b80ff"/></marker><marker id="ag" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#55d6ae"/></marker></defs>
+ <path id="w0" d="M560 545 H752" stroke="#8b80ff" stroke-width="4" fill="none" marker-end="url(#ar)"/>
+ <path id="w1" d="M1168 525 C1260 525 1270 365 1352 365" stroke="#55d6ae" stroke-width="4" fill="none" marker-end="url(#ag)"/>
+ <path id="w2" d="M1168 545 H1352" stroke="#55d6ae" stroke-width="4" fill="none" marker-end="url(#ag)"/>
+ <path id="w3" d="M1168 565 C1260 565 1270 725 1352 725" stroke="#55d6ae" stroke-width="4" fill="none" marker-end="url(#ag)"/></svg>
+ <div class="svc" id="c0" style="left:130px;top:430px"><div class="name">checkout</div><div class="meta">Go · Checkout team · critical</div><div class="reads"><span>publishes OrderPlaced</span></div></div>
+ <div class="topic" id="tp"><b>orders.placed</b><small>Kafka · AsyncAPI 3 contract</small></div>
+ <div class="svc" id="c1" style="left:1360px;top:280px;width:440px;padding:20px 28px"><div class="name">billing</div><div class="meta">Python · Finance · critical</div><div class="reads"><span>totalAmount</span><span>currency</span></div></div>
+ <div class="svc" id="c2" style="left:1360px;top:470px;width:440px;padding:20px 28px"><div class="name">shipping</div><div class="meta">TypeScript · Fulfillment</div><div class="reads"><span>shippingAddress.postalCode</span></div></div>
+ <div class="svc" id="c3" style="left:1360px;top:660px;width:440px;padding:20px 28px"><div class="name">loyalty</div><div class="meta">Kotlin · Growth</div><div class="reads"><span>customerId</span><span>totalAmount</span></div></div>`,
+change: ()=>`<div class="h" style="top:130px">The pull request<small>Three small edits to the event contract.</small></div>
+ <div class="card code" id="dc" style="left:120px;top:300px;width:1070px;height:648px"><div class="title"><i class="d"></i><span class="mono">contracts/asyncapi.yaml</span><span style="margin-left:auto">+5 −4</span></div>
+ <pre>${DATA.diff.map((l,i)=>`<div id="dl${i}" class="${l.k}">${esc(l.t)||" "}</div>`).join("")}</pre></div>
+ <div class="card pr" id="pr"><div class="branch">money-as-text → main</div><div class="t">Send totalAmount as text so no precision is lost</div><div class="branch" style="margin:-8px 0 20px">2 files changed · contracts/asyncapi.yaml, services/checkout/main.go</div>
+ <div class="check ok" id="k0"><i>✓</i>Build · 4 services</div><div class="check ok" id="k1"><i>✓</i>Unit tests · every team</div><div class="check ok" id="k2"><i>✓</i>Code review · approved</div></div>`,
+scan: ()=>`<div class="term"><div class="bar"><i></i><i></i><i></i><span class="mono">storefront · money-as-text</span></div><pre id="tx"></pre></div>
+ <div class="status" id="st"><span class="pill red">exit code 1 · pull request blocked</span></div>`,
+findings: ()=>DATA.findings.map((f,i)=>`<div class="card find" id="f${i}" style="top:${130+i*252}px">
+ <div><div class="rule">${esc(f.rule)}</div><div class="what">${esc(f.label)}<code>${esc(f.field)}</code></div>${f.detail?`<div class="detail">${esc(f.detail)}</div>`:""}
+ <div class="breaks">${f.breaks.map(b=>`<span>${b==="replay"?"cannot read old events":"breaks existing consumers"}</span>`).join("")}</div></div>
+ <div><div class="ev">${f.consumers.map(c=>`<div><b>${esc(c.service)}</b>${esc(c.place)}</div>`).join("")}</div>
+ <div class="fix" id="x${i}"><b>What to do:</b> ${esc(f.fix)}</div></div></div>`).join(""),
+dashboard: ()=>`<div class="browser"><div class="bar"><i></i><i></i><i></i><span>archguard-report/dashboard.html</span></div><div class="view"><img id="di" src="shots/dash.png"><div class="ring" id="dr"></div></div></div>`,
+impact: ()=>`<div class="browser"><div class="bar"><i></i><i></i><i></i><span>archguard-report/impact-map.html</span></div><div class="view"><img id="ii" src="shots/impact.png"><div class="ring" id="ir"></div></div></div>`,
+android: ()=>`<div class="h" style="top:130px">On the phone<small>ArchGuard Viewer · read-only · offline · no network permission</small></div>
+ ${DATA.phones.map((ph,i)=>`<div class="phone" id="ph${i}" style="left:${ph.x}px;top:${ph.y}px"><img src="${ph.src}"><div class="cap">${esc(ph.cap)}</div></div>`).join("")}`,
+platforms: ()=>`<div class="h">Where it runs<small>One check, the same result everywhere.</small></div><div class="tiles">
+ ${[["GitHub Action","command: scan","Fails the pull request check; SARIF for code scanning."],
+    ["Command line","Windows · macOS · Linux","One-line install; archguard init, then archguard scan."],
+    ["Container","linux/amd64 · arm64","Same image in any CI: GitLab, Bitbucket, Jenkins."],
+    ["7 languages","Go · TS/JS · Python · Java · Kotlin · C# · Rust","Kafka, RabbitMQ, SQS/SNS, Pub/Sub, NATS, HTTP, gRPC."],
+    ["4 contract formats","JSON Schema · Avro · AsyncAPI · Protobuf","FULL, FORWARD and BACKWARD compatibility."],
+    ["Reports","HTML · JSON · SARIF · Android","Team priorities from your ownership catalog."]]
+   .map((t,i)=>`<div class="card tile" id="t${i}"><div class="k">${t[0]}</div><div class="v">${t[1]}</div><div class="s">${t[2]}</div></div>`).join("")}</div>`,
+limits: ()=>`<div class="h">Honest about its limits</div>
+ <div class="card tile abs" id="l0" style="left:120px;top:330px;width:800px;min-height:400px"><div class="k">Reported, never guessed</div>
+  <div class="term" style="position:static;width:auto;height:auto;margin-top:22px;border-radius:14px"><pre style="font-size:22px;line-height:34px;padding:18px 22px"><span class="e">unresolved</span> · dynamic-topic · publish
+<span class="c">orders</span> · src/orders/app.py:5
+<span class="m">topic: topic_for(order)</span></pre></div>
+  <div class="s" style="margin-top:18px">From the dynamic-topics sample report: a topic built at run time is listed with its reason and line, so coverage is never overstated.</div></div>
+ <div class="card tile abs" id="l1" style="left:1000px;top:330px;width:800px;min-height:400px"><div class="k">Measured on real repositories</div>
+  <div class="big" style="margin-top:26px">99 <span style="font-size:60px;color:var(--muted);letter-spacing:-1px">of 121 links</span></div>
+  <div class="s" style="margin-top:20px">found in 15 open-source repositories (81.8%). The misses are published with the code.</div>
+  <div class="check ok" style="margin-top:26px;border:0"><i>✓</i>Nothing is sent anywhere without your approval</div></div>`,
+end: ()=>`${MARK("m2",150)}<h1>ArchGuard <span>AI</span></h1><div class="url">github.com/dundaryusuf566-maker/archguard-ai</div>
+ <div class="cmd"><span>$</span> archguard demo --storefront</div><div class="lic">Open source · Apache-2.0 · Voice: synthetic (Kokoro TTS)</div>`
+};
+
+const run = {
+title(t,c){appear($("#s-title .mark"),p(t,.1,.8),30);appear($("#s-title h1"),p(t,.5,.8));appear($("#s-title .tag"),p(t,1.1,.8));
+  document.querySelectorAll("#s-title .chip").forEach((e,i)=>appear(e,p(t,1.8+i*.12,.5),14))},
+system(t,c){appear($("#s-system .h"),p(t,.1));appear($("#c0"),p(t,.6));appear($("#tp"),p(t,1.4));
+  const wire=(id,k)=>{const w=$(id),L=w.getTotalLength();w.style.strokeDasharray=L;w.style.strokeDashoffset=L*(1-k)};
+  ["#c1","#c2","#c3"].forEach((s,i)=>appear($(s),p(t,2.4+i*.4)));
+  wire("#w0",p(t,c[1]+.2,1));[1,2,3].forEach(i=>wire("#w"+i,p(t,c[1]+1.6+i*.35,.9)));
+  [1,2,3].forEach(i=>{const e=$("#c"+i);e.style.borderColor=p(t,c[1]+1.9+i*.35,.4)>.5?"#55d6ae":"#2a3550"});
+  $("#c0").style.borderColor=t>c[1]+.2&&t<c[1]+1.6?"#8b80ff":"#2a3550"},
+change(t,c){appear($("#s-change .h"),p(t,.1));appear($("#dc"),p(t,.4));appear($("#pr"),p(t,.9));
+  const marks=DATA.diffMarks, at=[c[0]+5.2,c[0]+7.4,c[0]+9.6];
+  DATA.diff.forEach((l,i)=>{const e=$("#dl"+i);const g=marks.findIndex(m=>m.includes(i));
+    e.classList.toggle("hl",g>=0&&t>at[g]&&t<at[g]+2.6)});
+  ["#k0","#k1","#k2"].forEach((s,i)=>appear($(s),p(t,c[1]+.4+i*.7,.5),10))},
+scan(t,c){const lines=DATA.scan;const cmd="archguard scan --base main";
+  const typed=Math.floor(clamp((t-.6)/1.6)*cmd.length);
+  let shown=`<span class="p">~/storefront $</span> <span class="c">${cmd.slice(0,typed)}${t<2.4&&Math.floor(t*2)%2===0?"▍":""}</span>\n`;
+  const n=Math.floor(clamp((t-(c[1]-.3))/3.4)*lines.length);
+  shown+=lines.slice(0,n).map(l=>l.h).join("\n");
+  $("#tx").innerHTML=shown;appear($("#st"),p(t,c[1]+3.6,.5),10)},
+findings(t,c){DATA.findings.forEach((f,i)=>{const s=c[f.cue]??c[0];appear($("#f"+i),p(t,s+.1,.6),20);
+  const e=$("#f"+i);const active=(f.cue===0?t<c[1]:f.cue===1?t>=c[1]&&t<c[2]:t>=c[2]&&t<c[3]);
+  e.style.borderColor=active?"#8b80ff":"#2a3550";appear($("#x"+i),t>c[3]?p(t,c[3]+.3+i*.5,.5):0,8)})},
+dashboard(t,c){const img=$("#di");appear($("#s-dashboard .browser"),p(t,.1,.7),30);
+  // the overview first, then a zoom into "Team impact" (coordinates in the page's CSS pixels at 1600 wide)
+  const z=ease((t-(c[1]-.4))/1.6), s=1+.45*z, x=-720*z, y=-457*z;
+  img.style.transform=`translate(${x}px,${y}px) scale(${s})`;
+  const r=$("#dr");r.style.opacity=p(t,c[1]+1.3,.5);
+  Object.assign(r.style,{left:(1040*s+x)+"px",top:(486*s+y)+"px",width:(412*s)+"px",height:(66*s)+"px"})},
+impact(t,c){const img=$("#ii");appear($("#s-impact .browser"),p(t,.1,.7),30);
+  const z=ease((t-1.8)/2.2), s=1+.25*z, x=-400*z, y=-1145*z;
+  img.style.transform=`translate(${x}px,${y}px) scale(${s})`;
+  const r=$("#ir");r.style.opacity=p(t,4.2,.5);
+  Object.assign(r.style,{left:(1116*s+x)+"px",top:(1128*s+y)+"px",width:(384*s)+"px",height:(226*s)+"px"})},
+android(t,c){appear($("#s-android .h"),p(t,.1));DATA.phones.forEach((ph,i)=>{const s=ph.cue===1?c[1]:0;appear($("#ph"+i),p(t,s+.5+i*.35,.7),40)})},
+platforms(t,c){appear($("#s-platforms .h"),p(t,.1));for(let i=0;i<6;i++)appear($("#t"+i),p(t,.5+i*.9,.6),18)},
+limits(t,c){appear($("#s-limits .h"),p(t,.1));appear($("#l0"),p(t,.6));appear($("#l1"),p(t,c[1]));},
+end(t,c){appear($("#s-end .mark"),p(t,.1,.8),30);appear($("#s-end h1"),p(t,.4));appear($("#s-end .url"),p(t,.9));appear($("#s-end .cmd"),p(t,1.4));appear($("#s-end .lic"),p(t,1.9))}
+};
+
+const CHAPTERS={title:"",system:"The system",change:"The change",scan:"The check",findings:"Findings",dashboard:"Dashboard",
+ impact:"Impact map",android:"Android viewer",platforms:"Where it runs",limits:"Limits",end:""};
+const ORDER=Object.keys(CHAPTERS);
+function build(){
+  $("#scenes").innerHTML=ORDER.map(id=>`<section class="scene" id="s-${id}">${html[id]()}</section>`).join("");
+  $("#dots").innerHTML=ORDER.slice(1,-1).map(()=>"<i></i>").join("");
+}
+let current=null;
+window.show=function(id,t,cues,dur){
+  if(current!==id){document.querySelectorAll(".scene").forEach(s=>s.classList.toggle("on",s.id==="s-"+id));current=id;
+    $("#chapter").textContent=CHAPTERS[id];$("#chrome").style.visibility=(id==="title"||id==="end")?"hidden":"visible";
+    const k=ORDER.indexOf(id)-1;document.querySelectorAll("#dots i").forEach((d,i)=>d.className=i<k?"done":i===k?"now":"")}
+  run[id](t,cues);
+  // 0.35 s fade from and to the background between scenes (no flashes)
+  $("#fade").style.opacity=Math.max(clamp(1-t/.35),clamp((t-(dur-.35))/.35));
+};
+build();
+window.ready=Promise.all([...document.images].map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r})).concat([document.fonts.ready]));
+</script>
+</body>
+</html>

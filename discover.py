@@ -284,7 +284,8 @@ def summary(config):
         root = ", ".join(root) if isinstance(root, list) else root
         name = LANGUAGES[flag][0]
         services = config["services"].get(name, [])
-        lines.append(tr("  {0:<10} kök {1:<16} {2} servis: {3}", name, root, len(services), ", ".join(services[:8])
+        shown = "jvm" if name == "java" else name  # Java and Kotlin share the JVM root (Tur 7)
+        lines.append(tr("  {0:<10} kök {1:<16} {2} servis: {3}", shown, root, len(services), ", ".join(services[:8])
                         + (" …" if len(services) > 8 else "")))
         for item in config["uncovered"].get(name, []):
             lines.append(tr("  {0:<10} kapsanmayan: {1}", "", item))
