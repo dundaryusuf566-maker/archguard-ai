@@ -1,5 +1,5 @@
-"""Kafka and RabbitMQ links through well-known client libraries, with topic names that are not literals
-(Tur 6b, "dinamik konular").
+"""Message broker links through well-known client libraries, with topic names that are not literals
+(Tur 6b, "dinamik konular"; more brokers in Tur 6d).
 
 The language scanners see events only through the SDKs declared in events_config.py (Go, Python,
 TypeScript) or a few frameworks (Java, C#, Rust), and only when the topic is a literal or a constant of
@@ -10,7 +10,16 @@ set in a Kubernetes manifest or a Compose file, or a Spring property. This modul
 Clients (a file must import the library for its patterns to count):
 * Kafka: confluent-kafka (Python, Go, .NET), kafka-python, aiokafka, kafkajs, sarama, segmentio/kafka-go,
   the Java client and Spring Kafka;
-* RabbitMQ: pika, aio-pika, amqplib, amqp091-go / streadway/amqp, RabbitMQ.Client, Spring AMQP.
+* RabbitMQ: pika, aio-pika, amqplib, amqp091-go / streadway/amqp, RabbitMQ.Client, Spring AMQP;
+* Tur 6d: AWS SQS, SNS and Kinesis (boto3, AWS SDK for JavaScript v2/v3, Go v1/v2, Java v1/v2, .NET, Rust,
+  Spring Cloud AWS), Google Cloud Pub/Sub, NATS (core and JetStream), Azure Event Hubs and Azure Service Bus.
+
+Identities: sqs:QUEUE, sns:TOPIC, kinesis:STREAM, pubsub:TOPIC (a subscriber reads pubsub-subscription:NAME
+until code or Terraform binds it to a topic), nats:SUBJECT (a wildcard subscription "a.*" / "a.>" subscribes
+every published subject it matches), eventhubs:HUB, servicebus:QUEUE_OR_TOPIC. Queue URLs and ARNs are reduced
+to the name. An SNS topic reaches an SQS queue when code (sns.subscribe with Protocol sqs) or Terraform
+(aws_sns_topic_subscription) subscribes the queue; a Pub/Sub subscription reaches its topic through
+create_subscription, topic(...).subscription(...) or Terraform (google_pubsub_subscription).
 
 Topic names, in this order: a string literal; a constant bound once to a literal anywhere in the same
 service (Python, Go, TypeScript/JavaScript, Java, C#, Rust); an environment variable read (os.getenv,
@@ -35,7 +44,28 @@ LIBRARIES = {
     "rabbit": re.compile(r"""^\s*(?:from|import)\s+(?:pika|aio_pika)\b|['"]amqplib(?:/[\w-]+)?['"]|"""
                          r"""rabbitmq/amqp091-go|streadway/amqp|RabbitMQ\.Client|springframework\.amqp|\blapin\b""",
                          re.M),
+    "sqs": re.compile(r"""(?:client|resource)\(\s*['"]sqs['"]|@aws-sdk/client-sqs|['"]aws-sdk['"]|"""
+                      r"""aws-sdk-go(?:-v2)?/service/sqs|services\.sqs|amazonaws\.services\.sqs|Amazon\.SQS|"""
+                      r"""aws_sdk_sqs|SqsTemplate|@SqsListener"""),
+    "sns": re.compile(r"""(?:client|resource)\(\s*['"]sns['"]|@aws-sdk/client-sns|['"]aws-sdk['"]|"""
+                      r"""aws-sdk-go(?:-v2)?/service/sns|services\.sns|amazonaws\.services\.sns|"""
+                      r"""Amazon\.SimpleNotificationService|aws_sdk_sns|SnsTemplate"""),
+    "kinesis": re.compile(r"""client\(\s*['"]kinesis['"]|@aws-sdk/client-kinesis|['"]aws-sdk['"]|"""
+                          r"""aws-sdk-go(?:-v2)?/service/kinesis|services\.kinesis|amazonaws\.services\.kinesis|"""
+                          r"""Amazon\.Kinesis|aws_sdk_kinesis|software\.amazon\.kinesis"""),
+    "pubsub": re.compile(r"""google\.cloud\s+import\s+pubsub|google\.cloud\.pubsub|@google-cloud/pubsub|"""
+                         r"""cloud\.google\.com/go/pubsub|com\.google\.cloud\.pubsub|Google\.Cloud\.PubSub|"""
+                         r"""google_cloud_pubsub"""),
+    "nats": re.compile(r"""nats-io/nats\.go|^\s*(?:import|from)\s+nats\b|['"]nats['"]|['"]@nats-io/|"""
+                       r"""\bio\.nats\b|\bNATS\.(?:Client|Net)\b|\basync_nats\b""", re.M),
+    "eventhubs": re.compile(r"""azure\.eventhub|@azure/event-hubs|Azure\.Messaging\.EventHubs|"""
+                            r"""messaging\.eventhubs|azeventhubs"""),
+    "servicebus": re.compile(r"""azure\.servicebus|@azure/service-bus|Azure\.Messaging\.ServiceBus|"""
+                             r"""messaging\.servicebus|azservicebus"""),
 }
+PREFIX = {"sqs": "sqs:", "sns": "sns:", "kinesis": "kinesis:", "pubsub": "pubsub:", "nats": "nats:",
+          "eventhubs": "eventhubs:", "servicebus": "servicebus:"}
+BUILDER = r"(?:\s*\.\s*\w+\s*\((?:[^()]|\([^()]*\))*\))*?\s*\.\s*"  # Java builder chain up to the setter
 # role, library, call (up to its opening parenthesis), argument spec: positional index / keyword / property
 CALLS = [
     ("publish", "kafka", r"\.(?:produce|Produce|ProduceAsync|send|send_and_wait|sendDefault)\s*(?:<[^<>()]*>)?\s*\(",
@@ -57,11 +87,85 @@ CALLS = [
     ("bind", "rabbit", r"\.queue_bind\s*\(", dict(queue=(0, "queue"), exchange=(1, "exchange"), key=(2, "routing_key"))),
     ("bind", "rabbit", r"\.QueueBind\s*\(", dict(go_or_cs=True)),
     ("bind", "rabbit", r"\.bindQueue\s*\(", dict(queue=(0, None), exchange=(1, None), key=(2, None))),
+    # --- AWS SQS
+    ("publish", "sqs", r"\.send_messages?(?:_batch)?\s*\(", dict(kw="QueueUrl", receiver=True)),
+    ("publish", "sqs", r"\bnew\s+SendMessage(?:Batch)?Command\s*\(", dict(pos=0, prop="QueueUrl", object=True)),
+    ("publish", "sqs", r"\.sendMessage(?:Batch)?\s*\(", dict(pos=0, prop="QueueUrl")),
+    ("publish", "sqs", r"\bSendMessage(?:Batch)?Request\.builder\(\)" + BUILDER + r"queueUrl\s*\(", dict(pos=0)),
+    ("publish", "sqs", r"\bnew\s+SendMessage(?:Batch)?Request\s*(?:\(\s*\))?\s*\{", dict(prop="QueueUrl", initializer=True)),
+    ("publish", "sqs", r"\.SendMessage(?:Batch)?Async\s*\(", dict(pos=0, plain=True)),
+    ("publish", "sqs", r"\b\w*[sS]qsTemplate\.send\s*\(", dict(pos=0, plain=True)),
+    ("subscribe", "sqs", r"\.receive_message\s*\(", dict(kw="QueueUrl")),
+    ("subscribe", "sqs", r"\.receive_messages\s*\(", dict(receiver=True)),
+    ("subscribe", "sqs", r"\bnew\s+ReceiveMessageCommand\s*\(", dict(pos=0, prop="QueueUrl", object=True)),
+    ("subscribe", "sqs", r"\.receiveMessage\s*\(", dict(pos=0, prop="QueueUrl")),
+    ("subscribe", "sqs", r"\bReceiveMessageRequest\.builder\(\)" + BUILDER + r"queueUrl\s*\(", dict(pos=0)),
+    ("subscribe", "sqs", r"\bnew\s+ReceiveMessageRequest\s*(?:\(\s*\))?\s*\{", dict(prop="QueueUrl", initializer=True)),
+    ("subscribe", "sqs", r"\.ReceiveMessageAsync\s*\(", dict(pos=0, plain=True)),
+    ("subscribe", "sqs", r"@SqsListener\s*\(", dict(pos=0, kw="value", alt="queueNames")),
+    # --- AWS SNS
+    ("publish", "sns", r"\.publish\s*\(", dict(kw="TopicArn", prop="TopicArn")),
+    ("publish", "sns", r"\bnew\s+PublishCommand\s*\(", dict(pos=0, prop="TopicArn", object=True)),
+    ("publish", "sns", r"\bPublishRequest\.builder\(\)" + BUILDER + r"topicArn\s*\(", dict(pos=0)),
+    ("publish", "sns", r"\bnew\s+PublishRequest\s*(?:\(\s*\))?\s*\{", dict(prop="TopicArn", initializer=True)),
+    ("publish", "sns", r"\.PublishAsync\s*\(", dict(pos=0, plain=True, quoted_or_named=True)),
+    ("bind", "sns", r"\.subscribe\s*\(", dict(sns_bind=True)),
+    # --- AWS Kinesis
+    ("publish", "kinesis", r"\.put_records?\s*\(", dict(kw="StreamName")),
+    ("publish", "kinesis", r"\bnew\s+PutRecords?Command\s*\(", dict(pos=0, prop="StreamName", object=True)),
+    ("publish", "kinesis", r"\.putRecords?\s*\(", dict(pos=0, prop="StreamName", object=True)),
+    ("publish", "kinesis", r"\bPutRecords?Request\.builder\(\)" + BUILDER + r"streamName\s*\(", dict(pos=0)),
+    ("publish", "kinesis", r"\bnew\s+PutRecords?Request\s*(?:\(\s*\))?\s*\{", dict(prop="StreamName", initializer=True)),
+    ("subscribe", "kinesis", r"\.get_shard_iterator\s*\(", dict(kw="StreamName")),
+    ("subscribe", "kinesis", r"\bnew\s+GetShardIteratorCommand\s*\(", dict(pos=0, prop="StreamName", object=True)),
+    ("subscribe", "kinesis", r"\.getShardIterator\s*\(", dict(pos=0, prop="StreamName", object=True)),
+    ("subscribe", "kinesis", r"\bGetShardIteratorRequest\.builder\(\)" + BUILDER + r"streamName\s*\(", dict(pos=0)),
+    ("subscribe", "kinesis", r"\bnew\s+GetShardIteratorRequest\s*(?:\(\s*\))?\s*\{", dict(prop="StreamName", initializer=True)),
+    ("subscribe", "kinesis", r"\bnew\s+ConfigsBuilder\s*\(", dict(pos=0, plain=True)),
+    # --- Google Cloud Pub/Sub
+    ("publish", "pubsub", r"\b(?:publisher|publisher_client|client)\.publish\s*\(", dict(pos=0, kw="topic")),
+    ("publish", "pubsub", r"\.topic\s*\(", dict(pos=0, follow=r"^\s*\.\s*(?:publish|publishMessage|publishJSON)\b")),
+    ("publish", "pubsub", r"\.Topic\s*\(", dict(pos=0, within=r"\.Publish\s*\(")),
+    ("publish", "pubsub", r"\bPublisher\.newBuilder\s*\(", dict(pos=0)),
+    ("publish", "pubsub", r"\bPublisherClient\.(?:Create|CreateAsync)\s*\(", dict(pos=0)),
+    ("subscribe", "pubsub", r"\b(?:subscriber|subscriber_client|client)\.subscribe\s*\(", dict(pos=0, kw="subscription", subscription=True)),
+    ("subscribe", "pubsub", r"\.subscription\s*\(", dict(pos=0, subscription=True, within=r"['\"]message['\"]")),
+    ("subscribe", "pubsub", r"\.Subscription\s*\(", dict(pos=0, subscription=True, within=r"\.Receive\s*\(")),
+    ("subscribe", "pubsub", r"\bSubscriber\.newBuilder\s*\(", dict(pos=0, subscription=True)),
+    ("subscribe", "pubsub", r"\bSubscriberClient\.(?:Create|CreateAsync)\s*\(", dict(pos=0, subscription=True)),
+    ("bind", "pubsub", r"\.create_subscription\s*\(", dict(pubsub_bind=True)),
+    ("bind", "pubsub", r"\.topic\s*\(", dict(pubsub_chain=True)),
+    # --- NATS (core and JetStream)
+    ("publish", "nats", r"\.(?:Publish|PublishMsg|PublishAsync|publish|Request|request)\s*\(", dict(pos=0, plain=True)),
+    ("subscribe", "nats", r"\.(?:Subscribe|QueueSubscribe|SubscribeAsync|SubscribeSync|ChanSubscribe|"
+                          r"QueueSubscribeSync|subscribe)\s*\(", dict(pos=0, plain=True)),
+    # --- Azure Event Hubs
+    ("publish", "eventhubs", r"\bEventHubProducerClient(?:\.from_connection_string)?\s*\(", dict(kw="eventhub_name", pos=1, new_only=True)),
+    ("subscribe", "eventhubs", r"\bEventHubConsumerClient(?:\.from_connection_string)?\s*\(", dict(kw="eventhub_name", pos=2, new_only=True)),
+    ("subscribe", "eventhubs", r"\bnew\s+EventProcessorClient\s*\(", dict(pos=3)),
+    ("publish", "eventhubs", r"\.eventHubName\s*\(", dict(pos=0, ahead=r"buildProducer|buildAsyncProducer")),
+    ("subscribe", "eventhubs", r"\.eventHubName\s*\(", dict(pos=0, ahead=r"buildConsumer|buildAsyncConsumer|buildEventProcessor|processEvent")),
+    # --- Azure Service Bus
+    ("publish", "servicebus", r"\.get_(?:queue|topic)_sender\s*\(", dict(kw="queue_name", alt="topic_name")),
+    ("subscribe", "servicebus", r"\.get_queue_receiver\s*\(", dict(kw="queue_name")),
+    ("subscribe", "servicebus", r"\.get_subscription_receiver\s*\(", dict(kw="topic_name")),
+    ("publish", "servicebus", r"\.(?:createSender|CreateSender)\s*\(", dict(pos=0, plain=True)),
+    ("subscribe", "servicebus", r"\.(?:createReceiver|CreateReceiver|CreateProcessor|CreateSessionProcessor)\s*\(", dict(pos=0, plain=True)),
+    ("publish", "servicebus", r"\.sender\s*\(\s*\)\s*\.\s*(?:queueName|topicName)\s*\(", dict(pos=0)),
+    ("subscribe", "servicebus", r"\.(?:receiver|processor|sessionReceiver)\s*\(\s*\)" + BUILDER.replace("*?", "{0,3}?") + r"(?:queueName|topicName)\s*\(", dict(pos=0)),
+    ("publish", "servicebus", r"\.NewSender\s*\(", dict(pos=0, plain=True)),
+    ("subscribe", "servicebus", r"\.(?:NewReceiverForQueue|NewReceiverForSubscription)\s*\(", dict(pos=0, plain=True)),
 ]
 # Go struct literals: kafka-go Writer / Message / ReaderConfig, sarama ProducerMessage, confluent TopicPartition.
 STRUCTS = [
-    ("publish", re.compile(r"\b(?:ProducerMessage|Message|Writer|WriterConfig|TopicPartition)\s*\{"), ("Topic",)),
-    ("subscribe", re.compile(r"\bReaderConfig\s*\{"), ("Topic", "GroupTopics")),
+    ("publish", "kafka", re.compile(r"\b(?:ProducerMessage|Message|Writer|WriterConfig|TopicPartition)\s*\{"), ("Topic",)),
+    ("subscribe", "kafka", re.compile(r"\bReaderConfig\s*\{"), ("Topic", "GroupTopics")),
+    # AWS SDK for Go: &sqs.SendMessageInput{QueueUrl: aws.String(url)}
+    ("publish", "sqs", re.compile(r"\bSendMessage(?:Batch)?Input\s*\{"), ("QueueUrl",)),
+    ("subscribe", "sqs", re.compile(r"\bReceiveMessageInput\s*\{"), ("QueueUrl",)),
+    ("publish", "sns", re.compile(r"\bPublish(?:Batch)?Input\s*\{"), ("TopicArn",)),
+    ("publish", "kinesis", re.compile(r"\bPutRecords?Input\s*\{"), ("StreamName",)),
+    ("subscribe", "kinesis", re.compile(r"\bGetShardIteratorInput\s*\{"), ("StreamName",)),
 ]
 # A sarama consumer group takes the topics as its second argument: group.Consume(ctx, []string{...}, handler).
 GROUP = re.compile(r"\.Consume\s*\(\s*\w+\s*,")
@@ -97,6 +201,18 @@ QUEUE_VAR = [
     re.compile(r"""\b(?:var|let|const)\s+(\w+)\s*=\s*(?:await\s+)?[\w.]+\.(?:QueueDeclare|QueueDeclareAsync)\(\s*(?:queue:\s*)?([^,()]+?)\s*[,)]"""),
 ]
 QUEUE_NAME = re.compile(r"^(\w+)\.(?:Name|QueueName|queue|method\.queue)$")
+# Tur 6d: names built once and used later: Pub/Sub paths, SQS queue URL lookups, queue objects.
+ALIAS = [
+    re.compile(r"""\b(\w+)\s*(?::\s*[\w.<>]+\s*)?:?=\s*((?:[\w.]+\.)?(?:topic_path|subscription_path)\s*\([^()\n]*\))"""),
+    re.compile(r"""\b(\w+)\s*(?::\s*[\w.<>]+\s*)?:?=\s*((?:\w+\.)*(?:TopicName|ProjectTopicName|SubscriptionName|"""
+               r"""ProjectSubscriptionName)\.(?:of|Of|FromProjectTopic|FromProjectSubscription|Format)\s*\([^()\n]*\))"""),
+    re.compile(r"""\b(\w+)\s*=\s*(?:await\s+)?[\w.]+\.get_queue_(?:url|by_name)\(\s*QueueName\s*=\s*([^,()\n]+?)\s*\)"""),
+    re.compile(r"""\{\s*(QueueUrl)\s*\}\s*=\s*await\s+[\w.]+\.send\(\s*new\s+GetQueueUrlCommand\(\s*\{\s*QueueName\s*:\s*([^,}\n]+?)\s*[,}]"""),
+    re.compile(r"""\b(\w+)\s*,\s*\w+\s*:?=\s*[\w.]+\.GetQueueUrl\([^&\n]*&\w+\.GetQueueUrlInput\s*\{\s*QueueName:\s*([^,}\n]+?)\s*[,}]"""),
+]
+WRAPPER = re.compile(r"^(?:aws\.String|aws\.ToString|String|str|ptr\.String|Some|to_string)\s*\((.*)\)$", re.S)
+PATH_CALL = re.compile(r"^(?:[\w.]+\.)?(?:topic_path|subscription_path|of|Of|FromProjectTopic|FromProjectSubscription|Format)\s*\(")
+TERRAFORM = re.compile(r'^\s*resource\s+"(\w+)"\s+"([\w-]+)"\s*\{', re.M)
 AMBIGUOUS = object()
 
 
@@ -153,7 +269,10 @@ def prop(obj, name):
     if not (obj and obj.startswith("{")):
         return None
     m = re.search(rf"\b{name}\s*:\s*((?:\[[^\]]*\])|[^,}}]+)", obj)
-    return m.group(1).strip() if m else None
+    if m:
+        return m.group(1).strip()
+    shorthand = re.search(rf"[{{,]\s*({name})\s*(?=[,}}])", obj)  # {{ QueueUrl, ... }}
+    return shorthand.group(1) if shorthand else None
 
 
 def items(token):
@@ -174,6 +293,7 @@ class Service:
         self.env_constants = {}
         self.properties = {}
         self.queues = {}  # variable -> the token of the queue name it was declared with
+        self.aliases = {}  # variable -> the token it was built from (a Pub/Sub path, an SQS queue URL lookup)
 
     def constant(self, name, value):
         previous = self.constants.get(name)
@@ -195,6 +315,7 @@ class Brokers:
         self.scan = {key: [] for key in ("publications", "subscriptions", "unresolved")}
         self.bindings = defaultdict(lambda: defaultdict(set))  # service -> queue -> topics
         self.consumers = []  # (site, queue)
+        self.routes = {}  # subscribed identity -> identities it also receives (SNS -> SQS, Pub/Sub subscription)
         self.files = files
         for service, path, text in files:
             self.learn(service, path, text)
@@ -227,6 +348,9 @@ class Brokers:
         for pattern in QUEUE_VAR:
             for m in pattern.finditer(text):
                 known.queues.setdefault(m.group(1), m.group(2))
+        for pattern in ALIAS:
+            for m in pattern.finditer(text):
+                known.aliases.setdefault(m.group(1), m.group(2))
         for m in ENV_CONSTANT.finditer(text):
             env = self.env_read(m.group(2))
             if env:
@@ -258,6 +382,16 @@ class Brokers:
         env = self.env_read(token)
         if env:
             return self.environment(service, env, site)
+        wrapped = WRAPPER.match(token)
+        if wrapped:
+            return self.value(service, wrapped.group(1), site, depth + 1)
+        if PATH_CALL.match(token):
+            args, _ = arguments(token, token.index("(") + 1)
+            return self.value(service, args[-1], site, depth + 1) if args else (None, "dynamic-topic")
+        known = self.services[service]
+        head = re.split(r"\.", token.lstrip("*&"))[0]
+        if head in known.aliases and (head == token.lstrip("*&") or re.search(r"\.(?:QueueUrl|QueueURL)$", token)):
+            return self.value(service, known.aliases[head], site, depth + 1)
         queue = QUEUE_NAME.match(token)
         if queue and queue.group(1) in self.services[service].queues:
             return self.value(service, self.services[service].queues[queue.group(1)], site, depth + 1)
@@ -303,8 +437,12 @@ class Brokers:
             return default, "default"
         return None, "config-value-missing"
 
-    def emit(self, role, service, site, token, how=None):
+    def emit(self, role, service, site, token, how=None, prefix=""):
         topic, how = self.value(service, token, site) if how is None else (token, how)
+        if topic is not None and prefix:
+            topic = named(prefix, topic)
+            if topic is None:
+                how = "dynamic-topic"
         if topic is None:
             self.scan["unresolved"].append(dict(site, kind="event", role=role, target=token[:80], reason=how))
             return None
@@ -339,15 +477,17 @@ class Brokers:
                 return lo + 1
 
             site_of = lambda offset: dict(service=service, file=str(path), line=line_of(offset))  # noqa: E731
+            for role, library, pattern, names in STRUCTS:
+                if library not in libraries:
+                    continue
+                for m in pattern.finditer(text):
+                    fields, _ = arguments(text, m.end())  # the struct's fields, nested braces kept whole
+                    for field in fields:
+                        pair = re.match(r"^(\w+)\s*:\s*(.+)$", field, re.S)
+                        if pair and pair.group(1) in names:
+                            for token in items(pair.group(2).lstrip("&* ")):
+                                self.emit(role, service, site_of(m.start()), token, prefix=PREFIX.get(library, ""))
             if "kafka" in libraries:
-                for role, pattern, names in STRUCTS:
-                    for m in pattern.finditer(text):
-                        fields, _ = arguments(text, m.end())  # the struct's fields, nested braces kept whole
-                        for field in fields:
-                            named = re.match(r"^(\w+)\s*:\s*(.+)$", field, re.S)
-                            if named and named.group(1) in names:
-                                for token in items(named.group(2).lstrip("&* ")):
-                                    self.emit(role, service, site_of(m.start()), token)
                 for m in GROUP.finditer(text):
                     args, _ = arguments(text, text.index("(", m.start()) + 1)
                     if len(args) >= 2 and re.match(r"^(\[\]string\s*\{|\[)", args[1]):
@@ -357,7 +497,10 @@ class Brokers:
                 if library not in libraries:
                     continue
                 for m in re.finditer(call, text):
-                    args, _ = arguments(text, m.end())
+                    args, end = arguments(text, m.end())
+                    if library in PREFIX:
+                        self.generic(role, library, spec, args, service, site_of(m.start()), text, m, end)
+                        continue
                     if not args:
                         continue
                     self.call(role, library, spec, args, service, site_of(m.start()), path)
@@ -370,7 +513,96 @@ class Brokers:
                 continue
             for topic in sorted({rabbit("", queue)} | self.bindings[service][queue]):
                 self.scan["subscriptions"].append(dict(site, topic=topic, via="broker-client", resolvedBy=how))
+        self.bind_and_expand()
         return self.scan
+
+    def bind_and_expand(self):
+        """SNS topics reach the SQS queues subscribed to them, Pub/Sub subscriptions their topic, and a NATS
+        wildcard subscription every published subject it matches."""
+        extra = []
+        for entry in self.scan["subscriptions"]:
+            for topic in sorted(self.routes.get(entry["topic"], ())):
+                extra.append(dict(entry, topic=topic, via="broker-binding"))
+        published = {e["topic"] for e in self.scan["publications"] if e["topic"].startswith("nats:")}
+        for entry in self.scan["subscriptions"]:
+            subject = entry["topic"]
+            if subject.startswith("nats:") and ("*" in subject or subject.endswith(">")):
+                for topic in sorted(t for t in published if nats_match(subject[5:], t[5:])):
+                    extra.append(dict(entry, topic=topic, via="nats-wildcard"))
+        self.scan["subscriptions"].extend(extra)
+
+    def generic(self, role, library, spec, args, service, site, text, match, end):
+        """SQS, SNS, Kinesis, Pub/Sub, NATS, Event Hubs and Service Bus calls (Tur 6d)."""
+        after = text[end + 1:end + 400] if end > match.end() or args else ""
+        if spec.get("within") and not re.search(spec["within"], text):
+            return
+        if spec.get("follow") and not re.match(spec["follow"], after):
+            return
+        if spec.get("ahead") and not re.search(spec["ahead"], after[:300]):
+            return
+        if spec.get("sns_bind"):
+            values = {k: pick(args, None, k) or prop(args[0] if args else "", k) for k in ("TopicArn", "Protocol", "Endpoint")}
+            protocol, _ = self.value(service, values["Protocol"] or "", site)
+            if protocol == "sqs" and values["TopicArn"] and values["Endpoint"]:
+                topic, _ = self.value(service, values["TopicArn"], site)
+                queue, _ = self.value(service, values["Endpoint"], site)
+                if topic and queue:
+                    self.routes.setdefault(named("sqs:", queue), set()).add(named("sns:", topic))
+            return
+        if spec.get("pubsub_bind"):
+            request = pick(args, None, "request")
+            if request and request.startswith("{"):
+                sub = re.search(r"""["']name["']\s*:\s*([^,}]+)""", request)
+                top = re.search(r"""["']topic["']\s*:\s*([^,}]+)""", request)
+                sub, top = (sub.group(1).strip() if sub else None), (top.group(1).strip() if top else None)
+            else:
+                sub, top = pick(args, 0, "name"), pick(args, 1, "topic")
+            self.pubsub_route(service, site, sub, top)
+            return
+        if spec.get("pubsub_chain"):
+            chained = re.match(r"^\s*\.\s*subscription\s*\(", after)
+            if chained and args:
+                inner, _ = arguments(after, chained.end())
+                if inner:
+                    self.pubsub_route(service, site, inner[0], args[0])
+            return
+        token = None
+        if spec.get("initializer"):
+            for field in args:
+                pair = re.match(rf"^{re.escape(spec['prop'])}\s*=\s*(.+)$", field, re.S)
+                if pair:
+                    token = pair.group(1).strip()
+        else:
+            if spec.get("kw"):
+                token = pick(args, None, spec["kw"])
+            if token is None and spec.get("alt"):
+                token = pick(args, None, spec["alt"])
+            if token is None and spec.get("pos") is not None:
+                token = pick(args, spec["pos"], None)
+            if token is not None and spec.get("prop"):
+                if token.startswith("{"):
+                    token = prop(token, spec["prop"])
+                elif spec.get("object"):
+                    token = None if re.match(r"^[A-Za-z_$][\w$]*$", token) and not spec.get("kw") else token
+            if token is None and spec.get("receiver"):
+                receiver = re.search(r"(\w+)\s*\.\s*$", text[max(0, match.start() - 60):match.start() + 1])
+                known = self.services[service].aliases
+                if receiver and receiver.group(1) in known:
+                    token = known[receiver.group(1)]
+        if token is None or token.startswith(("{", "[", "(", "new ")) or token in ("", "nil", "null", "None"):
+            return
+        if spec.get("plain") and not (STRING.match(token) or re.match(r"^[\w.$:]+$", token)):
+            return  # a lambda or an expression: not a broker name
+        prefix = "pubsub-subscription:" if spec.get("subscription") else PREFIX[library]
+        self.emit(role, service, site, token, prefix=prefix)
+
+    def pubsub_route(self, service, site, subscription, topic):
+        if not subscription or not topic:
+            return
+        sub, _ = self.value(service, subscription, site)
+        top, _ = self.value(service, topic, site)
+        if sub and top:
+            self.routes.setdefault(named("pubsub-subscription:", sub), set()).add(named("pubsub:", top))
 
     def call(self, role, library, spec, args, service, site, path):
         if library == "kafka":
@@ -434,6 +666,78 @@ def rabbit(exchange, key):
     return "rabbitmq:" + json.dumps([exchange, key], ensure_ascii=False, separators=(",", ":"))
 
 
-def analyze(index, files, env_value):
-    """files: (service, path, text) for every code and configuration file of the services."""
-    return Brokers(index, files, env_value).run()
+def named(prefix, name):
+    """The identity of a broker name: queue URLs and ARNs reduced to the name, Pub/Sub paths to the last part."""
+    name = str(name).strip()
+    if not name or "${" in name or "{" in name:
+        return None
+    if prefix in ("sqs:", "sns:", "kinesis:"):
+        if "://" in name:
+            name = name.rstrip("/").rsplit("/", 1)[-1]
+        elif name.startswith("arn:"):
+            name = name.rsplit(":", 1)[-1]
+            if prefix == "kinesis:" and name.startswith("stream/"):
+                name = name[len("stream/"):]
+    if prefix.startswith("pubsub") and "/" in name:
+        name = name.rsplit("/", 1)[-1]
+    return prefix + name if not name.startswith(prefix) else name
+
+
+def nats_match(pattern, subject):
+    """NATS subject matching: * is one token, > is one or more trailing tokens."""
+    want, have = pattern.split("."), subject.split(".")
+    for i, token in enumerate(want):
+        if token == ">":
+            return len(have) > i
+        if i >= len(have) or (token != "*" and token != have[i]):
+            return False
+    return len(want) == len(have)
+
+
+def terraform(texts):
+    """SNS → SQS subscriptions and Pub/Sub subscription → topic from Terraform files (static reading only)."""
+    names, blocks = {}, []
+    for path, text in texts:
+        for m in TERRAFORM.finditer(text):
+            body, _ = arguments(text, m.end())
+            attrs = {}
+            for line in "\n".join(body).splitlines():
+                pair = re.match(r"^\s*(\w+)\s*=\s*(.+?)\s*$", line)
+                if pair:
+                    attrs.setdefault(pair.group(1), pair.group(2))
+            literal = STRING.match(attrs.get("name", ""))
+            names[(m.group(1), m.group(2))] = literal.group(2) if literal else m.group(2)
+            blocks.append((m.group(1), attrs))
+
+    def resolve(token, kinds):
+        token = (token or "").strip()
+        literal = STRING.match(token)
+        if literal:
+            return literal.group(2)
+        ref = re.match(r"^(\w+)\.([\w-]+)\.(?:arn|id|name|url)$", token)
+        if ref and ref.group(1) in kinds:
+            return names.get((ref.group(1), ref.group(2)))
+        return None
+    routes = {}
+    for kind, attrs in blocks:
+        if kind == "aws_sns_topic_subscription" and STRING.match(attrs.get("protocol", "")) and \
+                STRING.match(attrs["protocol"]).group(2) == "sqs":
+            topic = resolve(attrs.get("topic_arn"), {"aws_sns_topic"})
+            queue = resolve(attrs.get("endpoint"), {"aws_sqs_queue"})
+            if topic and queue:
+                routes.setdefault(named("sqs:", queue), set()).add(named("sns:", topic))
+        elif kind == "google_pubsub_subscription":
+            topic = resolve(attrs.get("topic"), {"google_pubsub_topic"})
+            literal = STRING.match(attrs.get("name", ""))
+            if topic and literal:
+                routes.setdefault(named("pubsub-subscription:", literal.group(2)), set()).add(named("pubsub:", topic))
+    return routes
+
+
+def analyze(index, files, env_value, infrastructure=()):
+    """files: (service, path, text) for every code and configuration file of the services; infrastructure:
+    (path, text) of Terraform files under the configuration roots."""
+    brokers = Brokers(index, files, env_value)
+    for key, topics in terraform(infrastructure).items():
+        brokers.routes.setdefault(key, set()).update(topics)
+    return brokers.run()

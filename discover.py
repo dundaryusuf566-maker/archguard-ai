@@ -41,7 +41,7 @@ LANGUAGES = {
     "--producers": ("go", {".go"}, set()),
     "--consumers": ("typescript", {".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"}, {"package.json"}),
     "--python-root": ("python", {".py"}, {"pyproject.toml", "setup.py", "setup.cfg", "requirements.txt", "Pipfile"}),
-    "--java-root": ("java", {".java"}, {"pom.xml", "build.gradle", "build.gradle.kts"}),
+    "--java-root": ("java", {".java", ".kt"}, {"pom.xml", "build.gradle", "build.gradle.kts"}),
     "--csharp-root": ("csharp", {".cs"}, set()),
     "--rust-root": ("rust", {".rs"}, {"Cargo.toml"}),
 }

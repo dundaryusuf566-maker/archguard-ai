@@ -190,7 +190,7 @@ class Snapshot:
                     self.configs.append((name, cfg, commit, directory))
                 else:
                     suffix = {"go": ".go", "python": ".py", "typescript": ag.JS_SUFFIXES,
-                              "java": ".java", "rust": ".rs", "csharp": ".cs"}[kind]
+                              "java": (".java", ".kt"), "rust": ".rs", "csharp": ".cs"}[kind]
                     paths = ag.git(repo, "ls-tree", "-rz", "--name-only", tree).decode().split("\0")
                     for path in paths:
                         parts = path.split("/")

@@ -21,6 +21,7 @@ import schema_formats
 from schema_formats import CONTRACT_SUFFIXES
 from python_analysis import scan_python
 from java_analysis import scan_java
+from kotlin_analysis import scan_kotlin
 from csharp_analysis import scan_csharp
 from rust_analysis import scan_rust
 
@@ -172,6 +173,7 @@ def scan_services(consumers, producers, event_id="", fields=(), *, python_root=N
         scans.append(scan_python(python_root, event_id, fields))
     if java_root is not None:
         scans.append(scan_java(java_root, event_id, fields))
+        scans.append(scan_kotlin(java_root, event_id, fields))  # Kotlin services share the JVM root (Tur 6d)
     if csharp_root is not None:
         scans.append(scan_csharp(csharp_root, event_id, fields))
     if rust_root is not None:
@@ -311,7 +313,7 @@ def revision_scan(repo, revision, consumers, producers, event_id="", fields=(), 
         root = Path(folder)
         roots = []
         languages = ((consumers, JS_SUFFIXES), (producers, ".go"), (python_root, ".py"),
-                     (java_root, ".java"), (csharp_root, (".cs", ".csproj")), (rust_root, ".rs"))
+                     (java_root, (".java", ".kt")), (csharp_root, (".cs", ".csproj")), (rust_root, ".rs"))
         if config_roots:
             copy_tree(repo, revision, root, [d for d, _ in languages if d is not None] + list(config_roots))
             roots = [root / d if d is not None else None for d, _ in languages]
