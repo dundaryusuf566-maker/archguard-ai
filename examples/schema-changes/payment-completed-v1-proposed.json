@@ -1,0 +1,26 @@
+{
+  "$id": "urn:archguard:PaymentCompleted:v1",
+  "type": "object",
+  "properties": {
+    "paymentId": {
+      "type": "integer"
+    },
+    "currency": {
+      "type": "string",
+      "description": "Currency of the completed payment.",
+      "enum": [
+        "EUR",
+        "USD"
+      ]
+    },
+    "region": {
+      "type": "string",
+      "description": "Region of the payment."
+    }
+  },
+  "required": [
+    "paymentId",
+    "currency",
+    "region"
+  ]
+}

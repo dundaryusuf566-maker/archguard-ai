@@ -67,6 +67,30 @@ class ReportParserTest {
     }
 
     @Test
+    fun contractChangesSample() {
+        val report = sample("contract-changes.json")
+        assertEquals(listOf("enum-narrowed", "type-changed", "required-added"), report.findings.map { it.change })
+        val currency = report.findings.first()
+        assertEquals(listOf("replay"), currency.breaks)
+        assertEquals("FULL", currency.mode)
+        assertTrue(currency.blocking)
+        assertTrue(currency.advice.isNotEmpty())
+        assertEquals(listOf("billing"), currency.consumers.map { it.service })
+        val id = report.findings[1]
+        assertEquals("string \u2192 integer", id.detail)
+        assertEquals(listOf("consumers", "replay"), id.breaks)
+    }
+
+    @Test
+    fun olderReportsDefaultToBlocking() {
+        val report = ReportParser.parse("""{"result": "FAILED", "findings": [{"contract": "c", "field": "f", "change": "removed"}]}""")
+        val finding = report.findings.single()
+        assertTrue(finding.blocking)
+        assertTrue(finding.breaks.isEmpty())
+        assertEquals("", finding.detail)
+    }
+
+    @Test
     fun minimalAndMissingParts() {
         val report = ReportParser.parse("""{"result": "PASSED"}""")
         assertTrue(report.passed)

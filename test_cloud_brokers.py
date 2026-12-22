@@ -177,6 +177,8 @@ resource "google_pubsub_subscription" "recommend" {
 class CloudBrokerTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        if config_links.yaml_module() is None:
+            raise unittest.SkipTest("PyYAML yok: python tools/project.py api")
         cls.tmp = tempfile.TemporaryDirectory()
         base = Path(cls.tmp.name).resolve()
         src = base / "src"

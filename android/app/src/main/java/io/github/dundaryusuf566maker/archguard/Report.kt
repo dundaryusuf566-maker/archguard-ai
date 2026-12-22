@@ -9,7 +9,7 @@ data class Location(val service: String, val file: String, val line: Int?) {
     val place: String get() = if (line != null && line > 0) "$file:$line" else file
 }
 
-/** One broken contract field (a JSON report's "findings" entry). */
+/** One contract change (a JSON report's "findings" entry). */
 data class Finding(
     val contract: String,
     val field: String,
@@ -21,6 +21,16 @@ data class Finding(
     val direct: List<String>,
     /** Every reachable service and its distance (1 = reads the field directly). */
     val degrees: Map<String, Int>,
+    /** "string → integer", "maxLength 40 → 20", "possible rename: city → town" (schema_compat). */
+    val detail: String = "",
+    /** Which side the change breaks: "consumers" (existing readers), "replay" (old events). */
+    val breaks: List<String> = emptyList(),
+    /** The compatibility mode that judged it (FULL, FORWARD, BACKWARD, NONE). */
+    val mode: String = "",
+    /** False when the mode lets the change through; it is still reported. */
+    val blocking: Boolean = true,
+    /** What to do about it (repair.manual). */
+    val advice: String = "",
 )
 
 /** One line of evidence for a link: who the line belongs to and, for an event topic, how its name was resolved. */
@@ -157,6 +167,11 @@ object ReportParser {
             consumers = objects(o.optJSONArray("consumers")).map(::location),
             direct = strings(impact?.optJSONArray("direct")),
             degrees = degrees.toList().sortedWith(compareBy({ it.second }, { it.first })).toMap(),
+            detail = o.optString("detail"),
+            breaks = strings(o.optJSONArray("breaks")),
+            mode = o.optString("mode"),
+            blocking = if (o.has("blocking")) o.optBoolean("blocking", true) else true,
+            advice = o.optJSONObject("repair")?.optString("manual").orEmpty(),
         )
     }
 

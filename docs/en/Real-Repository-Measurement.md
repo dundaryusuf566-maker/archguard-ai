@@ -1,6 +1,17 @@
-# Real repository measurement · Tur 1 and Tur 6b
+# Real repository measurement · Tur 1, Tur 6b and Tur 6d
 
 Turkish original: [docs/Gercek-Depo-Olcumu.md](../Gercek-Depo-Olcumu.md)
+
+## Tur 6d · Roots found by `archguard init` (22 December 2026)
+
+Question: if a user does not write the root folders by hand, does ArchGuard reach the same result? `python tools/real_repo_eval.py --discover` finds the roots and the configuration folder of each repository with `archguard init` and runs the same measurement; the result is `lab-local/real-repos-discover.json`.
+
+| | Hand-written roots | `archguard init` roots |
+|---|---|---|
+| True links (9 repositories) | 111 | 111 |
+| Found | 91 (82.0%) | 91 (82.0%) |
+
+In all nine repositories `init` chose the same root as the hand-written one for every language (for bank-of-anthos it first chose `src/ledger` for Java; the clash of service names with the measurement's naming showed it, the scoring was changed to "meaningful names + services named − generic names" with a preference for the root the other languages share, and measured again). There is no held-out repository in this measurement: the nine repositories were seen while `init` was developed. The new brokers (SQS, Pub/Sub, NATS, Event Hubs, Service Bus) and Kotlin have not been measured on a real repository yet (known limitations K9, K10).
 
 ## Tur 6b · Topic names, PR mode and a new held-out measurement (22 December 2026)
 

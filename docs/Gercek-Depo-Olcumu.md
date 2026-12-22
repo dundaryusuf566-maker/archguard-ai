@@ -1,4 +1,16 @@
-# Gerçek depo ölçümü · Tur 1 ve Tur 6b
+# Gerçek depo ölçümü · Tur 1, Tur 6b ve Tur 6d
+
+## Tur 6d · Kökleri `archguard init` buldu (22 Aralık 2026)
+
+Soru: bir kullanıcı kök klasörleri elle yazmasa, ArchGuard aynı sonucu bulur mu? `python tools/real_repo_eval.py --discover` her depoda `archguard init` ile kökleri ve yapılandırma klasörünü bulup aynı ölçümü yapar; sonuç `lab-local/real-repos-discover.json`.
+
+| | Elle yazılan kökler | `archguard init` kökleri |
+|---|---|---|
+| Doğru bağ (9 depo) | 111 | 111 |
+| Bulunan | 91 (%82,0) | 91 (%82,0) |
+
+Dokuz deponun dokuzunda `init` her dil için elle yazılan kökün aynısını seçti (bank-of-anthos'ta Java için ilk denemede `src/ledger` seçiyordu; servis adlarının ölçüm kuralıyla çakışmasıyla görüldü, puanlama "anlamlı ad sayısı + adlandırılan servis − genel adlar" ve dillerin ortak kökü yeğlenecek şekilde düzeltildi, sonra yeniden ölçüldü). Bu ölçümde ayrılmış depo yok: dokuz depo `init` geliştirilirken görüldü. Yeni mesaj sistemleri (SQS, Pub/Sub, NATS, Event Hubs, Service Bus) ve Kotlin için gerçek depoda ölçüm henüz yapılmadı (bilinen sınır K9, K10).
+
 
 ## Tur 6b · Konu adları, PR kipi ve yeni ayrılmış ölçüm (22 Aralık 2026)
 

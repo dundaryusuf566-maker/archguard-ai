@@ -77,7 +77,8 @@ private enum class Section(val label: Int) {
     COVERAGE(R.string.section_coverage),
 }
 
-private val SAMPLES = listOf("samples/payment-contract.json", "samples/architecture-cycle.json", "samples/dynamic-topics.json")
+private val SAMPLES = listOf("samples/payment-contract.json", "samples/contract-changes.json",
+    "samples/architecture-cycle.json", "samples/dynamic-topics.json")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -503,7 +504,19 @@ private fun FindingCard(finding: Finding) {
                 modifier = Modifier.semantics { heading() },
             )
             Code(finding.contract)
+            if (finding.detail.isNotEmpty()) Code(finding.detail)
+            finding.breaks.forEach { side ->
+                Text(
+                    stringResource(if (side == "replay") R.string.breaks_replay else R.string.breaks_consumers),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (finding.blocking) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (!finding.blocking) {
+                Text(stringResource(R.string.finding_not_blocking, finding.mode), style = MaterialTheme.typography.bodyMedium)
+            }
             if (finding.rule.isNotEmpty()) Text(stringResource(R.string.finding_rule, finding.rule), style = MaterialTheme.typography.bodyMedium)
+            if (finding.advice.isNotEmpty()) Text(stringResource(R.string.finding_advice, finding.advice), style = MaterialTheme.typography.bodyMedium)
             if (finding.direct.isNotEmpty()) {
                 Text(stringResource(R.string.finding_direct, finding.direct.joinToString(", ")), style = MaterialTheme.typography.bodyMedium)
             }
@@ -729,15 +742,24 @@ private fun ExternalCard(item: External) {
     }
 }
 
-/** rabbitmq:["exchange","key"] as text a person reads; Kafka topics and other targets unchanged. */
+/** Broker identities as text a person reads: rabbitmq:["exchange","key"], sqs:orders, nats:a.b; Kafka topics
+ * and other targets unchanged. */
 @Composable
 private fun topicLabel(target: String): String {
+    val broker = BROKERS.firstOrNull { target.startsWith(it.first) }
+    if (broker != null) return stringResource(broker.second, target.removePrefix(broker.first))
     if (!target.startsWith("rabbitmq:")) return target
     val parts = Regex("\"((?:[^\"\\\\]|\\\\.)*)\"").findAll(target.removePrefix("rabbitmq:")).map { it.groupValues[1] }.toList()
     if (parts.size != 2) return target
     return if (parts[0].isEmpty()) stringResource(R.string.rabbit_queue, parts[1])
     else stringResource(R.string.rabbit_exchange, parts[0], parts[1])
 }
+
+private val BROKERS = listOf(
+    "sqs:" to R.string.broker_sqs, "sns:" to R.string.broker_sns, "kinesis:" to R.string.broker_kinesis,
+    "pubsub-subscription:" to R.string.broker_pubsub_subscription, "pubsub:" to R.string.broker_pubsub,
+    "nats:" to R.string.broker_nats, "eventhubs:" to R.string.broker_eventhubs, "servicebus:" to R.string.broker_servicebus,
+)
 
 @Composable
 private fun resolvedLabel(how: String): String = when (how) {
@@ -774,6 +796,24 @@ private fun changeLabel(change: String): String = when (change) {
     "rename" -> stringResource(R.string.change_rename)
     "now-required" -> stringResource(R.string.change_now_required)
     "optional-add" -> stringResource(R.string.change_optional_add)
+    "type-changed" -> stringResource(R.string.change_type)
+    "type-narrowed" -> stringResource(R.string.change_type_narrowed)
+    "type-widened" -> stringResource(R.string.change_type_widened)
+    "required-added" -> stringResource(R.string.change_now_required)
+    "nullable-added" -> stringResource(R.string.change_nullable_added)
+    "nullable-removed" -> stringResource(R.string.change_nullable_removed)
+    "enum-narrowed" -> stringResource(R.string.change_enum_narrowed)
+    "enum-widened" -> stringResource(R.string.change_enum_widened)
+    "constraint-tightened" -> stringResource(R.string.change_constraint_tightened)
+    "constraint-loosened" -> stringResource(R.string.change_constraint_loosened)
+    "property-removed", "field-removed" -> stringResource(R.string.change_removed)
+    "property-added" -> stringResource(R.string.change_property_added)
+    "closed" -> stringResource(R.string.change_closed)
+    "opened" -> stringResource(R.string.change_opened)
+    "field-number-changed" -> stringResource(R.string.change_number_changed)
+    "number-reused" -> stringResource(R.string.change_number_reused)
+    "field-renamed" -> stringResource(R.string.change_rename)
+    "unverified" -> stringResource(R.string.change_unverified)
     else -> change
 }
 

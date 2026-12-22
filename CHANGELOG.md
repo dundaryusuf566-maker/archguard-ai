@@ -2,6 +2,19 @@
 
 ## Yayımlanmamış · 0.13.0-rc.1 sonrası
 
+### Tur 6d · Derinlik: tam sözleşme uyumluluğu, tek komutla kurulum, yeni biçimler, mesaj sistemleri ve Kotlin
+
+- **Tam olay sözleşmesi uyumluluğu** (`schema_compat.py`): önceki denetim yalnızca zorunlu alan kaybını yakalıyordu (listede yazılı değildi, değerlendirmede fark edildi). Şimdi tür, iç içe nesne, dizi, izin verilen değer, sayı/uzunluk/desen kısıtları, yeni zorunlu alan, kapalı şema (`additionalProperties`) ve yerel `$ref` değişiklikleri iki yönde değerlendiriliyor: mevcut tüketicileri kırar (FORWARD) ve eski olayları okuyamaz (BACKWARD). Kip FULL (varsayılan), FORWARD, BACKWARD veya NONE; sözleşmede `x-archguard-compatibility`, komutta `--compatibility`. Her bulgu ayrıntı (`string → integer`), kırılan taraf, kip, engelleyip engellemediği ve ne yapılacağı ile yazılıyor; olası yeniden adlandırma gösteriliyor. Desteklenmeyen yapıdaki (`oneOf` vb.) değişiklik "doğrulanamadı" olarak engelliyor, sessizce geçmiyor.
+- **Yeni sözleşme biçimleri** (`schema_formats.py`): Avro (`.avsc`; takma ad yeniden adlandırma, enum varsayılanı, int→long gibi yükseltmeler), AsyncAPI 2.x ve 3.x (kanal başına ileti, JSON Schema veya Avro yük), Protobuf (alan numarası değişimi, numaranın başka alana verilmesi, `reserved`, kablo türleri). PR kipi bu dosyaları da okuyor; `--contracts` birden çok kez verilebiliyor; `--topics` Avro/Protobuf tür adını koddaki konuya eşliyor.
+- **`archguard init` ve `archguard scan`** (`discover.py`): depoyu okuyup dil köklerini, servisleri, yapılandırma ve sözleşme klasörlerini buluyor; `archguard.json` ve taslak politika yazıyor (yapılandırmanın tanımladığı kodsuz servisler dahil). `scan` tek komutla JSON, SARIF, etki haritası ve panel üretiyor; `--base` ile PR kipi. Dokuz gerçek depoda `init` kökleri elle yazılanlarla aynı (bulunan bağ %82,0, iki yolda eşit; `real_repo_eval.py --discover`).
+- **Yeni mesaj sistemleri** (`broker_links.py`): AWS SQS, SNS, Kinesis, Google Pub/Sub, NATS (joker abonelikler), Azure Event Hubs ve Service Bus; boto3, AWS SDK (JS v2/v3, Go v1/v2, Java v1/v2, .NET, Rust), Spring Cloud AWS. SNS → SQS ve Pub/Sub aboneliği → konu bağları koddan ve Terraform'dan.
+- **Kotlin**: JVM kökündeki Kotlin servisleri (içe aktarma, RestTemplate/WebClient/Ktor, `@FeignClient`, Spring ve Ktor yolları, `@KafkaListener`, `kafkaTemplate.send`, dinleyicinin alan okumaları).
+- **JavaScript**: Node.js analizi `.js`, `.mjs`, `.cjs`, `.jsx`, `.tsx` ve CommonJS `require` okuyor (önceden yalnızca `.ts`).
+- **Android görüntüleyici**: sözleşme bulgularında ayrıntı, kırılan taraf, kip, engellemeyen bulgu notu ve öneri; yeni değişiklik türleri ve mesaj sistemi adları iki dilde; yeni örnek rapor "contract-changes".
+- **Komut yardımı**: `archguard` her komutu açıklamasıyla listeliyor.
+- **Düzeltmeler**: SARIF dönüştürücüsü katmanı olmayan serviste çöküyordu; `--architecture` tek başına (sözleşme çifti olmadan) kabul ediliyor.
+- Bilinen sınırlar K8–K11 eklendi; iki kapanan sınır "Kapandı" bölümünde.
+
 ### Tur 6c · Android görüntüleyicide dinamik bağlantı ayrıntıları
 
 - **Kanıt:** ihlal ve bağlantı kartlarında kod satırının yanında bağı kuran yapılandırma satırı; olay bağlarında yayımlayan ve abone, konu adının nasıl çözüldüğüyle. Mimari bölümü artık bütün bağlantıları da listeliyor.

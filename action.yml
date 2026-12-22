@@ -5,13 +5,19 @@
 #     with: { fetch-depth: 0 }
 #   - uses: dundaryusuf566-maker/archguard-ai@v0.14.0        # pin a tag or a commit
 #     with:
+#       command: scan                                       # archguard.json, or what archguard init finds
+#       args: --base origin/${{ github.base_ref }}          # only what the pull request changes
+#
+# or, with every root given by hand:
+#
+#     with:
 #       args: contracts/published.json contracts/proposed.json --consumers services --producers services
 #             --architecture architecture.json --sarif-out archguard.sarif
 #
 # Nothing is written anywhere except the files you ask for in `args` (e.g. --json-out, --sarif-out). To post a
 # PR comment or upload SARIF, add the separate steps shown in .github/workflows/archguard.yml.
 name: ArchGuard AI
-description: Catch breaking architecture and contract changes in Go, TypeScript, Python, Java, C# and Rust services.
+description: Catch breaking architecture and contract changes in Go, TypeScript, Python, Java, Kotlin, C# and Rust services.
 author: Yusuf Dündar
 branding:
   icon: shield
@@ -19,9 +25,10 @@ branding:
 inputs:
   args:
     description: Arguments for the archguard command, as you would type them after `archguard <command>`.
-    required: true
+    required: false
+    default: ""
   command:
-    description: "archguard subcommand: check (files) or pr (two commits)."
+    description: "archguard subcommand: check (files), pr (two commits) or scan (archguard.json, or what archguard init finds; reports in archguard-report/)."
     default: check
   profile:
     description: "core: Go, TypeScript, Python, Java and contracts. full: also C#, Rust, API contracts and batch moves."

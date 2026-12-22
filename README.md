@@ -1,8 +1,8 @@
 # ArchGuard AI
 
-**Go, TypeScript, Python, Java, C# ve Rust servislerinde mimari değişiklikleri ve sözleşme risklerini PR öncesinde inceleyin.**
+**Go, TypeScript/JavaScript, Python, Java/Kotlin, C# ve Rust servislerinde mimari değişiklikleri ve sözleşme risklerini PR öncesinde inceleyin.**
 
-ArchGuard AI, altı dilin kaynaklarını AST üzerinden tarar. Olay, HTTP ve modül bağımlılıklarını servis kataloğuyla eşleştirir. Katman ihlallerini, yasak bağlantıları ve döngüleri raporlar. Zorunlu sözleşme alanlarındaki değişiklikler ayrı değerlendirilir. Yerel pilot için Atlassian hesabı, Forge CLI veya ödeme bilgisi gerekmez.
+ArchGuard AI, altı dilin kaynaklarını AST üzerinden tarar. Olay, HTTP ve modül bağımlılıklarını servis kataloğuyla eşleştirir. Katman ihlallerini, yasak bağlantıları ve döngüleri raporlar. Olay sözleşmelerindeki (JSON Schema, Avro, AsyncAPI, Protobuf) her değişikliği bir şema kaydının (schema registry) yaptığı gibi iki yönde değerlendirir: çalışan tüketicileri kırıyor mu, eski olaylar yeni sürümle okunabiliyor mu. Yerel pilot için Atlassian hesabı, Forge CLI veya ödeme bilgisi gerekmez.
 
 **Sürüm** · `0.13.0-rc.1` · Yerel sürüm adayı · [Değişiklikler](CHANGELOG.md) · [English](README.en.md) · Lisans: [Apache-2.0](LICENSE)
 
@@ -52,6 +52,20 @@ Yerel örnekleri çalıştırmak için bulut hesabı gerekmez. Aşağıdaki adre
 **Sürüm paketi** — `python tools/release.py version` sürüm numarasının `package.json`, kilit dosyası, bu README ve CHANGELOG'da aynı olduğunu denetler. `python tools/release.py package` commit'li kaynaktan, `tools/release-allowlist.txt` izin listesine göre `lab-local/release/ArchGuard-AI-<sürüm>.zip` ve `.zip.sha256` üretir. İzin listesindeki hiçbir kurala uymayan yeni dosya paketi durdurur. `python tools/release.py verify-package lab-local/release/ArchGuard-AI-<sürüm>.zip` paketi yeni klasöre açar; özeti, her dosyayı, sürümü, sır ve yerel veri yokluğunu, kritik modülleri, içe aktarmaları ve belge bağlantılarını yeniden denetler. `python tools/release.py clean-check --package <zip>` aynı paketle tam temiz kurulum yapar. `python tools/release.py handover` önceki ve yeni paketle devir provası yapar: ağ ve bulut erişimi kapalıyken örnek PR analizi, yükseltme ve geri dönüş. Push ve etiket kararı için [Yayın kararı](docs/Yayin-Karari.md). Paket imzalı değildir; ayrıntı [Bilinen sınırlar](docs/Bilinen-Sinirlar.md) O5 ve O6.
 
 **PR denetimi** — Bitbucket tetikleyicileri, olay doğrulama kuralları, PR kararının hedef daldaki güvenilen kodla verilmesi, yorum provası (`node forge/test/rehearsal.cjs`) ve canlı deneme planı: [PR doğrulaması](docs/PR-Dogrulama.md). Durum: yalnızca yerel doğrulama.
+
+## Kendi deponuzda iki komut
+
+```bash
+archguard init              # servisleri, dağıtım yapılandırmasını ve sözleşmeleri bulur; archguard.json yazar
+archguard scan              # bütün denetimler; raporlar archguard-report/ altında (JSON, SARIF, etki haritası, panel)
+archguard scan --base main  # yalnızca bu dalın değiştirdikleri, PR'daki gibi
+```
+
+`init` depoyu yalnızca okur (hiçbir şey çalıştırmaz, kurmaz) ve bulduğunu yazar: her dilin kök klasörü ve servisleri, adlandıramadığı klasörler, yapılandırma ve sözleşme klasörleri. Her servisi tek katmana koyan taslak bir mimari politikası da yazar; böylece ilk rapor uydurma ihlal olmadan bağlantıları, döngüleri ve kapsamı gösterir. Katmanlarınızı bu dosyaya ekibinizle yazın. Dokuz açık kaynak depoda `init`, ölçüm için elle yazılan köklerin aynısını seçti.
+
+**Olay sözleşmeleri:** tür, iç içe nesne, dizi, izin verilen değer, kısıt, yeni zorunlu alan, kapalı şema, Avro takma adları ve varsayılanları, Protobuf alan numaraları. Kip varsayılan olarak FULL'dur; sözleşme başına `x-archguard-compatibility` ya da `--compatibility` ile FORWARD, BACKWARD veya NONE seçilir. ArchGuard'ın doğrulayamadığı bir yapıdaki (`oneOf` vb.) değişiklik asla sessizce geçmez.
+
+**Mesaj sistemleri:** Kafka, RabbitMQ, AWS SQS, SNS ve Kinesis, Google Pub/Sub, NATS, Azure Event Hubs ve Service Bus çağrıları her dilde; konu adları sabitlerden, ortam değişkenlerinden, dağıtım yapılandırmasından, Spring özelliklerinden ve Terraform aboneliklerinden çözülür.
 
 ## İlk çalıştırma
 

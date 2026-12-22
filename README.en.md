@@ -1,8 +1,8 @@
 # ArchGuard AI
 
-**Catch breaking architecture and contract changes in Go, TypeScript, Python, Java, C# and Rust services before a pull request is merged.**
+**Catch breaking architecture and contract changes in Go, TypeScript/JavaScript, Python, Java/Kotlin, C# and Rust services before a pull request is merged.**
 
-ArchGuard reads the sources of six languages through their syntax trees, finds event, HTTP and module dependencies between services, and matches them with a service catalog. It reports layer violations, forbidden links and cycles, and treats changes to required contract fields separately. Running the local examples needs no cloud account.
+ArchGuard reads the sources of six languages through their syntax trees, finds event, HTTP and module dependencies between services, and matches them with a service catalog. It reports layer violations, forbidden links and cycles, and judges every change to an event contract (JSON Schema, Avro, AsyncAPI, Protobuf) the way a schema registry does. Running the local examples needs no cloud account.
 
 **Version** · `0.13.0-rc.1` · local release candidate · [Changes (Turkish)](CHANGELOG.md) · [Türkçe](README.md)
 
@@ -10,12 +10,25 @@ ArchGuard reads the sources of six languages through their syntax trees, finds e
 
 ## What it does
 
-- **Contract check** · A required field removed from a published event version, or made optional, fails the check. The report names every consumer line that reads the field and the services affected directly and through a chain.
+- **Contract check** · Every change between two versions of an event contract is judged in both directions: does it break the consumers already running (FORWARD), and can readers of the new version still read old, stored or replayed events (BACKWARD)? Types, nested objects, arrays, allowed values, constraints, new required fields, closed schemas, Avro aliases and defaults, Protobuf field numbers. The mode is FULL by default, per contract (`x-archguard-compatibility`) or with `--compatibility`. The report names every consumer line that reads the changed field, the services affected directly and through a chain, and what to do. A change in a construct ArchGuard cannot verify (`oneOf`, …) is never passed silently.
+- **Message brokers** · Kafka, RabbitMQ, AWS SQS, SNS and Kinesis, Google Pub/Sub, NATS, Azure Event Hubs and Service Bus client calls in every language, with topic names resolved from constants, environment variables, deployment configuration, Spring properties and Terraform subscriptions.
 - **Architecture policy** · Services are mapped to layers; the policy says which layers may depend on which. Forbidden links and cycles are reported with the calling line. Policies are versioned (`archguard.policy/v1`), merged across organization, team and repository scopes, approved by a second person and can be rolled back.
 - **Pull requests** · In PR mode only *new* violations fail the check. The analyzer, the policy and the catalog are taken from the target branch, so the PR under review cannot change the verdict.
 - **Where results go** · JSON and HTML reports, SARIF 2.1.0 for GitHub code scanning, GitLab Code Quality, one PR comment on GitHub or GitLab, Bitbucket Code Insights.
 
 ## Quick start
+
+On your own repository, two commands:
+
+```bash
+archguard init            # finds services, deployment configuration and contracts; writes archguard.json
+archguard scan            # every check; reports in archguard-report/ (JSON, SARIF, impact map, dashboard)
+archguard scan --base main   # only what this branch changes, as in a pull request
+```
+
+`init` reads the repository only (nothing is run or installed) and prints what it found: the root folder of each language and its services, folders it could not name, configuration and contract folders. It writes a draft architecture policy that puts every service in one layer, so the first report shows links, cycles and coverage without invented violations; write your layers into it with your team. On nine public repositories `init` chose the same roots as the hand-written measurement configuration.
+
+The bundled example:
 
 ```bash
 git clone https://github.com/dundaryusuf566-maker/archguard-ai.git && cd archguard-ai
@@ -83,11 +96,11 @@ See the [policy guide](docs/en/Policy-Guide.md): layers, rules, severities, scop
 | HTML pages of the review, accuracy, health, scale and readiness reports | ✓ | ✓ |
 | Forge and Jira app screens, roadmap and change history | ✓ | not yet |
 
-Messages live in `locales/en.messages.json` (1,859 messages, Python and browser pages together). The tests fail if a message in the code has no English, if placeholders differ, or if Turkish text in Python, in the browser scripts or in HTML written by Python is left outside the catalog (regular expressions and stored values are skipped on purpose and marked in the code). A browser test opens every dashboard page and the impact map in English and fails on Turkish text. A page shows the language it was built in (`ARCHGUARD_LANG`); the header list switches the dashboard and impact map between Turkish and English in the browser. Texts that came from the analysis itself (finding descriptions inside the report) stay in the language of the run. Your own data (service, team and contract names, labels in your examples) is never translated.
+Messages live in `locales/en.messages.json` (1,961 messages, Python and browser pages together). The tests fail if a message in the code has no English, if placeholders differ, or if Turkish text in Python, in the browser scripts or in HTML written by Python is left outside the catalog (regular expressions and stored values are skipped on purpose and marked in the code). A browser test opens every dashboard page and the impact map in English and fails on Turkish text. A page shows the language it was built in (`ARCHGUARD_LANG`); the header list switches the dashboard and impact map between Turkish and English in the browser. Texts that came from the analysis itself (finding descriptions inside the report) stay in the language of the run. Your own data (service, team and contract names, labels in your examples) is never translated.
 
 ## Status and limits
 
-The project is a release candidate verified on a local Windows machine, in a Linux cloud environment and in GitHub Actions on Ubuntu, Windows and macOS (386 Python and 32 Node tests, no skipped test; packaged install and rollback rehearsed). The GitHub, GitLab, Bitbucket, Jira and Confluence integrations were tested locally against recorded or simulated events; their live flows have not been run for this version. What ArchGuard cannot do today: [Known limitations](docs/en/Known-Limitations.md).
+The project is a release candidate verified on a local Windows machine, in a Linux cloud environment and in GitHub Actions on Ubuntu, Windows and macOS (432 Python and 32 Node tests, no skipped test; packaged install and rollback rehearsed). The GitHub, GitLab, Bitbucket, Jira and Confluence integrations were tested locally against recorded or simulated events; their live flows have not been run for this version. What ArchGuard cannot do today: [Known limitations](docs/en/Known-Limitations.md).
 
 ## Guides (English)
 

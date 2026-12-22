@@ -1,0 +1,431 @@
+{
+  "version": 1,
+  "findings": [
+    {
+      "contract": "urn:archguard:PaymentCompleted:v1",
+      "path": "examples/schema-changes/payment-completed-v1-proposed.json",
+      "rule": "Schema compatibility (FULL)",
+      "field": "currency",
+      "change": "enum-narrowed",
+      "detail": "only \"EUR\", \"USD\"",
+      "breaks": [
+        "replay"
+      ],
+      "mode": "FULL",
+      "blocking": true,
+      "producers": [
+        {
+          "service": "payments",
+          "file": "examples/producers/payments/publisher.go",
+          "line": 6,
+          "topic": "urn:archguard:PaymentCompleted:v1"
+        }
+      ],
+      "consumers": [
+        {
+          "field": "currency",
+          "service": "billing",
+          "file": "examples/consumers/billing/invoice-handler.ts",
+          "line": 4,
+          "topic": "urn:archguard:PaymentCompleted:v1",
+          "subscriptionLine": 3
+        }
+      ],
+      "risk": "medium",
+      "repair": {
+        "manual": "Old values remain in stored events; mark them deprecated instead of removing them."
+      },
+      "impact": {
+        "direct": [
+          "billing"
+        ],
+        "potential": {
+          "invoice": [
+            "billing",
+            "invoice"
+          ],
+          "reporting": [
+            "billing",
+            "reporting"
+          ],
+          "ledger": [
+            "billing",
+            "invoice",
+            "ledger"
+          ],
+          "notifications": [
+            "billing",
+            "invoice",
+            "ledger",
+            "notifications"
+          ]
+        },
+        "degree": {
+          "billing": 1,
+          "invoice": 2,
+          "reporting": 2,
+          "ledger": 3,
+          "notifications": 4
+        },
+        "edges": [
+          {
+            "publisher": {
+              "service": "payments",
+              "file": "examples/producers/payments/publisher.go",
+              "line": 6,
+              "topic": "urn:archguard:PaymentCompleted:v1"
+            },
+            "subscriber": {
+              "topic": "urn:archguard:PaymentCompleted:v1",
+              "service": "billing",
+              "file": "examples/consumers/billing/invoice-handler.ts",
+              "line": 3
+            }
+          },
+          {
+            "publisher": {
+              "topic": "urn:archguard:InvoiceIssued:v1",
+              "service": "billing",
+              "file": "examples/consumers/billing/invoice-handler.ts",
+              "line": 5
+            },
+            "subscriber": {
+              "topic": "urn:archguard:InvoiceIssued:v1",
+              "service": "invoice",
+              "file": "examples/consumers/invoice/store.ts",
+              "line": 3
+            }
+          },
+          {
+            "publisher": {
+              "topic": "urn:archguard:InvoiceIssued:v1",
+              "service": "billing",
+              "file": "examples/consumers/billing/invoice-handler.ts",
+              "line": 5
+            },
+            "subscriber": {
+              "topic": "urn:archguard:InvoiceIssued:v1",
+              "service": "reporting",
+              "file": "examples/consumers/reporting/aggregate.ts",
+              "line": 3
+            }
+          },
+          {
+            "publisher": {
+              "topic": "urn:archguard:InvoiceStored:v1",
+              "service": "invoice",
+              "file": "examples/consumers/invoice/store.ts",
+              "line": 5
+            },
+            "subscriber": {
+              "service": "ledger",
+              "file": "examples/producers/ledger/handler.go",
+              "line": 6,
+              "topic": "urn:archguard:InvoiceStored:v1"
+            }
+          },
+          {
+            "publisher": {
+              "service": "ledger",
+              "file": "examples/producers/ledger/handler.go",
+              "line": 9,
+              "topic": "urn:archguard:LedgerPosted:v1"
+            },
+            "subscriber": {
+              "topic": "urn:archguard:LedgerPosted:v1",
+              "service": "notifications",
+              "file": "examples/consumers/notifications/notify.ts",
+              "line": 3
+            }
+          }
+        ]
+      }
+    },
+    {
+      "contract": "urn:archguard:PaymentCompleted:v1",
+      "path": "examples/schema-changes/payment-completed-v1-proposed.json",
+      "rule": "Schema compatibility (FULL)",
+      "field": "paymentId",
+      "change": "type-changed",
+      "detail": "string → integer",
+      "breaks": [
+        "consumers",
+        "replay"
+      ],
+      "mode": "FULL",
+      "blocking": true,
+      "producers": [
+        {
+          "service": "payments",
+          "file": "examples/producers/payments/publisher.go",
+          "line": 6,
+          "topic": "urn:archguard:PaymentCompleted:v1"
+        }
+      ],
+      "consumers": [],
+      "risk": "high",
+      "repair": {
+        "manual": "Keep the old type; open a new field or a new contract version for the new type."
+      },
+      "impact": {
+        "direct": [],
+        "potential": {},
+        "degree": {},
+        "edges": []
+      }
+    },
+    {
+      "contract": "urn:archguard:PaymentCompleted:v1",
+      "path": "examples/schema-changes/payment-completed-v1-proposed.json",
+      "rule": "Schema compatibility (FULL)",
+      "field": "region",
+      "change": "required-added",
+      "detail": "",
+      "breaks": [
+        "replay"
+      ],
+      "mode": "FULL",
+      "blocking": true,
+      "producers": [
+        {
+          "service": "payments",
+          "file": "examples/producers/payments/publisher.go",
+          "line": 6,
+          "topic": "urn:archguard:PaymentCompleted:v1"
+        }
+      ],
+      "consumers": [],
+      "risk": "medium",
+      "repair": {
+        "manual": "Add the field as optional first (with a default); make it required once old events are gone."
+      },
+      "impact": {
+        "direct": [],
+        "potential": {},
+        "degree": {},
+        "edges": []
+      }
+    }
+  ],
+  "decision": {
+    "id": "ADR-017",
+    "section": 3,
+    "status": "pilot",
+    "contract": "urn:archguard:PaymentCompleted:v1",
+    "check": "preserve-required-fields",
+    "risk": "high",
+    "sha256": "eae5cdee89bc44468971a3fa7853f3371715410a01aea6c2a0e6d04d8de549f6",
+    "source": "snapshot",
+    "sourceLabel": "Local Markdown copy (examples/ADR-017.md; not synced with Confluence)"
+  },
+  "eventSdks": {
+    "digest": "7205954cf6d183f850654533363e8dbca4a9c5695893614f6339c8dc47f8ab09",
+    "ids": [
+      "archguard-python",
+      "archguard-typescript",
+      "archguard-go"
+    ]
+  },
+  "review": {
+    "sources": [
+      {
+        "service": "payments",
+        "team": "Ödemeler"
+      }
+    ],
+    "teams": [
+      {
+        "team": "Faturalama",
+        "priority": 100,
+        "services": [
+          {
+            "service": "billing",
+            "degree": 1,
+            "criticality": "critical",
+            "score": 100,
+            "points": {
+              "distance": 60,
+              "criticality": 40
+            }
+          },
+          {
+            "service": "invoice",
+            "degree": 2,
+            "criticality": "important",
+            "score": 55,
+            "points": {
+              "distance": 35,
+              "criticality": 20
+            }
+          }
+        ]
+      },
+      {
+        "team": "Muhasebe",
+        "priority": 65,
+        "services": [
+          {
+            "service": "ledger",
+            "degree": 3,
+            "criticality": "critical",
+            "score": 65,
+            "points": {
+              "distance": 25,
+              "criticality": 40
+            }
+          }
+        ]
+      },
+      {
+        "team": "Veri",
+        "priority": 35,
+        "services": [
+          {
+            "service": "reporting",
+            "degree": 2,
+            "criticality": "standard",
+            "score": 35,
+            "points": {
+              "distance": 35,
+              "criticality": 0
+            }
+          }
+        ]
+      },
+      {
+        "team": "İletişim",
+        "priority": 15,
+        "services": [
+          {
+            "service": "notifications",
+            "degree": 4,
+            "criticality": "standard",
+            "score": 15,
+            "points": {
+              "distance": 15,
+              "criticality": 0
+            }
+          }
+        ]
+      }
+    ],
+    "unassessed": [
+      "urn:archguard:PaymentCompleted:v1"
+    ],
+    "uncatalogued": []
+  },
+  "alerts": {
+    "sources": [
+      {
+        "service": "payments",
+        "team": "Ödemeler"
+      }
+    ],
+    "teams": [
+      {
+        "team": "Faturalama",
+        "priority": 100,
+        "services": [
+          {
+            "service": "billing",
+            "degree": 1,
+            "criticality": "critical",
+            "score": 100,
+            "points": {
+              "distance": 60,
+              "criticality": 40
+            },
+            "evidence": [
+              "Suggestion · Old values remain in stored events; mark them deprecated instead of removing them.",
+              "urn:archguard:PaymentCompleted:v1 · currency · direct"
+            ]
+          },
+          {
+            "service": "invoice",
+            "degree": 2,
+            "criticality": "important",
+            "score": 55,
+            "points": {
+              "distance": 35,
+              "criticality": 20
+            },
+            "evidence": [
+              "Suggestion · Old values remain in stored events; mark them deprecated instead of removing them.",
+              "urn:archguard:PaymentCompleted:v1 · currency · possible, degree 2"
+            ]
+          }
+        ],
+        "risk": "P1"
+      },
+      {
+        "team": "Muhasebe",
+        "priority": 65,
+        "services": [
+          {
+            "service": "ledger",
+            "degree": 3,
+            "criticality": "critical",
+            "score": 65,
+            "points": {
+              "distance": 25,
+              "criticality": 40
+            },
+            "evidence": [
+              "Suggestion · Old values remain in stored events; mark them deprecated instead of removing them.",
+              "urn:archguard:PaymentCompleted:v1 · currency · possible, degree 3"
+            ]
+          }
+        ],
+        "risk": "P2"
+      },
+      {
+        "team": "Veri",
+        "priority": 35,
+        "services": [
+          {
+            "service": "reporting",
+            "degree": 2,
+            "criticality": "standard",
+            "score": 35,
+            "points": {
+              "distance": 35,
+              "criticality": 0
+            },
+            "evidence": [
+              "Suggestion · Old values remain in stored events; mark them deprecated instead of removing them.",
+              "urn:archguard:PaymentCompleted:v1 · currency · possible, degree 2"
+            ]
+          }
+        ],
+        "risk": "P3"
+      },
+      {
+        "team": "İletişim",
+        "priority": 15,
+        "services": [
+          {
+            "service": "notifications",
+            "degree": 4,
+            "criticality": "standard",
+            "score": 15,
+            "points": {
+              "distance": 15,
+              "criticality": 0
+            },
+            "evidence": [
+              "Suggestion · Old values remain in stored events; mark them deprecated instead of removing them.",
+              "urn:archguard:PaymentCompleted:v1 · currency · possible, degree 4"
+            ]
+          }
+        ],
+        "risk": "P3"
+      }
+    ],
+    "unassessed": [
+      "urn:archguard:PaymentCompleted:v1"
+    ],
+    "uncatalogued": [],
+    "unowned": []
+  },
+  "result": "FAILED"
+}
