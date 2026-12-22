@@ -32,7 +32,7 @@ python archguard.py examples/published.json examples/proposed.json --consumers e
 
 ## Kilitli bağımlılıklar
 
-Gradle'ın çözdüğü her bağımlılık, eklenti sınıf yolu dahil, `app/gradle.lockfile` ve `buildscript-gradle.lockfile` dosyalarında sabit; başka bir sürüm çözecek derleme başarısız olur. Bir sürümü değiştirdikten sonra `./gradlew testDebugUnitTest lintDebug assembleDebug --write-locks` ile yenileyip kilit dosyalarını commit'leyin. Kilit dosyaları yoksa CI onları yazar ve `android-viewer` yapıtına ekler.
+Gradle'ın çözdüğü her bağımlılık, eklenti sınıf yolu dahil, `app/gradle.lockfile` ve `buildscript-gradle.lockfile` dosyalarında sabit; kilitli bir yapılandırmada başka bir sürüm çözecek derleme başarısız olur. Şu an test, lint ve hata ayıklama derlemesi kilitli. Sürüm (release) derlemesinin yapılandırmaları henüz dosyada değil; CI onları yazıp `android-viewer` yapıtına ekliyor. Bir sürümü değiştirdikten sonra `./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease --write-locks` ile yenileyip kilit dosyalarını commit'leyin. Kilit dosyaları yoksa CI onları yazar ve `android-viewer` yapıtına ekler.
 
 ## İmzalı sürüm
 
@@ -63,5 +63,5 @@ Gereksinim: telefonda Android 8.0 (API 26) veya sonrası; derlemek için JDK 17 
 - `archguard.py` JSON raporunu (biçim sürümü 1, çoklu depo raporları dahil) okur. SARIF, Markdown PR yorumu ve HTML sayfaları okumaz.
 - Rapordaki bulgu metinleri raporu üreten çalıştırmanın dilinde kalır; mağaza örneği İngilizce veri kullanır, eski örnekler pilot verinin Türkçe takım adlarını.
 - Uygulama Google Play'de yok. İmzalı APK için yukarıdaki dört gizli değer gerekir; CI'daki hata ayıklama APK'sı yalnızca hata ayıklama anahtarıyla imzalıdır.
-- Bağımlılıklar kilitli (Tur 7) ama özetle doğrulanmıyor (`verification-metadata.xml` yok); sarmalayıcı Gradle dağıtımının özetini sabitlemiyor. SBOM doğrudan Android bağımlılıklarını listeler.
+- Bağımlılıklar kilitli (Tur 7; sürüm derlemesi hariç) ama özetle doğrulanmıyor (`verification-metadata.xml` yok); sarmalayıcı Gradle dağıtımının özetini sabitlemiyor. SBOM doğrudan Android bağımlılıklarını listeler.
 - Kotlin model ve depolama kodu yerelde derlenip birim testinden geçti; Compose ekranlarını CI derler, lint'ten geçirir, paketler ve Robolectric ile dolaşır. Bakımcı yayından önce gerçek bir telefonda denemedi.

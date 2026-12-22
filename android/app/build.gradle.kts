@@ -84,7 +84,7 @@ tasks.withType<Test>().configureEach {
 }
 
 // Every resolved dependency is pinned in gradle.lockfile (Tur 7). Refresh after a version change with
-//   ./gradlew :app:dependencies buildEnvironment --write-locks
+//   ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease --write-locks
 dependencyLocking {
     lockAllConfigurations()
 }

@@ -80,6 +80,19 @@ class PackagingTests(unittest.TestCase):
         ignore = (ROOT / "android/.gitignore").read_text(encoding="utf-8").split()
         self.assertIn("*.jks", ignore)
 
+    def test_android_lockfiles(self):
+        # Tur 7: a version changed in build.gradle.kts without refreshing the lockfile fails here, before CI.
+        app = (ROOT / "android/app/build.gradle.kts").read_text(encoding="utf-8")
+        locked = (ROOT / "android/app/gradle.lockfile").read_text(encoding="utf-8").splitlines()
+        modules = {line.split("=")[0] for line in locked if ":" in line and not line.startswith("#")}
+        direct = re.findall(r'"([\w.-]+:[\w.-]+:[\w.-]+)"', app)
+        self.assertGreaterEqual(len(direct), 5)
+        self.assertEqual([m for m in direct if m not in modules], [])
+        plugins = (ROOT / "android/build.gradle.kts").read_text(encoding="utf-8")
+        script = (ROOT / "android/buildscript-gradle.lockfile").read_text(encoding="utf-8")
+        android = re.search(r'com\.android\.application"\) version "([^"]+)"', plugins).group(1)
+        self.assertIn(f"com.android.tools.build:gradle:{android}=", script)
+
     def test_github_action(self):
         action = (ROOT / "action.yml").read_text(encoding="utf-8")
         self.assertIn("using: composite", action)

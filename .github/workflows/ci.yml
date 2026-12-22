@@ -135,6 +135,15 @@ jobs:
           LOCKS: ${{ hashFiles('android/app/gradle.lockfile') == '' && '--write-locks' || '' }}
         # --continue: bir test düşse de lint ve APK çalışır; bütün hatalar tek çalıştırmada görünür.
         run: ./gradlew --no-daemon --continue testDebugUnitTest lintDebug assembleDebug $LOCKS
+      - name: İmzasız sürüm derlemesi (R8)
+        # android-release.yml'nin derlediği yapı, anahtar olmadan: küçültme hatası imza gününde değil burada görünür.
+        # Kilit dosyasında sürüm yapılandırmaları yoksa onları ekler (var olan satırlar korunur).
+        if: ${{ !cancelled() }}
+        working-directory: android
+        run: |
+          locks=""
+          grep -q releaseRuntimeClasspath app/gradle.lockfile || locks="--write-locks"
+          ./gradlew --no-daemon assembleRelease $locks
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
