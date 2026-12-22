@@ -41,6 +41,7 @@ It is written for a company's security, compliance or data protection team evalu
 | PR comment (if switched on) | GitHub, GitLab or Bitbucket | Summary lines: service, file:line, contract field, policy id | No code excerpts. File paths and service names. |
 | SARIF / Code Quality (if switched on) | GitHub code scanning or GitLab | Rule, message, file and line | No code excerpts. |
 | Jira card (if switched on, after preview and approval) | Your Jira project | Affected services, reason, next step | Team name. Notifications follow the Jira project's settings. |
+| Android viewer | The app's private storage on the phone | Copies of the JSON reports you open | Service, team and file names in the report. Left out of backups and device transfer; removable in the app. Details: [Android viewer](Android-Viewer.md). |
 
 ## 3. Network connections (complete list)
 
@@ -60,6 +61,7 @@ Analysis makes no network connection. The rows below cover setup, optional integ
 | Confluence decision read (`adr.py --live`, `sync_adr.py`) | api.atlassian.com | Read-only GET. The e-mail and API token are used only for that request and never saved. | Only if you run the command. |
 | Rovo draft | Rovo (Atlassian) | Only the numbered section text of the decision page; no code and no ready rule line | The live stage is off and needs a readiness check. |
 | Real repository measurement (`tools/real_repo_eval.py`) | github.com | Clones of open-source repositories | Only if you run the command. None of your code is sent. |
+| Building the Android viewer (`android/`) | services.gradle.org, Google Maven, Maven Central, Gradle Plugin Portal | Download requests | Only if you build the app. The app itself never connects to the network (no internet permission). |
 
 ## 4. Retention and deletion
 

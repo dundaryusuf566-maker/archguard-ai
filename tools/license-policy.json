@@ -148,6 +148,16 @@
    "match": "pkg:docker/library/",
    "license": "LicenseRef-Docker-Official-Image",
    "reason": "Docker Official Images (golang, node, python on Debian bookworm). Each image bundles many open-source components under their own licences; the image build stages use them and only the python image ships. List the image's own contents with an image scanner (for example 'docker sbom' or syft) before redistributing it."
+  },
+  {
+   "match": "pkg:maven/junit/junit",
+   "license": "EPL-1.0",
+   "reason": "JUnit 4, used only by the Android viewer's unit tests (android/, testImplementation). Not part of the app, the archguard command, the Docker image or the release package."
+  },
+  {
+   "match": "pkg:maven/org.json/json",
+   "license": "LicenseRef-Public-Domain",
+   "reason": "JSON-java (public domain since 2022), used only by the Android viewer's unit tests on the JVM; the app itself uses the org.json that Android ships."
   }
  ]
 }

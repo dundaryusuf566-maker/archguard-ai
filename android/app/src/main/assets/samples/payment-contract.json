@@ -1,0 +1,520 @@
+{
+  "version": 1,
+  "findings": [
+    {
+      "contract": "urn:archguard:PaymentCompleted:v1",
+      "path": "examples/proposed.json",
+      "rule": "ADR-017 §3",
+      "field": "currency",
+      "change": "removed",
+      "producers": [
+        {
+          "service": "payments",
+          "file": "examples/producers/payments/publisher.go",
+          "line": 6,
+          "topic": "urn:archguard:PaymentCompleted:v1"
+        }
+      ],
+      "consumers": [
+        {
+          "field": "currency",
+          "service": "billing",
+          "file": "examples/consumers/billing/invoice-handler.ts",
+          "line": 4,
+          "topic": "urn:archguard:PaymentCompleted:v1",
+          "subscriptionLine": 3
+        }
+      ],
+      "risk": "high",
+      "decision": {
+        "id": "ADR-017",
+        "section": 3,
+        "status": "pilot",
+        "contract": "urn:archguard:PaymentCompleted:v1",
+        "check": "preserve-required-fields",
+        "risk": "high",
+        "sha256": "eae5cdee89bc44468971a3fa7853f3371715410a01aea6c2a0e6d04d8de549f6",
+        "source": "snapshot",
+        "sourceLabel": "Local Markdown copy (examples/ADR-017.md; not synced with Confluence)"
+      },
+      "repair": {
+        "field": "currency",
+        "type": "string",
+        "restore": true
+      },
+      "impact": {
+        "direct": [
+          "billing"
+        ],
+        "potential": {
+          "invoice": [
+            "billing",
+            "invoice"
+          ],
+          "reporting": [
+            "billing",
+            "reporting"
+          ],
+          "ledger": [
+            "billing",
+            "invoice",
+            "ledger"
+          ],
+          "notifications": [
+            "billing",
+            "invoice",
+            "ledger",
+            "notifications"
+          ]
+        },
+        "degree": {
+          "billing": 1,
+          "invoice": 2,
+          "reporting": 2,
+          "ledger": 3,
+          "notifications": 4
+        },
+        "edges": [
+          {
+            "publisher": {
+              "service": "payments",
+              "file": "examples/producers/payments/publisher.go",
+              "line": 6,
+              "topic": "urn:archguard:PaymentCompleted:v1"
+            },
+            "subscriber": {
+              "topic": "urn:archguard:PaymentCompleted:v1",
+              "service": "billing",
+              "file": "examples/consumers/billing/invoice-handler.ts",
+              "line": 3
+            }
+          },
+          {
+            "publisher": {
+              "topic": "urn:archguard:InvoiceIssued:v1",
+              "service": "billing",
+              "file": "examples/consumers/billing/invoice-handler.ts",
+              "line": 5
+            },
+            "subscriber": {
+              "topic": "urn:archguard:InvoiceIssued:v1",
+              "service": "invoice",
+              "file": "examples/consumers/invoice/store.ts",
+              "line": 3
+            }
+          },
+          {
+            "publisher": {
+              "topic": "urn:archguard:InvoiceIssued:v1",
+              "service": "billing",
+              "file": "examples/consumers/billing/invoice-handler.ts",
+              "line": 5
+            },
+            "subscriber": {
+              "topic": "urn:archguard:InvoiceIssued:v1",
+              "service": "reporting",
+              "file": "examples/consumers/reporting/aggregate.ts",
+              "line": 3
+            }
+          },
+          {
+            "publisher": {
+              "topic": "urn:archguard:InvoiceStored:v1",
+              "service": "invoice",
+              "file": "examples/consumers/invoice/store.ts",
+              "line": 5
+            },
+            "subscriber": {
+              "service": "ledger",
+              "file": "examples/producers/ledger/handler.go",
+              "line": 6,
+              "topic": "urn:archguard:InvoiceStored:v1"
+            }
+          },
+          {
+            "publisher": {
+              "service": "ledger",
+              "file": "examples/producers/ledger/handler.go",
+              "line": 9,
+              "topic": "urn:archguard:LedgerPosted:v1"
+            },
+            "subscriber": {
+              "topic": "urn:archguard:LedgerPosted:v1",
+              "service": "notifications",
+              "file": "examples/consumers/notifications/notify.ts",
+              "line": 3
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "decision": {
+    "id": "ADR-017",
+    "section": 3,
+    "status": "pilot",
+    "contract": "urn:archguard:PaymentCompleted:v1",
+    "check": "preserve-required-fields",
+    "risk": "high",
+    "sha256": "eae5cdee89bc44468971a3fa7853f3371715410a01aea6c2a0e6d04d8de549f6",
+    "source": "snapshot",
+    "sourceLabel": "Local Markdown copy (examples/ADR-017.md; not synced with Confluence)"
+  },
+  "eventSdks": {
+    "digest": "7205954cf6d183f850654533363e8dbca4a9c5695893614f6339c8dc47f8ab09",
+    "ids": [
+      "archguard-python",
+      "archguard-typescript",
+      "archguard-go"
+    ]
+  },
+  "policy": {
+    "id": "architecture.json",
+    "schema": "legacy",
+    "digest": "sha256:a8210db8e0b8a4b11cabd8285ab94a57b79ae5dab502bc22533494fe8e4d6b3f"
+  },
+  "architecture": {
+    "after": {
+      "dependencies": 5,
+      "noncompliant": 0,
+      "score": 100.0,
+      "compliance": "partial",
+      "coverage": {
+        "resolved": 5,
+        "unresolved": 0,
+        "candidates": 5,
+        "ratio": 100.0,
+        "denominator": "link candidates with evidence (resolved + unresolved)",
+        "unresolvedByKind": {},
+        "servicesWithGaps": [],
+        "unpublishedTopics": 1,
+        "unparsedFiles": 0,
+        "servicesWithUnparsedFiles": [],
+        "criticalGaps": []
+      },
+      "unparsed": [],
+      "unresolvedTopics": [
+        "urn:archguard:RefundCompleted:v1"
+      ],
+      "edges": [
+        {
+          "consumer": "billing",
+          "provider": "payments",
+          "kind": "event",
+          "target": "urn:archguard:PaymentCompleted:v1",
+          "evidence": [
+            {
+              "publisher": {
+                "service": "payments",
+                "file": "examples/producers/payments/publisher.go",
+                "line": 6,
+                "topic": "urn:archguard:PaymentCompleted:v1"
+              },
+              "subscriber": {
+                "topic": "urn:archguard:PaymentCompleted:v1",
+                "service": "billing",
+                "file": "examples/consumers/billing/invoice-handler.ts",
+                "line": 3
+              }
+            }
+          ],
+          "rules": []
+        },
+        {
+          "consumer": "invoice",
+          "provider": "billing",
+          "kind": "event",
+          "target": "urn:archguard:InvoiceIssued:v1",
+          "evidence": [
+            {
+              "publisher": {
+                "topic": "urn:archguard:InvoiceIssued:v1",
+                "service": "billing",
+                "file": "examples/consumers/billing/invoice-handler.ts",
+                "line": 5
+              },
+              "subscriber": {
+                "topic": "urn:archguard:InvoiceIssued:v1",
+                "service": "invoice",
+                "file": "examples/consumers/invoice/store.ts",
+                "line": 3
+              }
+            }
+          ],
+          "rules": []
+        },
+        {
+          "consumer": "ledger",
+          "provider": "invoice",
+          "kind": "event",
+          "target": "urn:archguard:InvoiceStored:v1",
+          "evidence": [
+            {
+              "publisher": {
+                "topic": "urn:archguard:InvoiceStored:v1",
+                "service": "invoice",
+                "file": "examples/consumers/invoice/store.ts",
+                "line": 5
+              },
+              "subscriber": {
+                "service": "ledger",
+                "file": "examples/producers/ledger/handler.go",
+                "line": 6,
+                "topic": "urn:archguard:InvoiceStored:v1"
+              }
+            }
+          ],
+          "rules": []
+        },
+        {
+          "consumer": "notifications",
+          "provider": "ledger",
+          "kind": "event",
+          "target": "urn:archguard:LedgerPosted:v1",
+          "evidence": [
+            {
+              "publisher": {
+                "service": "ledger",
+                "file": "examples/producers/ledger/handler.go",
+                "line": 9,
+                "topic": "urn:archguard:LedgerPosted:v1"
+              },
+              "subscriber": {
+                "topic": "urn:archguard:LedgerPosted:v1",
+                "service": "notifications",
+                "file": "examples/consumers/notifications/notify.ts",
+                "line": 3
+              }
+            }
+          ],
+          "rules": []
+        },
+        {
+          "consumer": "reporting",
+          "provider": "billing",
+          "kind": "event",
+          "target": "urn:archguard:InvoiceIssued:v1",
+          "evidence": [
+            {
+              "publisher": {
+                "topic": "urn:archguard:InvoiceIssued:v1",
+                "service": "billing",
+                "file": "examples/consumers/billing/invoice-handler.ts",
+                "line": 5
+              },
+              "subscriber": {
+                "topic": "urn:archguard:InvoiceIssued:v1",
+                "service": "reporting",
+                "file": "examples/consumers/reporting/aggregate.ts",
+                "line": 3
+              }
+            }
+          ],
+          "rules": []
+        }
+      ],
+      "databases": [],
+      "unresolvedReferences": [],
+      "endpoints": [],
+      "violations": []
+    }
+  },
+  "review": {
+    "sources": [
+      {
+        "service": "payments",
+        "team": "Ödemeler"
+      }
+    ],
+    "teams": [
+      {
+        "team": "Faturalama",
+        "priority": 100,
+        "services": [
+          {
+            "service": "billing",
+            "degree": 1,
+            "criticality": "critical",
+            "score": 100,
+            "points": {
+              "distance": 60,
+              "criticality": 40
+            }
+          },
+          {
+            "service": "invoice",
+            "degree": 2,
+            "criticality": "important",
+            "score": 55,
+            "points": {
+              "distance": 35,
+              "criticality": 20
+            }
+          }
+        ]
+      },
+      {
+        "team": "Muhasebe",
+        "priority": 65,
+        "services": [
+          {
+            "service": "ledger",
+            "degree": 3,
+            "criticality": "critical",
+            "score": 65,
+            "points": {
+              "distance": 25,
+              "criticality": 40
+            }
+          }
+        ]
+      },
+      {
+        "team": "Veri",
+        "priority": 35,
+        "services": [
+          {
+            "service": "reporting",
+            "degree": 2,
+            "criticality": "standard",
+            "score": 35,
+            "points": {
+              "distance": 35,
+              "criticality": 0
+            }
+          }
+        ]
+      },
+      {
+        "team": "İletişim",
+        "priority": 15,
+        "services": [
+          {
+            "service": "notifications",
+            "degree": 4,
+            "criticality": "standard",
+            "score": 15,
+            "points": {
+              "distance": 15,
+              "criticality": 0
+            }
+          }
+        ]
+      }
+    ],
+    "unassessed": [],
+    "uncatalogued": []
+  },
+  "alerts": {
+    "sources": [
+      {
+        "service": "payments",
+        "team": "Ödemeler"
+      }
+    ],
+    "teams": [
+      {
+        "team": "Faturalama",
+        "priority": 100,
+        "services": [
+          {
+            "service": "billing",
+            "degree": 1,
+            "criticality": "critical",
+            "score": 100,
+            "points": {
+              "distance": 60,
+              "criticality": 40
+            },
+            "evidence": [
+              "Suggestion · Restore the currency definition and add it to the required list.",
+              "urn:archguard:PaymentCompleted:v1 · currency · direct"
+            ]
+          },
+          {
+            "service": "invoice",
+            "degree": 2,
+            "criticality": "important",
+            "score": 55,
+            "points": {
+              "distance": 35,
+              "criticality": 20
+            },
+            "evidence": [
+              "Suggestion · Restore the currency definition and add it to the required list.",
+              "urn:archguard:PaymentCompleted:v1 · currency · possible, degree 2"
+            ]
+          }
+        ],
+        "risk": "P1"
+      },
+      {
+        "team": "Muhasebe",
+        "priority": 65,
+        "services": [
+          {
+            "service": "ledger",
+            "degree": 3,
+            "criticality": "critical",
+            "score": 65,
+            "points": {
+              "distance": 25,
+              "criticality": 40
+            },
+            "evidence": [
+              "Suggestion · Restore the currency definition and add it to the required list.",
+              "urn:archguard:PaymentCompleted:v1 · currency · possible, degree 3"
+            ]
+          }
+        ],
+        "risk": "P2"
+      },
+      {
+        "team": "Veri",
+        "priority": 35,
+        "services": [
+          {
+            "service": "reporting",
+            "degree": 2,
+            "criticality": "standard",
+            "score": 35,
+            "points": {
+              "distance": 35,
+              "criticality": 0
+            },
+            "evidence": [
+              "Suggestion · Restore the currency definition and add it to the required list.",
+              "urn:archguard:PaymentCompleted:v1 · currency · possible, degree 2"
+            ]
+          }
+        ],
+        "risk": "P3"
+      },
+      {
+        "team": "İletişim",
+        "priority": 15,
+        "services": [
+          {
+            "service": "notifications",
+            "degree": 4,
+            "criticality": "standard",
+            "score": 15,
+            "points": {
+              "distance": 15,
+              "criticality": 0
+            },
+            "evidence": [
+              "Suggestion · Restore the currency definition and add it to the required list.",
+              "urn:archguard:PaymentCompleted:v1 · currency · possible, degree 4"
+            ]
+          }
+        ],
+        "risk": "P3"
+      }
+    ],
+    "unassessed": [],
+    "uncatalogued": [],
+    "unowned": []
+  },
+  "result": "FAILED"
+}

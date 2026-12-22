@@ -1,0 +1,327 @@
+{
+  "version": 1,
+  "findings": [],
+  "decision": {
+    "id": "ADR-017",
+    "section": 3,
+    "status": "pilot",
+    "contract": "urn:archguard:PaymentCompleted:v1",
+    "check": "preserve-required-fields",
+    "risk": "high",
+    "sha256": "eae5cdee89bc44468971a3fa7853f3371715410a01aea6c2a0e6d04d8de549f6",
+    "source": "snapshot",
+    "sourceLabel": "Local Markdown copy (examples/ADR-017.md; not synced with Confluence)"
+  },
+  "eventSdks": {
+    "digest": "7205954cf6d183f850654533363e8dbca4a9c5695893614f6339c8dc47f8ab09",
+    "ids": [
+      "archguard-python",
+      "archguard-typescript",
+      "archguard-go"
+    ]
+  },
+  "policy": {
+    "id": "architecture.json",
+    "schema": "legacy",
+    "digest": "sha256:a8210db8e0b8a4b11cabd8285ab94a57b79ae5dab502bc22533494fe8e4d6b3f"
+  },
+  "architecture": {
+    "after": {
+      "dependencies": 5,
+      "noncompliant": 3,
+      "score": 40.0,
+      "compliance": "violations",
+      "coverage": {
+        "resolved": 5,
+        "unresolved": 0,
+        "candidates": 5,
+        "ratio": 100.0,
+        "denominator": "link candidates with evidence (resolved + unresolved)",
+        "unresolvedByKind": {},
+        "servicesWithGaps": [],
+        "unpublishedTopics": 0,
+        "unparsedFiles": 0,
+        "servicesWithUnparsedFiles": [],
+        "criticalGaps": []
+      },
+      "unparsed": [],
+      "unresolvedTopics": [],
+      "edges": [
+        {
+          "consumer": "billing",
+          "provider": "ledger",
+          "kind": "http",
+          "target": "ledger.test",
+          "evidence": [
+            {
+              "caller": {
+                "service": "billing",
+                "file": "examples/multilang/ts/billing/index.ts",
+                "line": 10
+              }
+            }
+          ],
+          "rules": [
+            "layer",
+            "cycle"
+          ]
+        },
+        {
+          "consumer": "billing",
+          "provider": "payments",
+          "kind": "event",
+          "target": "urn:archguard:PaymentCompleted:v1",
+          "evidence": [
+            {
+              "publisher": {
+                "service": "payments",
+                "file": "examples/multilang/go/payments/publish.go",
+                "line": 10,
+                "topic": "urn:archguard:PaymentCompleted:v1"
+              },
+              "subscriber": {
+                "topic": "urn:archguard:PaymentCompleted:v1",
+                "service": "billing",
+                "file": "examples/multilang/ts/billing/index.ts",
+                "line": 5
+              }
+            }
+          ],
+          "rules": []
+        },
+        {
+          "consumer": "ledger",
+          "provider": "billing",
+          "kind": "http",
+          "target": "billing.test",
+          "evidence": [
+            {
+              "caller": {
+                "service": "ledger",
+                "file": "examples/multilang/go/ledger/read.go",
+                "line": 14
+              }
+            }
+          ],
+          "rules": [
+            "cycle"
+          ]
+        },
+        {
+          "consumer": "ledger",
+          "provider": "payments",
+          "kind": "import",
+          "target": "example.com/archguard/pilot/payments",
+          "evidence": [
+            {
+              "caller": {
+                "service": "ledger",
+                "file": "examples/multilang/go/ledger/read.go",
+                "line": 6
+              }
+            }
+          ],
+          "rules": [
+            "layer"
+          ]
+        },
+        {
+          "consumer": "reporting",
+          "provider": "billing",
+          "kind": "import",
+          "target": "billing/index.ts",
+          "evidence": [
+            {
+              "caller": {
+                "service": "reporting",
+                "file": "examples/multilang/ts/reporting/report.ts",
+                "line": 1
+              }
+            }
+          ],
+          "rules": []
+        }
+      ],
+      "databases": [
+        {
+          "resource": "db.test:5432/finance",
+          "services": [
+            "billing",
+            "payments"
+          ],
+          "evidence": [
+            {
+              "service": "billing",
+              "file": "examples/multilang/ts/billing/index.ts",
+              "line": 4
+            },
+            {
+              "service": "payments",
+              "file": "examples/multilang/go/payments/publish.go",
+              "line": 14
+            }
+          ]
+        }
+      ],
+      "unresolvedReferences": [],
+      "endpoints": [],
+      "violations": [
+        {
+          "rule": "layer",
+          "consumer": "billing",
+          "provider": "ledger",
+          "topic": "ledger.test",
+          "kind": "http",
+          "layers": [
+            "business",
+            "accounting"
+          ],
+          "evidence": [
+            {
+              "caller": {
+                "service": "billing",
+                "file": "examples/multilang/ts/billing/index.ts",
+                "line": 10
+              }
+            }
+          ],
+          "path": [
+            "billing",
+            "ledger"
+          ]
+        },
+        {
+          "rule": "cycle",
+          "consumer": "billing",
+          "provider": "ledger",
+          "topic": "ledger.test",
+          "kind": "http",
+          "layers": [
+            "business",
+            "accounting"
+          ],
+          "evidence": [
+            {
+              "caller": {
+                "service": "billing",
+                "file": "examples/multilang/ts/billing/index.ts",
+                "line": 10
+              }
+            }
+          ],
+          "path": [
+            "billing",
+            "ledger",
+            "billing"
+          ]
+        },
+        {
+          "rule": "cycle",
+          "consumer": "ledger",
+          "provider": "billing",
+          "topic": "billing.test",
+          "kind": "http",
+          "layers": [
+            "accounting",
+            "business"
+          ],
+          "evidence": [
+            {
+              "caller": {
+                "service": "ledger",
+                "file": "examples/multilang/go/ledger/read.go",
+                "line": 14
+              }
+            }
+          ],
+          "path": [
+            "ledger",
+            "billing",
+            "ledger"
+          ]
+        },
+        {
+          "rule": "layer",
+          "consumer": "ledger",
+          "provider": "payments",
+          "topic": "example.com/archguard/pilot/payments",
+          "kind": "import",
+          "layers": [
+            "accounting",
+            "core"
+          ],
+          "evidence": [
+            {
+              "caller": {
+                "service": "ledger",
+                "file": "examples/multilang/go/ledger/read.go",
+                "line": 6
+              }
+            }
+          ],
+          "path": [
+            "ledger",
+            "payments"
+          ]
+        }
+      ]
+    }
+  },
+  "review": {
+    "sources": [],
+    "teams": [],
+    "unassessed": [],
+    "uncatalogued": []
+  },
+  "alerts": {
+    "sources": [],
+    "teams": [
+      {
+        "team": "Faturalama",
+        "priority": 100,
+        "services": [
+          {
+            "service": "billing",
+            "degree": 1,
+            "criticality": "critical",
+            "score": 100,
+            "points": {
+              "distance": 60,
+              "criticality": 40
+            },
+            "evidence": [
+              "cycle · http · billing -> ledger -> billing · examples/multilang/ts/billing/index.ts:10",
+              "layer · http · billing -> ledger · examples/multilang/ts/billing/index.ts:10"
+            ]
+          }
+        ],
+        "risk": "P1"
+      },
+      {
+        "team": "Muhasebe",
+        "priority": 100,
+        "services": [
+          {
+            "service": "ledger",
+            "degree": 1,
+            "criticality": "critical",
+            "score": 100,
+            "points": {
+              "distance": 60,
+              "criticality": 40
+            },
+            "evidence": [
+              "cycle · http · ledger -> billing -> ledger · examples/multilang/go/ledger/read.go:14",
+              "layer · import · ledger -> payments · examples/multilang/go/ledger/read.go:6"
+            ]
+          }
+        ],
+        "risk": "P1"
+      }
+    ],
+    "unassessed": [],
+    "uncatalogued": [],
+    "unowned": []
+  },
+  "result": "FAILED"
+}

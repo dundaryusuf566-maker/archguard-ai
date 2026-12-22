@@ -244,6 +244,6 @@ Bitbucket tanımında `local-quality` analiz aracını derler ve kalite kontroll
 
 ## Kılavuzlar
 
-[Panel](examples/dashboard-guide.md) · [Mimari politika](examples/architecture-guide.md) · [Takım sahipliği](examples/ownership.md) · [Yerel otomasyon](examples/automation-guide.md) · [ADR](examples/adr-guide.md) · [Rovo](examples/rovo-guide.md) · [Kalite denetimi](examples/quality-audit.md) · [Veri işleme](docs/Veri-Isleme.md) · [Bilinen sınırlar](docs/Bilinen-Sinirlar.md) · [Destek](docs/Destek.md)
+[Panel](examples/dashboard-guide.md) · [Mimari politika](examples/architecture-guide.md) · [Takım sahipliği](examples/ownership.md) · [Yerel otomasyon](examples/automation-guide.md) · [ADR](examples/adr-guide.md) · [Rovo](examples/rovo-guide.md) · [Kalite denetimi](examples/quality-audit.md) · [Veri işleme](docs/Veri-Isleme.md) · [Android görüntüleyici](docs/Android.md) · [Bilinen sınırlar](docs/Bilinen-Sinirlar.md) · [Destek](docs/Destek.md)
 
 **Yazılım malzeme listesi (SBOM):** `python tools/project.py sbom` CycloneDX 1.6 biçiminde bütün bağımlılıkları, lisanslarını ve özetlerini `lab-local/sbom/` altına yazar, şemayla doğrular ve lisansları `tools/license-policy.json` ile denetler.

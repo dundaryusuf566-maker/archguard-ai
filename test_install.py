@@ -80,7 +80,7 @@ class WrapperTest(unittest.TestCase):
         self.assertTrue(sh.startswith("#!/bin/sh\n"))
         self.assertNotIn("\r", sh)  # a CRLF shell script fails on macOS and Linux
         mode = subprocess.run(["git", "ls-files", "-s", "install.sh"], cwd=ROOT, capture_output=True,
-                              text=True, encoding="utf-8").stdout.split(" ")[0]
+                              text=True, encoding="utf-8", errors="replace").stdout.split(" ")[0]
         self.assertEqual(mode, "100755", "git update-index --chmod=+x install.sh")  # ./install.sh after a clone
 
     def test_wrapper_check_on_this_platform(self):

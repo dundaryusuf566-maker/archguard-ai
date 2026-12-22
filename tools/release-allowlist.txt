@@ -58,3 +58,6 @@
 
 # Yol haritası PDF'i (docs/plan-data.json'dan tools/render_plan.py ile üretilir; README bağlantı verir)
 + output/pdf/*.pdf
+
+# Android görüntüleyici (Tur 6): kaynağı depoda, APK'sı CI'da derlenir; komut satırı paketine girmez
+- android/**  # ayrı Gradle projesi; sürüm paketi archguard komutunu taşır

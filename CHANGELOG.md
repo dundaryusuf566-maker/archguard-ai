@@ -2,6 +2,13 @@
 
 ## Yayımlanmamış · 0.13.0-rc.1 sonrası
 
+### Tur 6 · Android görüntüleyici
+
+- **ArchGuard Görüntüleyici** (`android/`, Kotlin ve Jetpack Compose, Android 8.0+): ArchGuard JSON raporlarını salt okunur gösterir. Dosya seçiciden, paylaşım menüsünden veya "Birlikte aç" ile rapor açılır; iki örnek rapor gömülüdür. Ekranlar: telefondaki raporlar, genel bakış, sözleşme bulguları (etki yolu ve kaynak satırlarıyla), mimari ihlaller, takım öncelikleri. Türkçe ve İngilizce, açık ve koyu tema, TalkBack etiketleri, sistem yazı boyutu.
+- **Veri koruma:** uygulama hiçbir izin istemez (internet izni yok); raporlar uygulamanın özel alanına kopyalanır, bulut yedeğine ve cihaz aktarımına alınmaz; 20 MB'tan büyük ya da rapor olmayan dosya reddedilir.
+- **CI:** yeni `android` işi birim testlerini, Android lint'i ve hata ayıklama APK'sını çalıştırır, APK'yı yapıt olarak saklar. SBOM doğrudan Android bağımlılıklarını ve Gradle sarmalayıcısını listeler; JUnit ve JSON-java (yalnızca testler) lisans politikasında gerekçeli.
+- **Belgeler:** `docs/Android.md`, `docs/en/Android-Viewer.md`; veri işleme açıklamasına uygulamanın deposu ve derleme bağlantıları eklendi. Bilinen sınır K7.
+
 ### Tur 5 · İki dilli ve temalı arayüz
 
 - **Panel (`lab-local/Pilot.html`):** üst çubukta dil listesi (TR/EN) ve tema düğmesi (otomatik, açık, koyu). Seçim tarayıcıda saklanır, sayfa yeni dilde yeniden açılır; sunucu ya da ağ gerekmez. Yeni görünüm katmanı: açık ve koyu renk belirteçleri, sabit üst çubuk, kart gölgeleri, görünür odak, "içeriğe geç" bağlantısı, azaltılmış hareket, yüksek karşıtlık (forced-colors) ve yazdırma desteği. Tarih ve sayılar seçilen dilin biçimiyle yazılır.
@@ -10,7 +17,7 @@
 - **Çeviri altyapısı:** `ui_i18n.js` (tarayıcıda `T()`), `tools/i18n_js.py` (JavaScript metinlerini sarar), `tools/i18n_html.py` (Python'un yazdığı HTML metinlerini sarar), `tools/i18n_catalog.py --prune` (kullanılmayan iletileri siler). İngilizce iletilerde tekil/çoğul biçim (`"{0} file||{0} files"`). Katalog 1.859 ileti.
 - **Testler:** panelin her sayfası ve etki haritası İngilizce açılıp Türkçe metin aranır; JavaScript ve Python HTML'inde sarılmamış Türkçe metin testi başarısız eder.
 - **Sınır:** rapora yazılmış bulgu metinleri raporu üreten çalıştırmanın dilinde kalır; örnek verideki takım adları Türkçedir (İngilizce örnek veri Tur 7'de).
-- **Düzeltme (Windows kod sayfası):** `python tools/strict_tests.py` UTF-8 kipi olmayan bir Windows'ta (ör. cp1254) doğrudan çalıştırılınca dört test, alt süreç çıktısını yanlış kodlamayla okuduğu için başarısız oluyordu; `project.py check` UTF-8 kipini açtığı için bu görünmüyordu. ArchGuard'ın her komutu artık boruya ve dosyaya UTF-8 yazar (`i18n` içe aktarılınca), testler alt süreç çıktısını ve dosyaları UTF-8 okur/yazar. CI Linux işi testleri bir de ISO-8859-9 yerel ayarıyla çalıştırır.
+- **Düzeltme (Windows kod sayfası):** `python tools/strict_tests.py` UTF-8 kipi olmayan bir Windows'ta (ör. cp1254) doğrudan çalıştırılınca dört test, alt süreç çıktısını yanlış kodlamayla okuduğu için başarısız oluyordu; `project.py check` UTF-8 kipini açtığı için bu görünmüyordu. ArchGuard'ın her komutu artık boruya ve dosyaya UTF-8 yazar (`i18n` içe aktarılınca), testler alt süreç çıktısını ve dosyaları UTF-8 okur/yazar. CI Linux işi testleri bir de ISO-8859-9 yerel ayarıyla çalıştırır; bu çalıştırma, Türkçe git iletilerini (ISO-8859-9) UTF-8 okuyan iki test yardımcısını da yakaladı, düzeltildi.
 
 ### Tur 4 · Her platformda kolay kurulum
 

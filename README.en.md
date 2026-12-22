@@ -94,6 +94,7 @@ The project is a release candidate verified on a local Windows machine, in a Lin
 | Guide | Contents |
 |---|---|
 | [Installation](docs/en/Installation.md) | One-step installer, GitHub Action, Docker, release package, platforms, troubleshooting |
+| [Android viewer](docs/en/Android-Viewer.md) | Read-only Android app for JSON reports: screens, installing, data protection, limits |
 | [Policy guide](docs/en/Policy-Guide.md) | Layers, rules, scopes, approval, exceptions, rollback |
 | [Known limitations](docs/en/Known-Limitations.md) | What it cannot do yet, and the safe behaviour for now |
 | [Real repository measurement](docs/en/Real-Repository-Measurement.md) | Five public repositories, method and honesty notes |

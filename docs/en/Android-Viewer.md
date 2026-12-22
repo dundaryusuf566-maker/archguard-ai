@@ -1,0 +1,47 @@
+# Android viewer
+
+ArchGuard Viewer is a read-only Android app for ArchGuard JSON reports. A reviewer can open the result of a pull request check on a phone: the result, the contract findings with their impact path, the architecture violations and the team priorities. The app changes nothing and has no internet permission.
+
+## What it shows
+
+| Screen | Contents |
+|---|---|
+| Reports on this phone | Every report opened so far, with its result, number of findings and violations, and when it was opened. Remove a report with the bin button; the original file is not touched. |
+| Overview | Result, contract findings, dependency compliance score, affected services, architecture violations, a coverage warning when links could not be resolved, the ADR and policy. |
+| Contract findings | Field and change, contract, rule, the services that read the field directly, the impact path by degree, and the source lines (file:line) of producers and consumers. |
+| Architecture | Score bar, links and noncompliant links, coverage, and each violation (layer, cycle, forbidden link, service without a layer) with its path and evidence. |
+| Teams | Teams by review priority (P1 first), with each service's score and criticality. |
+
+The app follows the phone's language (English or Turkish; Android 13 and newer also offer a per-app language setting) and its light or dark theme. Text scales with the system font size, every button has a TalkBack label, and the layout works in both orientations.
+
+## Getting a report
+
+```
+python archguard.py examples/published.json examples/proposed.json --consumers examples/consumers --producers examples/producers --json-out report.json
+```
+
+Send `report.json` to the phone (mail, chat, a file manager, a downloaded CI artifact). Then either tap **Open report** and pick the file, or choose ArchGuard Viewer in the Android share sheet or "Open with" list. **Sample reports** adds two reports produced by `python tools/project.py demo` (a removed contract field, and a layer violation with a dependency cycle).
+
+## Installing
+
+- **Android Studio:** open the `android/` folder and press Run. Android Studio downloads Gradle 9.7.1 and the Android libraries on the first sync.
+- **Command line:** in `android/`, `./gradlew assembleDebug` (Windows: `gradlew.bat assembleDebug`) with `ANDROID_HOME` or a `local.properties` pointing at the Android SDK. The APK is written to `app/build/outputs/apk/debug/`.
+- **CI:** every CI run builds the debug APK, runs the unit tests and Android lint, and keeps the APK as the `android-viewer` artifact.
+
+Requirements: Android 8.0 (API 26) or newer on the phone; JDK 17 or newer to build (Android Studio brings its own).
+
+## Data protection
+
+- Opened reports are copied into the app's private storage, which other apps cannot read. The manifest keeps them out of cloud backups and device-to-device transfer.
+- The app declares no permissions. It reads only the file you pick or share with it, and never uses the network.
+- A file larger than 20 MB, or one that is not an ArchGuard report, is refused.
+- A report can contain service, team and file names from your code (see [Data processing](Data-Processing.md)). Remove a report from the app when you no longer need it, or uninstall the app to remove all of them.
+
+## Limits
+
+- Read-only by design: no approving, commenting or changing a pull request from the phone.
+- It reads the JSON report of `archguard.py` (format version 1), including workspace reports. It does not read SARIF, the Markdown PR comment or the HTML pages.
+- Finding texts inside a report stay in the language of the run that wrote it; the sample reports use the Turkish team names of the example data.
+- The release build is not signed and the app is not on Google Play. Sign it with your own key before distributing it.
+- The Gradle dependencies are pinned by version but not locked (no Gradle lockfile or dependency verification yet), and the wrapper does not pin the Gradle distribution checksum. The SBOM lists the direct Android dependencies.
+- The Kotlin model and storage code were compiled and unit-tested locally; the Compose screens are compiled, linted and packaged by CI and were not tried on a physical phone by the maintainer before release.

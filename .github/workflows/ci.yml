@@ -1,5 +1,5 @@
 # 15.0.2 + Tur 4 · Windows, macOS ve Linux'ta tek adımlı kurulum ve tam test; GitHub Action öz sınaması;
-# Linux imajının amd64 ve arm64 için derlenmesi ve duman testi.
+# Linux imajının amd64 ve arm64 için derlenmesi ve duman testi; Android görüntüleyicinin derlenmesi (Tur 6).
 # Atlanan test başarısız sayılır (check --strict). Hiçbir şey yayımlanmaz ve hiçbir yere yazılmaz.
 name: CI
 
@@ -110,6 +110,31 @@ jobs:
         run: |
           test "${{ steps.archguard.outputs.exit-code }}" = "1"
           test -s action.sarif
+
+  android:
+    # Tur 6 · Android görüntüleyici: birim testleri, lint ve hata ayıklama APK'sı. Hiçbir yere yayımlanmaz.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Test, lint ve APK
+        working-directory: android
+        run: ./gradlew --no-daemon --stacktrace testDebugUnitTest lintDebug assembleDebug
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: android-viewer
+          path: |
+            android/app/build/outputs/apk/debug/*.apk
+            android/app/build/reports/lint-results-debug.html
+            android/app/build/reports/tests/testDebugUnitTest/**
+          if-no-files-found: ignore
 
   image:
     strategy:

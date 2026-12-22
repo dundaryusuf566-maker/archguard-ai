@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ArchGuard Viewer</string>
+    <string name="home_title">Architecture and contract reports</string>
+    <string name="home_text">Open an ArchGuard JSON report from a pull request check, a CI artifact or a file someone shared with you. The app only reads it.</string>
+    <string name="open_report">Open report</string>
+    <string name="open_samples">Sample reports</string>
+    <string name="saved_reports">Reports on this phone</string>
+    <string name="no_reports">No reports yet. Open one, or add the two sample reports.</string>
+    <string name="privacy_note">Reports stay in this app\'s private storage and are left out of backups. The app has no internet permission and sends nothing anywhere.</string>
+    <string name="delete_title">Remove report?</string>
+    <string name="delete_text">%1$s is removed from this phone. The original file is not changed.</string>
+    <string name="delete_confirm">Remove</string>
+    <string name="delete_label">Remove %1$s</string>
+    <string name="cancel">Cancel</string>
+    <string name="back">Back</string>
+    <string name="error_unreadable">The file could not be read.</string>
+    <string name="error_not_report">This file is not an ArchGuard JSON report.</string>
+    <string name="error_too_large">The file is larger than 20 MB and was not opened.</string>
+    <string name="result_passed">Passed</string>
+    <string name="result_failed">Failed</string>
+    <string name="result_unknown">Unknown result</string>
+    <string name="section_overview">Overview</string>
+    <string name="section_findings">Contract findings</string>
+    <string name="section_architecture">Architecture</string>
+    <string name="section_teams">Teams</string>
+    <string name="headline_clean">No contract finding and no architecture violation.</string>
+    <string name="highest_risk">Highest review priority: %1$s</string>
+    <string name="metric_findings">Contract findings</string>
+    <string name="metric_score">Dependency compliance</string>
+    <string name="metric_affected">Affected services</string>
+    <string name="metric_violations">Architecture violations</string>
+    <string name="coverage_warning">Coverage incomplete: unresolved references %1$d, topics without a publisher %2$d, unparsed files %3$d. Full compliance is not verified.</string>
+    <string name="detail_decision">Decision (ADR)</string>
+    <string name="detail_policy">Policy</string>
+    <string name="detail_affected">Affected services</string>
+    <string name="detail_repositories">Repositories</string>
+    <string name="finding_title">%1$s · %2$s</string>
+    <string name="finding_rule">Rule: %1$s</string>
+    <string name="finding_direct">Reads the field directly: %1$s</string>
+    <string name="finding_path">Impact path</string>
+    <string name="degree">Degree %1$d</string>
+    <string name="evidence">Evidence in source code</string>
+    <string name="architecture_counts">%1$d links · %2$d noncompliant</string>
+    <string name="coverage">Coverage %1$s%%</string>
+    <string name="team_service">%1$s · score %2$d · %3$s</string>
+    <string name="no_findings">No contract findings in this report.</string>
+    <string name="no_architecture">This report has no architecture analysis.</string>
+    <string name="no_teams">No team priorities in this report.</string>
+    <string name="change_removed">field removed</string>
+    <string name="change_optional">field made optional</string>
+    <string name="change_type">type changed</string>
+    <string name="change_rename">field renamed</string>
+    <string name="change_now_required">field now required</string>
+    <string name="change_optional_add">optional field added</string>
+    <string name="rule_layer">Layer rule</string>
+    <string name="rule_cycle">Dependency cycle</string>
+    <string name="rule_forbidden">Forbidden link</string>
+    <string name="rule_unmapped">Service without a layer</string>
+    <string name="criticality_critical">critical</string>
+    <string name="criticality_important">important</string>
+    <string name="criticality_standard">standard</string>
+    <plurals name="findings">
+        <item quantity="one">%d finding</item>
+        <item quantity="other">%d findings</item>
+    </plurals>
+    <plurals name="violations">
+        <item quantity="one">%d violation</item>
+        <item quantity="other">%d violations</item>
+    </plurals>
+    <plurals name="headline_findings">
+        <item quantity="one">%d contract finding awaits review.</item>
+        <item quantity="other">%d contract findings await review.</item>
+    </plurals>
+    <plurals name="headline_violations">
+        <item quantity="one">%d architecture violation awaits review.</item>
+        <item quantity="other">%d architecture violations await review.</item>
+    </plurals>
+</resources>

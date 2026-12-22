@@ -247,6 +247,60 @@ def windows_components():
     return out
 
 
+ANDROID_LICENCES = {"junit:junit": "EPL-1.0", "org.json:json": "LicenseRef-Public-Domain"}
+
+
+def android_components():
+    """The Android viewer (android/, Tur 6): Gradle plugins, libraries and the Gradle wrapper. Versions that the
+    Compose BOM chooses are recorded with the BOM's version; Gradle resolves their exact versions at build time."""
+    folder = ROOT / "android"
+    if not (folder / "app" / "build.gradle.kts").is_file():
+        return []
+    build = (folder / "app" / "build.gradle.kts").read_text(encoding="utf-8")
+    root = (folder / "build.gradle.kts").read_text(encoding="utf-8")
+    out = []
+
+    def add(group, name, version, scope, note, licence=None):
+        purl = f"pkg:maven/{group}/{name}" + (f"@{version}" if version else "")
+        component = {"type": "library", "bom-ref": purl, "group": group, "name": name, "purl": purl,
+                     "scope": scope, "licenses": licences(licence or ANDROID_LICENCES.get(f"{group}:{name}", "Apache-2.0")),
+                     "properties": [prop("ecosystem", "android"), prop("feature", "Android viewer (android/)"),
+                                    prop("use", note)]}
+        if version:
+            component["version"] = version
+        out.append(component)
+
+    plugins = {"com.android.application": ("com.android.tools.build", "gradle"),
+               "org.jetbrains.kotlin.plugin.compose": ("org.jetbrains.kotlin", "compose-compiler-gradle-plugin")}
+    for plugin, version in re.findall(r'id\("([^"]+)"\) version "([^"]+)"', root):
+        group, name = plugins.get(plugin, (plugin, plugin))
+        add(group, name, version, "excluded", "build plugin " + plugin)
+    bom = re.search(r'platform\("androidx\.compose:compose-bom:([^"]+)"\)', build)
+    for config, coordinate in re.findall(r'^\s*(implementation|debugImplementation|testImplementation)\("([^"]+)"\)',
+                                         build, re.M):
+        group, name, *rest = coordinate.split(":")
+        version = rest[0] if rest else None
+        scope = {"implementation": "required", "debugImplementation": "excluded", "testImplementation": "excluded"}[config]
+        note = {"implementation": "in the app", "debugImplementation": "debug builds only",
+                "testImplementation": "unit tests only"}[config]
+        if not version and bom:
+            note += f"; version chosen by androidx.compose:compose-bom:{bom.group(1)}"
+        add(group, name, version, scope, note)
+    if bom:
+        add("androidx.compose", "compose-bom", bom.group(1), "required", "version alignment (platform)")
+    wrapper = folder / "gradle" / "wrapper"
+    gradle = re.search(r"gradle-([\d.]+)-bin\.zip", (wrapper / "gradle-wrapper.properties").read_text(encoding="utf-8"))
+    if gradle:
+        purl = f"pkg:generic/gradle/gradle-wrapper@{gradle.group(1)}"
+        out.append({"type": "application", "bom-ref": purl, "name": "gradle-wrapper", "version": gradle.group(1),
+                    "purl": purl, "scope": "excluded", "licenses": licences("Apache-2.0"),
+                    "hashes": [{"alg": "SHA-256", "content": hashlib.sha256((wrapper / "gradle-wrapper.jar").read_bytes())
+                                .hexdigest()}],
+                    "properties": [prop("ecosystem", "android"), prop("path", "android/gradle/wrapper/gradle-wrapper.jar"),
+                                   prop("use", f"downloads Gradle {gradle.group(1)} to build the Android viewer")]})
+    return out
+
+
 def data_components():
     out = []
     for path, (name, version, purl, licence) in DATA_FILES.items():
@@ -268,7 +322,8 @@ def build():
     root_ref = f"pkg:github/dundaryusuf566-maker/archguard-ai@{version}"
     python = python_components(policy)
     npm, graph, npm_roots = npm_components()
-    components = python + npm + go_and_java_components() + dockerfile_components() + windows_components() + data_components()
+    components = (python + npm + go_and_java_components() + dockerfile_components() + windows_components()
+                  + android_components() + data_components())
     root = {"type": "application", "bom-ref": root_ref, "name": "archguard-ai", "version": version, "purl": root_ref,
             "description": "Architecture and contract guard for Go, TypeScript, Python, Java, C# and Rust services",
             "licenses": licences(package.get("license", "Apache-2.0")),
@@ -287,9 +342,11 @@ def build():
                         "component": root,
                         "properties": [prop("generatedFrom", "requirements-*.txt, package-lock.json (3), go-producer/main.go, "
                                                              "java-analyzer/ServiceScanner.java, Dockerfile, "
-                                                             "tools/windows_compilers.py, tools/schemas"),
-                                       prop("notCovered", "the Debian packages inside the Docker base images; "
-                                                          "scan the built image for those")]},
+                                                             "tools/windows_compilers.py, android/ (Gradle files), "
+                                                             "tools/schemas"),
+                                       prop("notCovered", "the Debian packages inside the Docker base images "
+                                                          "(scan the built image for those); the transitive Android "
+                                                          "libraries Gradle resolves (no Gradle lockfile yet)")]},
            "components": components, "dependencies": dependencies}
     digest = hashlib.sha256(json.dumps(bom, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
     bom["serialNumber"] = "urn:uuid:" + str(uuid.uuid5(uuid.NAMESPACE_URL, "archguard-sbom:" + digest))

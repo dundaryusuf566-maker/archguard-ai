@@ -23,7 +23,7 @@ CATALOG = json.loads((ROOT / "examples/services.json").read_bytes())
 def git(repo, *args):
     return subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
                            "-c", "commit.gpgsign=false", *args], cwd=repo, capture_output=True, check=True,
-                          text=True, encoding="utf-8").stdout
+                          text=True, encoding="utf-8", errors="replace").stdout
 
 
 def tree_digest(folder):

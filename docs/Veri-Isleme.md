@@ -35,6 +35,7 @@ Bu belge ArchGuard'ın hangi veriyi okuduğunu, neyi ürettiğini, verinin nered
 | PR yorumu (açıksa) | GitHub, GitLab veya Bitbucket | Özet satırları: servis, dosya:satır, sözleşme alanı, politika kimliği | Kod alıntısı yok. Dosya yolları ve servis adları. |
 | SARIF / Code Quality (açıksa) | GitHub kod tarama veya GitLab | Kural, ileti, dosya ve satır | Kod alıntısı yok. |
 | Jira kartı (açıksa, önizleme ve onaydan sonra) | Sizin Jira projeniz | Etkilenen servisler, neden, sonraki adım | Ekip adı; bildirimler Jira proje ayarına göre gider. |
+| Android görüntüleyici | Telefondaki uygulamanın özel alanı | Açtığınız JSON raporların kopyası | Rapordaki servis, takım ve dosya adları. Yedeğe ve cihaz aktarımına alınmaz; uygulamadan kaldırılabilir. Ayrıntı: [Android](Android.md). |
 
 ## 3. Ağ bağlantıları (eksiksiz liste)
 
@@ -54,6 +55,7 @@ Analiz ağa bağlanmaz. Aşağıdakiler kurulum, isteğe bağlı entegrasyonlar 
 | Confluence karar okuma (`adr.py --live`, `sync_adr.py`) | api.atlassian.com | Salt okunur GET; e-posta ve API belirteci yalnızca o istekte kullanılır, kaydedilmez | Yalnızca komutu çalıştırırsanız. |
 | Rovo taslağı | Rovo (Atlassian) | Yalnızca karar sayfasının numaralı bölüm metni; kod ve hazır kural satırı gitmez | Canlı aşama kapalı; hazırlık denetimi ister. |
 | Gerçek depo ölçümü (`tools/real_repo_eval.py`) | github.com | Açık kaynak depoların klonlanması | Yalnızca komutu çalıştırırsanız; kendi kodunuz gitmez. |
+| Android görüntüleyiciyi derleme (`android/`) | services.gradle.org, Google Maven, Maven Central, Gradle eklenti portalı | İndirme istekleri | Yalnızca uygulamayı derlerseniz. Uygulamanın kendisi ağa hiç bağlanmaz (internet izni yok). |
 
 ## 4. Saklama ve silme
 

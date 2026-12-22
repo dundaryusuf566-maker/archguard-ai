@@ -5,6 +5,7 @@ Start with the [README](../../README.en.md). Every guide here has a Turkish orig
 | Guide | Contents |
 |---|---|
 | [Installation](Installation.md) | One-step installer, GitHub Action, Docker, release package, platforms, troubleshooting |
+| [Android viewer](Android-Viewer.md) | Read-only Android app for JSON reports: screens, installing, data protection, limits |
 | [Architecture guide](Architecture-Guide.md) | Graph, rules and score, event SDKs, accuracy, six languages, APIs, several repositories, digital twin, patches, batch moves |
 | [Policy guide](Policy-Guide.md) | Layers, rules, scopes, approval, preview, exceptions, rollback |
 | [Real repository measurement](Real-Repository-Measurement.md) | Links found in deployment configuration on five public repositories |

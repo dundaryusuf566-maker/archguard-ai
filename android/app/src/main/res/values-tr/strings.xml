@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ArchGuard Görüntüleyici</string>
+    <string name="home_title">Mimari ve sözleşme raporları</string>
+    <string name="home_text">Bir PR denetiminden, CI yapıtından ya da size gönderilen bir dosyadan ArchGuard JSON raporu açın. Uygulama raporu yalnızca okur.</string>
+    <string name="open_report">Rapor aç</string>
+    <string name="open_samples">Örnek raporlar</string>
+    <string name="saved_reports">Bu telefondaki raporlar</string>
+    <string name="no_reports">Henüz rapor yok. Bir rapor açın ya da iki örnek raporu ekleyin.</string>
+    <string name="privacy_note">Raporlar uygulamanın özel alanında kalır ve yedeklere alınmaz. Uygulamanın internet izni yoktur, hiçbir yere veri göndermez.</string>
+    <string name="delete_title">Rapor kaldırılsın mı?</string>
+    <string name="delete_text">%1$s bu telefondan kaldırılır. Özgün dosya değişmez.</string>
+    <string name="delete_confirm">Kaldır</string>
+    <string name="delete_label">%1$s raporunu kaldır</string>
+    <string name="cancel">Vazgeç</string>
+    <string name="back">Geri</string>
+    <string name="error_unreadable">Dosya okunamadı.</string>
+    <string name="error_not_report">Bu dosya bir ArchGuard JSON raporu değil.</string>
+    <string name="error_too_large">Dosya 20 MB\'tan büyük, açılmadı.</string>
+    <string name="result_passed">Geçti</string>
+    <string name="result_failed">Başarısız</string>
+    <string name="result_unknown">Sonuç bilinmiyor</string>
+    <string name="section_overview">Genel bakış</string>
+    <string name="section_findings">Sözleşme bulguları</string>
+    <string name="section_architecture">Mimari</string>
+    <string name="section_teams">Takımlar</string>
+    <string name="headline_clean">Sözleşme bulgusu ve mimari ihlal yok.</string>
+    <string name="highest_risk">En yüksek inceleme önceliği: %1$s</string>
+    <string name="metric_findings">Sözleşme bulguları</string>
+    <string name="metric_score">Bağımlılık uyumu</string>
+    <string name="metric_affected">Etkilenen servisler</string>
+    <string name="metric_violations">Mimari ihlaller</string>
+    <string name="coverage_warning">Kapsam eksik: çözümlenemeyen başvuru %1$d, yayımcısı bulunamayan konu %2$d, ayrıştırılamayan dosya %3$d. Tam uyum doğrulanamadı.</string>
+    <string name="detail_decision">Karar (ADR)</string>
+    <string name="detail_policy">Politika</string>
+    <string name="detail_affected">Etkilenen servisler</string>
+    <string name="detail_repositories">Depolar</string>
+    <string name="finding_title">%1$s · %2$s</string>
+    <string name="finding_rule">Kural: %1$s</string>
+    <string name="finding_direct">Alanı doğrudan okuyan: %1$s</string>
+    <string name="finding_path">Etki yolu</string>
+    <string name="degree">%1$d. derece</string>
+    <string name="evidence">Kaynak kod kanıtı</string>
+    <string name="architecture_counts">%1$d bağlantı · %2$d uyumsuz</string>
+    <string name="coverage">Kapsam %%%1$s</string>
+    <string name="team_service">%1$s · puan %2$d · %3$s</string>
+    <string name="no_findings">Bu raporda sözleşme bulgusu yok.</string>
+    <string name="no_architecture">Bu raporda mimari analiz yok.</string>
+    <string name="no_teams">Bu raporda takım önceliği yok.</string>
+    <string name="change_removed">alan kaldırıldı</string>
+    <string name="change_optional">alan isteğe bağlı yapıldı</string>
+    <string name="change_type">tür değişti</string>
+    <string name="change_rename">alan yeniden adlandırıldı</string>
+    <string name="change_now_required">alan artık zorunlu</string>
+    <string name="change_optional_add">isteğe bağlı alan eklendi</string>
+    <string name="rule_layer">Katman kuralı</string>
+    <string name="rule_cycle">Bağımlılık döngüsü</string>
+    <string name="rule_forbidden">Yasak bağlantı</string>
+    <string name="rule_unmapped">Katmanı olmayan servis</string>
+    <string name="criticality_critical">kritik</string>
+    <string name="criticality_important">önemli</string>
+    <string name="criticality_standard">standart</string>
+    <plurals name="findings">
+        <item quantity="one">%d bulgu</item>
+        <item quantity="other">%d bulgu</item>
+    </plurals>
+    <plurals name="violations">
+        <item quantity="one">%d ihlal</item>
+        <item quantity="other">%d ihlal</item>
+    </plurals>
+    <plurals name="headline_findings">
+        <item quantity="one">%d sözleşme bulgusu inceleme bekliyor.</item>
+        <item quantity="other">%d sözleşme bulgusu inceleme bekliyor.</item>
+    </plurals>
+    <plurals name="headline_violations">
+        <item quantity="one">%d mimari ihlal inceleme bekliyor.</item>
+        <item quantity="other">%d mimari ihlal inceleme bekliyor.</item>
+    </plurals>
+</resources>
