@@ -6,7 +6,7 @@
     <string name="open_report">Open report</string>
     <string name="open_samples">Sample reports</string>
     <string name="saved_reports">Reports on this phone</string>
-    <string name="no_reports">No reports yet. Open one, or add the two sample reports.</string>
+    <string name="no_reports">No reports yet. Open one, or add the sample reports.</string>
     <string name="privacy_note">Reports stay in this app\'s private storage and are left out of backups. The app has no internet permission and sends nothing anywhere.</string>
     <string name="delete_title">Remove report?</string>
     <string name="delete_text">%1$s is removed from this phone. The original file is not changed.</string>

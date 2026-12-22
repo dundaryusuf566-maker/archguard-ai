@@ -6,7 +6,7 @@
     <string name="open_report">Rapor aç</string>
     <string name="open_samples">Örnek raporlar</string>
     <string name="saved_reports">Bu telefondaki raporlar</string>
-    <string name="no_reports">Henüz rapor yok. Bir rapor açın ya da iki örnek raporu ekleyin.</string>
+    <string name="no_reports">Henüz rapor yok. Bir rapor açın ya da örnek raporları ekleyin.</string>
     <string name="privacy_note">Raporlar uygulamanın özel alanında kalır ve yedeklere alınmaz. Uygulamanın internet izni yoktur, hiçbir yere veri göndermez.</string>
     <string name="delete_title">Rapor kaldırılsın mı?</string>
     <string name="delete_text">%1$s bu telefondan kaldırılır. Özgün dosya değişmez.</string>

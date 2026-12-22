@@ -1,6 +1,6 @@
 # Demo video
 
-About two and a half minutes, 1920×1080, 30 fps. The voice is English and synthetic (Kokoro TTS, voice `af_heart`); the captions are English and Turkish. Everything on screen comes from a real run of the storefront demo (`archguard demo --storefront`), and the phone screens come from the Android viewer's screenshot tests.
+About two and a half minutes, 1920×1080, 30 fps. The voice is English and synthetic (Kokoro TTS, voice `af_heart`); the captions are English and Turkish. Everything on screen comes from a real run of the storefront demo (`archguard demo --storefront`), except the phone scene. Those screens are not a device recording: they are rebuilt from the Android app's own strings, colours, sizes and sample report (`tools/demo_video/viewer.js`), and the scene says so on screen.
 
 ## Accessibility
 
@@ -13,12 +13,11 @@ About two and a half minutes, 1920×1080, 30 fps. The voice is English and synth
 ## Making it again
 
 ```
-python tools/demo_video/render.py --voice-dir VOICE --screenshots SHOTS --out OUT [--fonts FONTS] [--preview]
+python tools/demo_video/render.py --voice-dir VOICE --out OUT [--fonts FONTS] [--preview]
 ```
 
 - `VOICE` is the Kokoro model (`kokoro-v1.0.int8.onnx`, `voices-v1.0.bin`, Apache-2.0), downloaded by hand.
-- `SHOTS` holds the PNG files of the CI artifact `android-screenshots`.
-- `FONTS` is optional and holds the JetBrains Mono `woff2` files.
+- `FONTS` is optional and holds the JetBrains Mono, Roboto and Roboto Mono `woff2` files.
 - It needs `kokoro-onnx`, `soundfile`, Playwright with Chromium, and ffmpeg.
 - `--preview` saves stills of every scene instead of rendering.
 - The video itself is not kept in the repository.
@@ -83,7 +82,7 @@ python tools/demo_video/render.py --voice-dir VOICE --screenshots SHOTS --out OU
 
 ### 8. Android viewer
 
-*On screen:* Four phone screens of the Android viewer with the same report: English light, English dark, Turkish, and 1.5× text.
+*On screen:* Someone uses the app on a phone; an amber circle marks each tap. The sample reports open, then Contract findings, a scroll to the totalAmount finding, and Teams (Finance, Fulfillment, Growth). The same three steps are written on the left. Then the phone joins three others: dark theme, Turkish, and 1.5× text. A note says the screens are rebuilt from the app's code and are not a device recording.
 
 > Reviewers can open the same report on their phone. The Android viewer is read-only, works offline, and asks for no network permission.
 >

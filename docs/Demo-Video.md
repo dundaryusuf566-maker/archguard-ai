@@ -1,6 +1,6 @@
 # Tanıtım videosu
 
-Yaklaşık iki buçuk dakika, 1920×1080, 30 fps. Ses İngilizce ve sentetik (Kokoro TTS, `af_heart` sesi); altyazılar İngilizce ve Türkçe. Ekrandaki her şey mağaza demosunun (`archguard demo --storefront`) gerçek bir çalıştırmasından, telefon ekranları Android görüntüleyicinin ekran testlerinden geliyor.
+Yaklaşık iki buçuk dakika, 1920×1080, 30 fps. Ses İngilizce ve sentetik (Kokoro TTS, `af_heart` sesi); altyazılar İngilizce ve Türkçe. Ekrandaki her şey mağaza demosunun (`archguard demo --storefront`) gerçek bir çalıştırmasından geliyor; tek istisna telefon sahnesi. Oradaki ekranlar cihaz kaydı değil: Android uygulamasının kendi metinleri, renkleri, ölçüleri ve örnek raporuyla yeniden kuruldu (`tools/demo_video/viewer.js`). Sahnede bu ekranda da yazıyor.
 
 ## Erişilebilirlik
 
@@ -13,12 +13,11 @@ Yaklaşık iki buçuk dakika, 1920×1080, 30 fps. Ses İngilizce ve sentetik (Ko
 ## Yeniden üretme
 
 ```
-python tools/demo_video/render.py --voice-dir SES --screenshots EKRANLAR --out ÇIKTI [--fonts YAZITIPLERİ] [--preview]
+python tools/demo_video/render.py --voice-dir SES --out ÇIKTI [--fonts YAZITIPLERİ] [--preview]
 ```
 
 - `SES` Kokoro modelidir (`kokoro-v1.0.int8.onnx`, `voices-v1.0.bin`, Apache-2.0); elle indirilir.
-- `EKRANLAR` CI yapıtı `android-screenshots` içindeki PNG dosyalarını içerir.
-- `YAZITIPLERİ` isteğe bağlıdır; JetBrains Mono `woff2` dosyalarını içerir.
+- `YAZITIPLERİ` isteğe bağlıdır; JetBrains Mono, Roboto ve Roboto Mono `woff2` dosyalarını içerir.
 - Gerekenler: `kokoro-onnx`, `soundfile`, Chromium ile Playwright ve ffmpeg.
 - `--preview` video yerine her sahneden durağan kareler kaydeder.
 - Videonun kendisi depoda tutulmaz.
@@ -83,7 +82,7 @@ python tools/demo_video/render.py --voice-dir SES --screenshots EKRANLAR --out �
 
 ### 8. Android görüntüleyici
 
-*Ekranda:* Aynı raporla Android görüntüleyiciden dört telefon ekranı: İngilizce açık, İngilizce koyu, Türkçe ve 1,5 kat yazı.
+*Ekranda:* Bir telefonda uygulama kullanılıyor; sarı bir daire dokunulan yeri gösteriyor. Örnek raporlar açılıyor, Sözleşme bulguları'na geçiliyor, totalAmount bulgusuna kaydırılıyor ve Takımlar açılıyor (Finance, Fulfillment, Growth). Solda aynı üç adım yazıyor. Sonra telefon koyu tema, Türkçe ve 1,5 kat yazıyla üç telefonun yanına geçiyor. Bir not, ekranların uygulamanın kodundan yeniden kurulduğunu ve cihaz kaydı olmadığını söylüyor.
 
 > İnceleyenler aynı raporu telefonlarında açabiliyor. Android görüntüleyici salt okunur, çevrimdışı çalışıyor ve ağ izni istemiyor.
 >

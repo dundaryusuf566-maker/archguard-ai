@@ -6,6 +6,7 @@
 <style>
 @font-face{font-family:"JB";src:url("fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");font-weight:400}
 @font-face{font-family:"JB";src:url("fonts/jetbrains-mono-latin-700-normal.woff2") format("woff2");font-weight:700}
+/*FONTS*/
 :root{--bg:#0b1020;--panel:#121a2e;--panel2:#18213a;--line:#2a3550;--text:#e7ebf5;--muted:#9aa6bd;--accent:#8b80ff;
  --accent2:#5b48e6;--red:#ff8597;--redbg:#3b1824;--green:#55d6ae;--greenbg:#0f3329;--amber:#f5bf62;--amberbg:#3a2a10;--blue:#7cb7ff}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -94,9 +95,16 @@ svg.wires{position:absolute;inset:0}
 .browser .view img{position:absolute;left:0;top:0;width:1600px;transform-origin:0 0}
 .ring{position:absolute;border:4px solid var(--amber);border-radius:18px;box-shadow:0 0 0 9999px rgba(7,11,22,.0)}
 /* phones */
-.phone{position:absolute;width:300px;height:625px;border-radius:42px;background:#05070d;padding:11px;box-shadow:0 30px 70px rgba(0,0,0,.55);border:2px solid #2a3550}
-.phone img{width:278px;height:603px;border-radius:32px;display:block;object-fit:cover;object-position:top}
-.phone .cap{position:absolute;left:0;right:0;top:-44px;text-align:center;font-size:22px;color:var(--muted);font-weight:600}
+.phone{position:absolute;left:0;top:0;width:433px;height:913px;border-radius:60px;background:#05070d;padding:11px;box-shadow:0 30px 70px rgba(0,0,0,.55);border:0;outline:3px solid #2a3550;transform-origin:0 0}
+.phone .glass{width:411px;height:891px;border-radius:50px;overflow:hidden;position:relative}
+.phone .cap{position:absolute;left:0;right:0;top:-62px;text-align:center;font-size:32px;color:var(--muted);font-weight:600}
+.touch{position:absolute;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:26px;background:rgba(245,191,98,.55);border:3px solid #f5bf62;z-index:5;opacity:0}
+.steps{position:absolute;left:120px;top:350px;width:860px}
+.step{display:flex;gap:24px;align-items:center;padding:24px 30px;margin-bottom:20px}
+.step b{width:52px;height:52px;border-radius:26px;background:var(--panel2);color:var(--muted);display:flex;align-items:center;justify-content:center;font-size:26px;flex:none}
+.step .t{font-size:33px;font-weight:700;letter-spacing:-.5px}.step .s{font-size:24px;color:var(--muted);margin-top:4px}
+.step.now{border-color:var(--accent)}.step.now b{background:var(--accent);color:#0b1020}
+.note{position:absolute;left:120px;top:262px;font-size:22px;color:var(--amber)}
 /* tiles */
 .tiles{position:absolute;left:120px;top:330px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:26px}
 .tile{padding:30px;min-height:220px}
@@ -108,7 +116,7 @@ svg.wires{position:absolute;inset:0}
 #s-end h1{position:absolute;left:0;right:0;top:390px;text-align:center;font-size:96px}
 #s-end h1 span{color:#aeabff}
 #s-end .url{position:absolute;left:0;right:0;top:530px;text-align:center;font-family:"JB";font-size:36px;color:#cfd6e8}
-#s-end .cmd{position:absolute;left:50%;top:620px;transform:translateX(-50%);font-family:"JB";font-size:34px;padding:18px 34px;border-radius:16px;background:#070b16;border:1.5px solid var(--line)}
+#s-end .cmd{position:absolute;left:0;right:0;width:max-content;margin:0 auto;top:620px;font-family:"JB";font-size:34px;padding:18px 34px;border-radius:16px;background:#070b16;border:1.5px solid var(--line)}
 #s-end .cmd span{color:var(--green)}
 #s-end .lic{position:absolute;left:0;right:0;top:740px;text-align:center;font-size:26px;color:var(--muted)}
 #fade{position:absolute;inset:0;background:var(--bg);opacity:0;pointer-events:none}
@@ -121,7 +129,9 @@ svg.wires{position:absolute;inset:0}
 <div id="scenes"></div>
 <div id="fade"></div>
 <script>
+/*VIEWER*/
 const DATA = /*DATA*/{};
+document.head.insertAdjacentHTML("beforeend","<style>"+Viewer.CSS+"</style>");
 const MARK = (id,w)=>`<svg class="mark" viewBox="0 0 36 40" width="${w}"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9d8fff"/><stop offset="1" stop-color="#5b48e6"/></linearGradient></defs><path fill="url(#${id})" d="M18 1 35 7V19Q33 32 18 39Q3 32 1 19V7Z"/><path fill="none" stroke="white" stroke-width="3.5" d="m9 26 9-17 9 17M13 21h10"/></svg>`;
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const ease=x=>{x=clamp(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
@@ -161,7 +171,10 @@ findings: ()=>DATA.findings.map((f,i)=>`<div class="card find" id="f${i}" style=
 dashboard: ()=>`<div class="browser"><div class="bar"><i></i><i></i><i></i><span>archguard-report/dashboard.html</span></div><div class="view"><img id="di" src="shots/dash.png"><div class="ring" id="dr"></div></div></div>`,
 impact: ()=>`<div class="browser"><div class="bar"><i></i><i></i><i></i><span>archguard-report/impact-map.html</span></div><div class="view"><img id="ii" src="shots/impact.png"><div class="ring" id="ir"></div></div></div>`,
 android: ()=>`<div class="h" style="top:130px">On the phone<small>ArchGuard Viewer · read-only · offline · no network permission</small></div>
- ${DATA.phones.map((ph,i)=>`<div class="phone" id="ph${i}" style="left:${ph.x}px;top:${ph.y}px"><img src="${ph.src}"><div class="cap">${esc(ph.cap)}</div></div>`).join("")}`,
+ <div class="note" id="an">Screens rebuilt from the app's own code, texts and sample report. Not a device recording.</div>
+ <div class="steps" id="as">${[["Open the report","A file someone shared, or a CI artifact"],["See what breaks, and where","The change, who reads the field, and the exact line"],["See who to tell first","Teams in review order, from your ownership catalog"]]
+  .map(([a,b],i)=>`<div class="card step" id="as${i}"><b>${i+1}</b><div><div class="t">${a}</div><div class="s">${b}</div></div></div>`).join("")}</div>
+ ${["English · light","English · dark","Türkçe","1.5× text"].map((cap,i)=>`<div class="phone" id="ph${i}"><div class="cap">${cap}</div><div class="glass"><div id="pv${i}"></div></div>${i?"":'<div class="touch" id="touch"></div>'}</div>`).join("")}`,
 platforms: ()=>`<div class="h">Where it runs<small>One check, the same result everywhere.</small></div><div class="tiles">
  ${[["GitHub Action","command: scan","Fails the pull request check; SARIF for code scanning."],
     ["Command line","Windows · macOS · Linux","One-line install; archguard init, then archguard scan."],
@@ -218,7 +231,29 @@ impact(t,c){const img=$("#ii");appear($("#s-impact .browser"),p(t,.1,.7),30);
   img.style.transform=`translate(${x}px,${y}px) scale(${s})`;
   const r=$("#ir");r.style.opacity=p(t,4.2,.5);
   Object.assign(r.style,{left:(1116*s+x)+"px",top:(1128*s+y)+"px",width:(384*s)+"px",height:(226*s)+"px"})},
-android(t,c){appear($("#s-android .h"),p(t,.1));DATA.phones.forEach((ph,i)=>{const s=ph.cue===1?c[1]:0;appear($("#ph"+i),p(t,s+.5+i*.35,.7),40)})},
+android(t,c){
+  if(!phones){const D=DATA.viewer,open={saved:D.samples,screen:"storefront.json"};
+    phones=[{},{dark:true},{lang:"tr"},{scale:1.5}].map((o,i)=>Viewer.create($("#pv"+i),D,o));
+    phones[1].set({...open,section:"findings"});phones[1].set({y:phones[1].itemTop("totalAmount")});
+    phones[2].set({...open,section:"teams"});phones[3].set({...open,section:"findings"});phones[3].set({y:phones[3].itemTop("currency")})}
+  appear($("#s-android .h"),p(t,.1));$("#an").style.opacity=p(t,.4);
+  // one person, one phone: sample reports, contract findings, scroll to totalAmount, teams
+  const v=phones[0],D=DATA.viewer,TAP=[1.9,3.5,8.2],on={saved:D.samples,screen:"storefront.json"};
+  let at=null,since=9,down=false;
+  if(t<TAP[0]+.15){v.set({screen:"home",saved:[],section:"overview",x:0,y:0});at=v.centre("open_samples")}
+  else if(t<TAP[1]+.15){v.set({...on,section:"overview",x:0,y:0});at=v.centre("chip-findings")}
+  else if(t<TAP[2]+.15){v.set({...on,section:"findings",x:0,y:0});const far=v.itemTop("totalAmount");
+    const y=far*(ease((t-4.1)/1.6)-ease((t-7)/.8)),x=v.maxX()*ease((t-7.75)/.35);v.set({x,y});at=v.centre("chip-teams")}
+  else v.set({...on,section:"teams",x:v.maxX(),y:0});
+  if(at){since=Math.min(...TAP.map(k=>Math.abs(t-k)));const e=$("#touch");
+    e.style.opacity=clamp(1-(since-.16)/.2);e.style.left=at[0]+11+"px";e.style.top=at[1]+11+"px";e.style.transform=`scale(${.7+clamp(since/.35)*.6})`}
+  else $("#touch").style.opacity=0;
+  const step=t<TAP[1]?0:t<TAP[2]?1:2;[0,1,2].forEach(i=>{appear($("#as"+i),p(t,.5+i*.2),16);$("#as"+i).classList.toggle("now",i===step)});
+  // second sentence: the phone joins the dark, Turkish and large-text ones
+  const m=ease((t-(c[1]-.35))/1),big=[1200,122,.87],slot=i=>[250+i*390,352,.62],q=[clamp((m-.45)/.55),clamp(m/.5),clamp(m/.5)];
+  $("#as").style.opacity=1-clamp(m*2.2);
+  phones.forEach((_,i)=>{const e=$("#ph"+i),[x,y,k]=i?slot(i):big.map((b,n)=>b+(slot(0)[n]-b)*q[n]),a=i?p(t,c[1]+.35+i*.3,.6):p(t,.5,.8);
+    e.style.opacity=a;e.style.transform=`translate(${x}px,${y+(1-a)*40}px) scale(${k})`;e.querySelector(".cap").style.opacity=i?1:clamp(m*2-1)})},
 platforms(t,c){appear($("#s-platforms .h"),p(t,.1));for(let i=0;i<6;i++)appear($("#t"+i),p(t,.5+i*.9,.6),18)},
 limits(t,c){appear($("#s-limits .h"),p(t,.1));appear($("#l0"),p(t,.6));appear($("#l1"),p(t,c[1]));},
 end(t,c){appear($("#s-end .mark"),p(t,.1,.8),30);appear($("#s-end h1"),p(t,.4));appear($("#s-end .url"),p(t,.9));appear($("#s-end .cmd"),p(t,1.4));appear($("#s-end .lic"),p(t,1.9))}
@@ -231,7 +266,7 @@ function build(){
   $("#scenes").innerHTML=ORDER.map(id=>`<section class="scene" id="s-${id}">${html[id]()}</section>`).join("");
   $("#dots").innerHTML=ORDER.slice(1,-1).map(()=>"<i></i>").join("");
 }
-let current=null;
+let current=null,phones=null;
 window.show=function(id,t,cues,dur){
   if(current!==id){document.querySelectorAll(".scene").forEach(s=>s.classList.toggle("on",s.id==="s-"+id));current=id;
     $("#chapter").textContent=CHAPTERS[id];$("#chrome").style.visibility=(id==="title"||id==="end")?"hidden":"visible";

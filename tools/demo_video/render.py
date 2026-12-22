@@ -1,10 +1,11 @@
 """Render the ArchGuard AI demo video (Tur 7): English synthetic voice, English and Turkish captions.
 
-    python tools/demo_video/render.py --voice-dir VOICE --screenshots SHOTS --out OUT
+    python tools/demo_video/render.py --voice-dir VOICE --out OUT [--fonts FONTS]
 
 Everything on screen comes from a real run: the storefront demo (tools/storefront_demo.py) is built and checked, its
-diff, console output, report, dashboard and impact map are filmed as they are; the phone screens are the Android
-viewer's Robolectric screenshots (CI artifact android-screenshots). narration.json holds what the voice says and the
+diff, console output, report, dashboard and impact map are filmed as they are. The phone screens are the exception:
+viewer.js rebuilds them from the Android app's own strings, colours, sizes and sample report, and the scene says so on
+screen. narration.json holds what the voice says and the
 two caption languages.
 
 Needs: Python packages kokoro-onnx and soundfile (voice), playwright with Chromium (frames), ffmpeg. The voice model
@@ -25,7 +26,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-sys.path.insert(0, str(ROOT / "tools"))
+sys.path[:0] = [str(ROOT / "tools"), str(HERE)]
+import viewer_data  # noqa: E402
+from rehearse import font_faces  # noqa: E402
 FPS = 30
 LEAD, GAP, TAIL = 0.8, 0.55, 1.1
 SIZE = (1920, 1080)
@@ -166,10 +169,6 @@ def shoot_reports(folder, target):
         browser.close()
 
 
-PHONES = [("en-light-2-report", "English · light", 0), ("en-dark-3-findings", "English · dark", 0),
-          ("tr-light-4-teams", "Türkçe · açık", 1), ("en-large-text-3-findings", "1.5× text", 1)]
-
-
 def stamp(seconds):
     ms = round(seconds * 1000)
     return f"{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d}.{ms % 1000:03d}"
@@ -285,9 +284,8 @@ def preview(scenes, stage, target):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--voice-dir", type=Path, required=True, help="kokoro model files")
-    parser.add_argument("--screenshots", type=Path, required=True, help="Android screenshots (android-screenshots)")
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--fonts", type=Path, help="folder with jetbrains-mono-latin-{400,700}-normal.woff2 (optional)")
+    parser.add_argument("--fonts", type=Path, help="folder with the JetBrains Mono, Roboto and Roboto Mono woff2 files (optional)")
     parser.add_argument("--only", nargs="*", help="re-render only these scenes")
     parser.add_argument("--preview", action="store_true", help="save stills of every scene instead of the video")
     args = parser.parse_args()
@@ -302,18 +300,16 @@ def main():
     diff, console, report, reports = storefront()
     lines, marks = diff_lines(diff)
     shoot_reports(reports, work / "shots")
-    phones = []
-    for i, (name, caption, cue) in enumerate(PHONES):
-        shutil.copy(args.screenshots / f"{name}.png", work / "shots" / f"{name}.png")
-        phones.append({"src": f"shots/{name}.png", "cap": caption, "cue": cue, "x": 240 + i * 380, "y": 300})
     data = {"diff": lines, "diffMarks": marks, "scan": console_lines(console), "findings": findings(report),
-            "phones": phones}
+            "viewer": viewer_data.load()}
     fonts = work / "fonts"
     fonts.mkdir(exist_ok=True)
     for font in (args.fonts.glob("*.woff2") if args.fonts else []):
         shutil.copy(font, fonts / font.name)
     stage = work / "stage.html"
     stage.write_text((HERE / "stage.html").read_text(encoding="utf-8")
+                     .replace("/*VIEWER*/", (HERE / "viewer.js").read_text(encoding="utf-8"))
+                     .replace("/*FONTS*/", font_faces())
                      .replace("/*DATA*/{}", json.dumps(data, ensure_ascii=False)), encoding="utf-8")
 
     if args.preview:
@@ -333,7 +329,7 @@ def main():
            "-metadata:s:a:0", "language=eng", "-metadata:s:s:0", "language=eng", "-metadata:s:s:0", "title=English",
            "-metadata:s:s:1", "language=tur", "-metadata:s:s:1", "title=Türkçe",
            "-metadata", "title=ArchGuard AI · demo", "-metadata", "comment=Synthetic English voice (Kokoro TTS)",
-           "-movflags", "+faststart", "-shortest", final)
+           "-movflags", "+faststart", "-t", f"{total:.3f}", final)  # not -shortest: the captions end before the picture
     final.replace(out / "archguard-demo.mp4")
     (out / "timeline.json").write_text(json.dumps(scenes, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{out / 'archguard-demo.mp4'} · {total:.1f} s")
