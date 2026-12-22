@@ -2,6 +2,13 @@
 
 ## Yayımlanmamış · 0.13.0-rc.1 sonrası
 
+### Tur 8 · Canlı denemeler
+
+- **GitHub (22 Aralık 2026):** [PR #1](https://github.com/dundaryusuf566-maker/archguard-ai/pull/1) mağaza demosunu canlı denedi. Bozucu commit'te denetim durdurdu, tek yorum üç bulguyu yazdı, kod taramasında üç uyarı açıldı; çalıştırmanın tekrarı ikinci yorum yazmadı. Düzeltme commit'inde denetim geçti, aynı yorum "Resolved" oldu, uyarılar kapandı.
+- **PR yorumu yeniden yazıldı:** canlı denemenin provasında iki hata çıktı; GitHub/GitLab yorumu metni harf harf alt alta yazıyordu ve 1.800 karakterde kesildiği için ana bulgunun okuyan satırları kayboluyordu. Yorum artık bulguları öneme göre sıralıyor, okuyan satırlara denetlenen commit'te bağlantı veriyor, ne yapılacağını ve önce haber verilecek ekipleri yazıyor. PR'dan gelen metin kaçışlanıyor (bağlantı, HTML ve @bahsetme çalışmaz).
+- **PR denetimi iş akışı:** yalnızca `examples/storefront` altını değiştiren PR'da mağaza demosunu İngilizce denetliyor; AsyncAPI ve Protobuf okuyucuları kuruluyor (önceden AsyncAPI sözleşmesi olan bir PR çıkış kodu 2 ile düşerdi).
+- Canlı denenmeyenler: çatal (fork) PR'ı, GitLab, Bitbucket, Jira, Confluence ve Rovo.
+
 ### Tur 7 · İngilizce demo, Android ekran testleri, kilitli bağımlılıklar ve imzalı sürüm
 
 - **Mağaza demosu (İngilizce):** `archguard demo --storefront` (`examples/storefront`, `examples/storefront-pr`) gerçek bir Git deposu kurup `archguard scan --base main` çalıştırıyor. Go, Python, TypeScript ve Kotlin'deki dört servis, AsyncAPI 3 ile tanımlanan tek bir Kafka konusunu paylaşıyor; PR üç bulguyla başarısız oluyor ve her bulgu alanı okuyan satırı ve haber verilecek takımı gösteriyor. Strict test paketinde doğrulanıyor.
@@ -10,8 +17,6 @@
 - **Panel düzeltmeleri:** servis haritasında bir bağlantı başka bir servisin kutusunun içinden geçiyordu (yanlış bağlantı gibi görünüyordu); artık sütun ve satır aralarından geçiyor. Kotlin ve JavaScript servislerinin dili haritada yazılıyor. İngilizce arayüz ve çıktılarda yüzde `%100` yerine `100%`.
 - **Android:** İngilizce mağaza raporu ilk örnek; "Örnek raporlar" raporları sırayla ekleyip ilkini açıyor. Robolectric ekran testleri uygulamayı dört biçimde dolaşıp (İngilizce açık/koyu, Türkçe, 1,5 kat yazı) her ekranı doğruluyor ve PNG olarak `android-screenshots` yapıtına koyuyor.
 - **Kilitli Gradle bağımlılıkları:** `gradle.lockfile` ve `buildscript-gradle.lockfile`; test, lint, hata ayıklama ve sürüm derlemeleri kilitli. CI artık imzasız sürüm derlemesini de (R8) çalıştırıyor.
-- **PR yorumu yeniden yazıldı:** canlı denemenin provasında iki hata çıktı; GitHub/GitLab yorumu metni harf harf alt alta yazıyordu ve 1.800 karakterde kesildiği için ana bulgunun okuyan satırları kayboluyordu. Yorum artık bulguları öneme göre sıralıyor, okuyan satırlara denetlenen commit'te bağlantı veriyor, ne yapılacağını ve önce haber verilecek ekipleri yazıyor. PR'dan gelen metin kaçışlanıyor (bağlantı, HTML ve @bahsetme çalışmaz).
-- **PR denetimi iş akışı:** yalnızca `examples/storefront` altını değiştiren PR'da mağaza demosunu İngilizce denetliyor; AsyncAPI ve Protobuf okuyucuları kuruluyor (önceden AsyncAPI sözleşmesi olan bir PR çıkış kodu 2 ile düşerdi).
 - **Tanıtım videosu:** `tools/demo_video` mağaza demosunun gerçek çıktılarından (fark, konsol, rapor, panel, etki haritası) İngilizce sentetik sesli (Kokoro TTS), İngilizce ve Türkçe altyazılı, yaklaşık 2,5 dakikalık bir video üretiyor. Metin ve sahne betimlemeleri `docs/Demo-Video.md`; video depoda tutulmuyor. Telefon sahnesi cihaz kaydı değil; ekranlar uygulamanın kendi metin, renk ve ölçülerinden yeniden kuruluyor (`viewer.js`). `tools/demo_video/rehearse.py` aynı düzende ekran testinin adımlarını push'tan önce prova ediyor.
 - **Android görünümü:** büyük yazıda "Derece 1" etiketi servis adına yapışmıyor; boş liste metni örnek rapor sayısını (yanlış olarak "iki") yazmıyor.
 - **`archguard init` / `scan` özeti:** Java ve Kotlin ortak kökü `jvm` olarak gösteriliyor.

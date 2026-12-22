@@ -100,7 +100,7 @@ Messages live in `locales/en.messages.json` (1,961 messages, Python and browser 
 
 ## Status and limits
 
-The project is a release candidate verified on a local Windows machine, in a Linux cloud environment and in GitHub Actions on Ubuntu, Windows and macOS (432 Python and 32 Node tests, no skipped test; packaged install and rollback rehearsed). The GitHub, GitLab, Bitbucket, Jira and Confluence integrations were tested locally against recorded or simulated events; their live flows have not been run for this version. What ArchGuard cannot do today: [Known limitations](docs/en/Known-Limitations.md).
+The project is a release candidate verified on a local Windows machine, in a Linux cloud environment and in GitHub Actions on Ubuntu, Windows and macOS (449 Python and 32 Node tests, no skipped test; packaged install and rollback rehearsed). The GitHub flow (PR check, comment and code scanning) was tried live on [one pull request](https://github.com/dundaryusuf566-maker/archguard-ai/pull/1). The GitLab, Bitbucket, Jira and Confluence integrations were tested locally against recorded or simulated events; their live flows have not been run for this version. What ArchGuard cannot do today: [Known limitations](docs/en/Known-Limitations.md).
 
 ## Guides (English)
 
