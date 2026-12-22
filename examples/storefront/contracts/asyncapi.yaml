@@ -1,7 +1,7 @@
 asyncapi: 3.0.0
 info:
   title: Storefront events
-  version: 1.0.0
+  version: 1.1.0
   description: Events the checkout service publishes. Owned by the Checkout team.
 channels:
   orderPlaced:
@@ -22,11 +22,12 @@ components:
           customerId:
             type: string
           totalAmount:
-            type: number
-            minimum: 0
+            type: string
+            pattern: '^[0-9]+\.[0-9]{2}$'
+            description: Decimal amount as text, so no precision is lost.
           currency:
             type: string
-            enum: [USD, EUR, GBP, TRY]
+            enum: [USD, EUR, GBP]
           items:
             type: array
             items:
@@ -40,7 +41,7 @@ components:
                   minimum: 1
           shippingAddress:
             type: object
-            required: [country, postalCode]
+            required: [country]
             properties:
               country:
                 type: string

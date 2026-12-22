@@ -20,7 +20,7 @@ type Address struct {
 type OrderPlaced struct {
 	OrderID         string  `json:"orderId"`
 	CustomerID      string  `json:"customerId"`
-	TotalAmount     float64 `json:"totalAmount"`
+	TotalAmount     string  `json:"totalAmount"`
 	Currency        string  `json:"currency"`
 	Items           []Item  `json:"items"`
 	ShippingAddress Address `json:"shippingAddress"`
@@ -31,5 +31,5 @@ func placeOrder(ctx context.Context, order OrderPlaced) error {
 }
 
 func main() {
-	_ = placeOrder(context.Background(), OrderPlaced{OrderID: "o-1001", Currency: "EUR", TotalAmount: 42.5})
+	_ = placeOrder(context.Background(), OrderPlaced{OrderID: "o-1001", Currency: "EUR", TotalAmount: "42.50"})
 }
