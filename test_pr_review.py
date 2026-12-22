@@ -2,6 +2,8 @@
 import hashlib
 import hmac
 import json
+import os
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -41,6 +43,33 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(pr_review.marker(text)["run"], 9)
         quoted = "Bir satır\n<!-- archguard:v1 head=" + "1" * 40 + " base=" + "2" * 40 + " run=99 state=passed -->"
         self.assertIsNone(pr_review.marker(quoted))
+
+    def test_body_shows_every_finding_with_links(self):
+        # Tur 8 rehearsal: the text was once written one letter per line, and cut before the main finding.
+        report = json.loads((pr_review.ROOT / "android/app/src/main/assets/samples/storefront.json").read_text("utf-8"))
+        pull = pr_review.Pull("github", 1, "a/b", 3, "1" * 40, "2" * 40)
+        with patch.dict("os.environ", {"ARCHGUARD_LANG": "en"}):
+            os.environ.pop("GITHUB_SERVER_URL", None)
+            text = pr_review.body("failed", report, pull, 9)
+        self.assertIn("**1. `totalAmount` · Type changed** (`number → string`)", text)
+        self.assertIn("`billing` [`services/billing/billing/invoices.py:9`](https://github.com/a/b/blob/" + "1" * 40
+                      + "/services/billing/billing/invoices.py#L9)", text)
+        for part in ("`loyalty` [", "`shippingAddress.postalCode`", "`currency`", "Finance (`billing`, 100/100) → "):
+            self.assertIn(part, text)
+        self.assertFalse([line for line in text.splitlines() if len(line.strip()) == 1])
+
+    def test_body_keeps_report_text_as_text(self):
+        evil = "x`</details>\n### @everyone [a](http://evil) <!-- archguard:v1 -->"
+        report = {"result": "FAILED", "findings": [
+            {"contract": evil, "field": evil, "change": evil, "rule": evil, "detail": evil, "breaks": ["consumers"],
+             "consumers": [{"service": evil, "file": "a b)/" + evil, "line": 3}], "repair": {"manual": evil},
+             "risk": "high"}], "review": {"teams": [{"team": evil, "priority": 1, "services": [{"service": evil}]}]}}
+        text = pr_review.body("failed", report, pr_review.Pull("github", 1, "a/b", 3, "1" * 40, "2" * 40), 9)
+        rest = text.split("\n", 1)[1]
+        self.assertFalse([line for line in rest.splitlines() if line.startswith("### ") and "ArchGuard" not in line])
+        outside = re.sub(r"`[^`\n]*`", "", re.sub(r"\\.", "", rest))  # without code spans and escaped characters
+        for bad in ("@everyone", "](http://evil", "<", "`"):
+            self.assertNotIn(bad, outside)
 
     def test_targets_file_and_gitlab_disabled(self):
         allow = pr_review.targets()

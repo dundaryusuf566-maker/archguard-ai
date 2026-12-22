@@ -88,6 +88,7 @@ class PackagingTests(unittest.TestCase):
         direct = re.findall(r'"([\w.-]+:[\w.-]+:[\w.-]+)"', app)
         self.assertGreaterEqual(len(direct), 5)
         self.assertEqual([m for m in direct if m not in modules], [])
+        self.assertIn("releaseRuntimeClasspath", "\n".join(locked))
         plugins = (ROOT / "android/build.gradle.kts").read_text(encoding="utf-8")
         script = (ROOT / "android/buildscript-gradle.lockfile").read_text(encoding="utf-8")
         android = re.search(r'com\.android\.application"\) version "([^"]+)"', plugins).group(1)

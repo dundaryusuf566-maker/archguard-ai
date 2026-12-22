@@ -32,7 +32,7 @@ Send `report.json` to the phone (mail, chat, a file manager, a downloaded CI art
 
 ## Locked dependencies
 
-Every dependency Gradle resolves, including the plugin classpath, is pinned in `app/gradle.lockfile` and `buildscript-gradle.lockfile`; a build that would resolve another version in a locked configuration fails. Tests, lint and the debug build are locked now. The release build's configurations are not in the file yet; CI writes them and adds them to the `android-viewer` artifact. After changing a version, refresh them with `./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease --write-locks` and commit the lockfiles. When the lockfiles are missing, CI writes them and adds them to the `android-viewer` artifact.
+Every dependency Gradle resolves, including the plugin classpath, is pinned in `app/gradle.lockfile` and `buildscript-gradle.lockfile`; a build that would resolve another version in a locked configuration fails. Tests, lint, the debug build and the release build are locked. After changing a version, refresh them with `./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease --write-locks` and commit the lockfiles. When the lockfiles are missing, CI writes them and adds them to the `android-viewer` artifact.
 
 ## Signed release
 
@@ -63,5 +63,5 @@ Requirements: Android 8.0 (API 26) or newer on the phone; JDK 17 or newer to bui
 - It reads the JSON report of `archguard.py` (format version 1), including workspace reports. It does not read SARIF, the Markdown PR comment or the HTML pages.
 - Finding texts inside a report stay in the language of the run that wrote it; the storefront sample uses English data, the older samples the Turkish team names of the pilot data.
 - The app is not on Google Play. A signed APK needs the four secrets above; the debug APK from CI is unsigned for release purposes (debug key).
-- Dependencies are locked (Tur 7, except the release build) but not verified against checksums (no `verification-metadata.xml`), and the wrapper does not pin the Gradle distribution checksum. The SBOM lists the direct Android dependencies.
+- Dependencies are locked (Tur 7) but not verified against checksums (no `verification-metadata.xml`), and the wrapper does not pin the Gradle distribution checksum. The SBOM lists the direct Android dependencies.
 - The Kotlin model and storage code were compiled and unit-tested locally; the Compose screens are compiled, linted, packaged and walked through with Robolectric by CI. A physical phone was not tried by the maintainer before release.

@@ -17,7 +17,7 @@ Both providers go through the same steps, carried over from the Bitbucket/Forge 
 
 Writing is off unless ARCHGUARD_COMMENT=1. Without it the command prints what it would do.
 """
-from i18n import tr
+from i18n import t, tr
 import argparse
 import hashlib
 import hmac
@@ -26,11 +26,10 @@ import os
 import re
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
-
-from i18n import t
 
 ROOT = Path(__file__).resolve().parent
 TARGETS = ROOT / "examples" / "review-targets.json"
@@ -120,15 +119,95 @@ def gitlab_ci_event(env):
 
 
 # -- 2/3. one comment
+SHOWN = 15  # findings written out; the rest stay in the JSON report
+
+
+def span(value):
+    """Text from the report (field, file and service names come from the pull request) as one inline code span:
+    no Markdown, HTML, link or @mention inside it can take effect."""
+    text = re.sub(r"[\x00-\x1f\x7f\u2028\u2029]+", " ", str(value)).replace("`", "'").strip()
+    return f"`{text[:300]}`" if text else ""
+
+
+def plain(value):
+    """A sentence from the report (advice) or a team name: characters Markdown, HTML or mentions act on are escaped."""
+    text = re.sub(r"[\x00-\x1f\x7f\u2028\u2029]+", " ", str(value)).strip()[:600]
+    return re.sub(r"([\\`*_{}\[\]<>()#|~!])", r"\\\1", text).replace("&", "&amp;").replace("@", "@\u200b")
+
+
+def place(pull, hit):
+    """file:line, linked to the exact commit that was checked."""
+    text = f"{hit.get('file', '?')}:{hit.get('line', '?')}"
+    if not isinstance(hit.get("line"), int) or not re.fullmatch(r"[\w.-]+(/[\w.-]+)+", pull.repo or ""):
+        return span(text)
+    path = urllib.parse.quote(str(hit["file"]), safe="/")
+    if pull.provider == "gitlab":
+        server = os.environ.get("CI_SERVER_URL", "https://gitlab.com").rstrip("/")
+        return f"[{span(text)}]({server}/{pull.repo}/-/blob/{pull.head}/{path}#L{hit['line']})"
+    server = os.environ.get("GITHUB_SERVER_URL", "https://github.com").rstrip("/")
+    return f"[{span(text)}]({server}/{pull.repo}/blob/{pull.head}/{path}#L{hit['line']})"
+
+
+def finding_lines(number, item, pull):
+    import schema_compat
+    change = str(item.get("change", ""))
+    name = item.get("field") or item.get("path") or item.get("contract", "?")
+    label = schema_compat.label(change) if change in schema_compat.LABELS else (
+        tr("Sözleşme silindi") if change == "deleted" else plain(change))
+    detail = f" ({span(item['detail'])})" if item.get("detail") else ""
+    lines = [f"**{number}. {span(name)} · {label}**{detail}", ""]
+    sides = [tr(schema_compat.DIRECTION[b]) for b in item.get("breaks") or [] if b in schema_compat.DIRECTION]
+    where = f"{span(item.get('contract', '?'))} · {plain(item.get('rule', ''))}"
+    lines.append("- " + where + (f" · {', '.join(sides)}" if sides else ""))
+    if item.get("blocking") is False:
+        lines.append("- " + tr("Yalnızca bilgi: {0} kipi bu değişikliği geçirir.", plain(item.get("mode", ""))))
+    readers = item.get("consumers") or []
+    if readers:
+        shown = ", ".join(f"{span(hit.get('service', '?'))} {place(pull, hit)}" for hit in readers[:10])
+        lines.append("- " + tr("Okuyan: {0}", shown) + (f" (+{len(readers) - 10})" if len(readers) > 10 else ""))
+    indirect = [chain[-1] for chain in ((item.get("impact") or {}).get("potential") or {}).values() if chain]
+    if indirect:
+        lines.append("- " + tr("Olası dolaylı etki: {0}", ", ".join(span(name) for name in indirect[:10])))
+    advice = (item.get("repair") or {}).get("manual")
+    if advice:
+        lines.append("- " + tr("Ne yapılmalı: {0}", plain(advice)))
+    return lines + [""]
+
+
+def report_lines(report, pull):
+    import erosion
+    findings = report.get("findings", [])
+    risk = {"high": 0, "medium": 1, "low": 2}
+    order = sorted(findings, key=lambda f: (f.get("blocking") is False, risk.get(f.get("risk"), 1),
+                                            -len({c.get("service") for c in f.get("consumers") or []})))
+    lines = []
+    if not findings:
+        lines += [tr("Sözleşme kontrolünde ihlal bulunmadı."), ""]
+    for number, item in enumerate(order[:SHOWN], 1):
+        lines += finding_lines(number, item, pull)
+    if len(order) > SHOWN:
+        lines += [tr("{0} bulgu daha var; tamamı JSON raporunda.", len(order) - SHOWN), ""]
+    teams = (report.get("review") or {}).get("teams") or []
+    if teams:
+        names = " → ".join(f"{plain(team['team'])} ({', '.join(span(s['service']) for s in team['services'])}, "
+                           f"{team['priority']}/100)" for team in teams[:10])
+        lines += [tr("Önce haber verilecek ekipler: {0}", names), ""]
+    if report.get("architecture"):
+        # An indented block: report text in it stays text.
+        architecture = [re.sub(r"[\r\n]+", " ", line)[:400] for line in erosion.lines(report["architecture"])]
+        lines += ["    " + line for line in architecture[:12]]
+        if len(architecture) > 12:
+            lines.append("    " + tr("Diğer mimari bulgular JSON raporunda."))
+    return lines
+
+
 def body(state, report, pull, run):
-    from publish_report import summary
-    if report is None:
-        lines = [t("pr.invalid")]
-    else:
-        lines = summary(report.get("findings", []), report.get("review"), report.get("architecture"))
-    text = "\n".join("    " + line for line in lines[:60])
+    text = t("pr.invalid") if report is None else "\n".join(report_lines(report, pull)).strip("\n")
+    findings = (report or {}).get("findings", [])
+    services = {hit.get("service") for item in findings for hit in item.get("consumers") or []}
+    count = " · " + tr("{0} bulgu, {1} servis okuyor", len(findings), len(services)) if findings else ""
     return "\n\n".join([f"<!-- archguard:v1 head={pull.head} base={pull.base} run={run} state={state} -->",
-                        "### 🛡️ ArchGuard AI", "**" + t(f"pr.title.{state}") + "**", text,
+                        "### 🛡️ ArchGuard AI", "**" + t(f"pr.title.{state}") + "**" + count, text,
                         t("pr.footer", run=run, head=pull.head[:8], base=pull.base[:8])])
 
 
