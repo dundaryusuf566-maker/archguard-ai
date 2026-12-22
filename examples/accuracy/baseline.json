@@ -114,6 +114,39 @@
     "recall": 1.0
    },
    {
+    "language": "kotlin",
+    "kind": "event",
+    "tp": 4,
+    "fp": 0,
+    "fn": 0,
+    "flagged": 2,
+    "silent": 0,
+    "precision": 1.0,
+    "recall": 1.0
+   },
+   {
+    "language": "kotlin",
+    "kind": "http",
+    "tp": 3,
+    "fp": 0,
+    "fn": 0,
+    "flagged": 1,
+    "silent": 0,
+    "precision": 1.0,
+    "recall": 1.0
+   },
+   {
+    "language": "kotlin",
+    "kind": "import",
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "flagged": 0,
+    "silent": 0,
+    "precision": 1.0,
+    "recall": 1.0
+   },
+   {
     "language": "openapi",
     "kind": "contract",
     "tp": 3,
@@ -236,10 +269,10 @@
    }
   ],
   "total": {
-   "tp": 59,
+   "tp": 67,
    "fp": 0,
    "fn": 0,
-   "flagged": 19,
+   "flagged": 22,
    "silent": 0,
    "precision": 1.0,
    "recall": 1.0
@@ -600,6 +633,66 @@
   },
   {
    "id": "rust-sub-placed",
+   "outcome": "tp"
+  },
+  {
+   "id": "kotlin-pub-literal",
+   "outcome": "tp"
+  },
+  {
+   "id": "kotlin-pub-constant",
+   "outcome": "tp"
+  },
+  {
+   "id": "kotlin-http-literal",
+   "outcome": "tp"
+  },
+  {
+   "id": "kotlin-http-template",
+   "outcome": "tp"
+  },
+  {
+   "id": "kotlin-feign-billing",
+   "outcome": "tp"
+  },
+  {
+   "id": "kotlin-import-shipping",
+   "outcome": "tp"
+  },
+  {
+   "id": "kotlin-pub-dynamic",
+   "outcome": "flagged"
+  },
+  {
+   "id": "kotlin-pub-template",
+   "outcome": "flagged"
+  },
+  {
+   "id": "kotlin-http-dynamic",
+   "outcome": "flagged"
+  },
+  {
+   "id": "kotlin-decoy-string",
+   "outcome": "clean"
+  },
+  {
+   "id": "kotlin-decoy-comment",
+   "outcome": "clean"
+  },
+  {
+   "id": "kotlin-decoy-nested",
+   "outcome": "clean"
+  },
+  {
+   "id": "kotlin-decoy-shadow",
+   "outcome": "clean"
+  },
+  {
+   "id": "kotlin-sub-literal",
+   "outcome": "tp"
+  },
+  {
+   "id": "kotlin-sub-constant",
    "outcome": "tp"
   },
   {

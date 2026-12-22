@@ -2,6 +2,18 @@
 
 ## Yayımlanmamış · 0.13.0-rc.1 sonrası
 
+### Tur 6e · Kalan eksikler: ayrılmış ölçüm, altyapı dosyaları, oneOf, çoklu kök, Kotlin ayrıştırıcısı, iç içe kanıt
+
+- **Yeni ayrılmış ölçüm:** altı depo (AWS SNS/SQS ile iki Spring projesi, NATS ile Go, Spring Kafka ile üç Kotlin projesi) doğru bağ listeleri README'lerden yazılıp araç çalışmadan ayrı commit'le donduruldu. İlk çalıştırma 10 bağın 5'i (isabet %100); kaçanlar kayıtlı. Düzeltmelerden sonra 8/10. 15 depoda toplam 121 bağın %81,8'i.
+- **Altyapı dosyaları:** SNS → SQS ve Pub/Sub abonelikleri artık CloudFormation, SAM ve Serverless şablonlarından (`!Ref`/`!GetAtt` dahil), kabuk betiklerindeki `aws`/`awslocal sns subscribe` ve `gcloud pubsub subscriptions create` komutlarından, CDK ve Pulumi programlarından da okunuyor (Terraform önceden vardı).
+- **Spring Cloud AWS:** `SnsTemplate` (`convertAndSend`, `sendNotification`), `@Value("${...}")` ile verilen konu ARN'si, `@ConfigurationProperties` alıcı zinciri (`props.getSns().getDestination()`).
+- **`oneOf`/`anyOf`/`allOf`:** dallar ayırt edici sabit alan, `$ref` adı, başlık veya türle eşleşiyor; kaldırılan dal eski olayları okuyamaz, yeni dal tüketicileri kırar, eşleşen dallar alan alan karşılaştırılıyor; `allOf` birleştiriliyor. Ayırt edilemeyen dallar yine "doğrulanamadı".
+- **İç içe alan kanıtı (yedi dil):** `address.city` değişince yalnızca o yolu (veya nesnenin tamamını) okuyan tüketici satırları gösteriliyor: TypeScript/JavaScript, Python, Go (`map` okumaları), Java (alıcı zincirleri), C#, Rust, Kotlin.
+- **Çoklu kök:** her dil kökü birden çok verilebilir (`--java-root a --java-root b`, PR kipi dahil); `archguard init` farklı üst klasörlerdeki servisler için ek kök seçiyor; JVM'de giriş noktası olmayan modüller kütüphane sayılıyor.
+- **Kotlin ayrıştırıcısı:** `python tools/project.py kotlin` (tam kurulum profilinde) tree-sitter-kotlin kuruyor; sözdizimi hatası satırıyla raporlanıyor. Türle bildirilen `KafkaTemplate`/`RestTemplate` alıcıları ve aynı adlı yerel değişken ayrımı. Doğruluk veri kümesine 15 Kotlin vakası; ölçüm 67 doğru pozitif, 0 yanlış, 0 kaçırma.
+- **Android:** yeni değişiklik türleri (yeni/kaldırılan seçenek) iki dilde.
+- Bilinen sınırlar K8–K11 güncellendi.
+
 ### Tur 6d · Derinlik: tam sözleşme uyumluluğu, tek komutla kurulum, yeni biçimler, mesaj sistemleri ve Kotlin
 
 - **Tam olay sözleşmesi uyumluluğu** (`schema_compat.py`): önceki denetim yalnızca zorunlu alan kaybını yakalıyordu (listede yazılı değildi, değerlendirmede fark edildi). Şimdi tür, iç içe nesne, dizi, izin verilen değer, sayı/uzunluk/desen kısıtları, yeni zorunlu alan, kapalı şema (`additionalProperties`) ve yerel `$ref` değişiklikleri iki yönde değerlendiriliyor: mevcut tüketicileri kırar (FORWARD) ve eski olayları okuyamaz (BACKWARD). Kip FULL (varsayılan), FORWARD, BACKWARD veya NONE; sözleşmede `x-archguard-compatibility`, komutta `--compatibility`. Her bulgu ayrıntı (`string → integer`), kırılan taraf, kip, engelleyip engellemediği ve ne yapılacağı ile yazılıyor; olası yeniden adlandırma gösteriliyor. Desteklenmeyen yapıdaki (`oneOf` vb.) değişiklik "doğrulanamadı" olarak engelliyor, sessizce geçmiyor.

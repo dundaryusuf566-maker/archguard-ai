@@ -91,6 +91,11 @@ def install_rust():
         "--no-deps", "--upgrade", "--target", ".ci-bin/rust", "-r", "requirements-rust.txt")
 
 
+def install_kotlin():
+    run(PYTHON, "-m", "pip", "install", "--disable-pip-version-check", "--only-binary=:all:",
+        "--no-deps", "--upgrade", "--target", ".ci-bin/kotlin", "-r", "requirements-kotlin.txt")
+
+
 def install_migrate():
     run(PYTHON, "-m", "pip", "install", "--disable-pip-version-check", "--only-binary=:all:",
         "--no-deps", "--upgrade", "--target", ".ci-bin/migrate", "-r", "requirements-migrate.txt")
@@ -195,7 +200,7 @@ def demo(java=False, csharp=False, rust=False, api=False, workspace=False, twin=
         "--catalog", "examples/services.json", "--demo", "--out", folder / "Pilot.html")
 
 
-GUIDE = tr("Bir komut seçin. Sık kullanılan sıra:\n\n  python tools/project.py setup      Go aracını derler, npm paketlerini kilit dosyalarından kurar\n  python tools/project.py check      Tam test paketi (atlanan testleri ayrıca inceleyin)\n  python tools/project.py demo       Örnek raporlar: lab-local/Pilot.html ve lab-local/Review.html\n  python tools/project.py doctor     Araç sürümleri, ayrıştırıcılar ve sürüm sabitleme denetimi\n  python tools/project.py accuracy   Altı dilde doğruluk ölçümü\n\nEk ayrıştırıcılar: csharp, rust, api, migrate, security, perf. Ayrıntı: python tools/project.py -h\nYol haritası PDF'i: python tools/project.py docs, ardından python tools/render_plan.py")
+GUIDE = tr("Bir komut seçin. Sık kullanılan sıra:\n\n  python tools/project.py setup      Go aracını derler, npm paketlerini kilit dosyalarından kurar\n  python tools/project.py check      Tam test paketi (atlanan testleri ayrıca inceleyin)\n  python tools/project.py demo       Örnek raporlar: lab-local/Pilot.html ve lab-local/Review.html\n  python tools/project.py doctor     Araç sürümleri, ayrıştırıcılar ve sürüm sabitleme denetimi\n  python tools/project.py accuracy   Altı dilde doğruluk ölçümü\n\nEk ayrıştırıcılar: csharp, rust, kotlin, api, migrate, security, perf. Ayrıntı: python tools/project.py -h\nYol haritası PDF'i: python tools/project.py docs, ardından python tools/render_plan.py")
 
 
 def main():
@@ -229,6 +234,7 @@ def main():
     commands.add_parser("csharp", help="Install the C# parser under .ci-bin")
     commands.add_parser("api", help="Install offline API parsers")
     commands.add_parser("rust", help="Install the Rust parser under .ci-bin")
+    commands.add_parser("kotlin", help="Install the Kotlin parser under .ci-bin (without it Kotlin is read by patterns)")
     commands.add_parser("migrate", help="Install import migration parsers under .ci-bin")
     commands.add_parser("accuracy", help="Measure six-language accuracy against examples/accuracy and its baseline")
     sbom = commands.add_parser("sbom", help="Write the CycloneDX 1.6 SBOM and check dependency licences")
@@ -294,6 +300,8 @@ def main():
         install_api()
     elif options.action == "rust":
         install_rust()
+    elif options.action == "kotlin":
+        install_kotlin()
     elif options.action == "migrate":
         install_migrate()
     else:

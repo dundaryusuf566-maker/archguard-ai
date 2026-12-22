@@ -86,7 +86,7 @@ def compare(base, proposed, consumers, producers, path, findings, decision=None,
         publishers = [site for site in publications if site["topic"] == base["$id"]]
         subscribers = [site for site in subscriptions if site["topic"] == base["$id"]]
         evidence = [hit for scan in scans for hit in scan["hits"]
-                    if hit["topic"] == base["$id"] and hit["field"] in fields]
+                    if hit["topic"] == base["$id"] and schema_compat.top_field(hit["field"]) in fields]
         graph = event_graph(publications, subscriptions)
         for hit in publishers:
             print(tr('  {0} | {1}:{2} | {3} yayımlanıyor', hit['service'], hit['file'], hit['line'], base['$id']))
@@ -100,7 +100,7 @@ def compare(base, proposed, consumers, producers, path, findings, decision=None,
         if top in ("(root)", ""):
             readers = [dict(site, field="*", subscriptionLine=site["line"]) for site in subscribers]
         else:
-            readers = [hit for hit in evidence if hit["field"] == top]
+            readers = [hit for hit in evidence if schema_compat.related(hit["field"], field)]
         finding = {
             "contract": base["$id"], "path": str(path), "rule": rule, "field": field, "change": kind,
             "detail": change["detail"], "breaks": change["breaks"], "mode": mode, "blocking": blocking,
@@ -142,7 +142,24 @@ JS_SUFFIXES = (".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs")  # 
 UNPARSED = []  # every file a scanner skipped in this run; the same dicts are made relative for PR scans
 
 
+def roots_of(value):
+    """One root, several roots (a language whose services sit under different folders, Tur 6e) or none."""
+    if value is None:
+        return []
+    return [r for r in value if r] if isinstance(value, (list, tuple)) else [value]
+
+
 def scan_services(consumers, producers, event_id="", fields=(), *, python_root=None, java_root=None, csharp_root=None, rust_root=None):
+    groups = [roots_of(r) for r in (consumers, producers, python_root, java_root, csharp_root, rust_root)]
+    if any(len(g) > 1 for g in groups):
+        scans = []
+        width = max(len(g) for g in groups)
+        for i in range(width):
+            pick = [g[i] if i < len(g) else None for g in groups]
+            scans.extend(scan_services(pick[0], pick[1], event_id, fields, python_root=pick[2], java_root=pick[3],
+                                       csharp_root=pick[4], rust_root=pick[5]))
+        return scans
+    consumers, producers, python_root, java_root, csharp_root, rust_root = [g[0] if g else None for g in groups]
     scans = []
     if producers:
         root = Path(__file__).resolve().parent
@@ -315,19 +332,17 @@ def revision_scan(repo, revision, consumers, producers, event_id="", fields=(), 
         languages = ((consumers, JS_SUFFIXES), (producers, ".go"), (python_root, ".py"),
                      (java_root, (".java", ".kt")), (csharp_root, (".cs", ".csproj")), (rust_root, ".rs"))
         if config_roots:
-            copy_tree(repo, revision, root, [d for d, _ in languages if d is not None] + list(config_roots))
-            roots = [root / d if d is not None else None for d, _ in languages]
+            copy_tree(repo, revision, root, [d for value, _ in languages for d in roots_of(value)] + list(config_roots))
+            roots = [[root / d for d in roots_of(value)] or None for value, _ in languages]
         else:
-            for directory, suffix in languages:
-                if directory is None:
-                    roots.append(None)
-                    continue
-                roots.append(copy_sources(repo, revision, root, directory, suffix))
+            for value, suffix in languages:
+                copied = [copy_sources(repo, revision, root, d, suffix) for d in roots_of(value)]
+                roots.append(copied or None)
         scans = scan_services(roots[0], roots[1], event_id, fields, python_root=roots[2],
                               java_root=roots[3], csharp_root=roots[4], rust_root=roots[5])
         if config_roots:
             import config_links
-            sources = list(dict.fromkeys(r for r in roots if r is not None))
+            sources = list(dict.fromkeys(r for group in roots for r in roots_of(group)))
             scans.append(config_links.analyze(sources, [root / c for c in config_roots], scans, services=services))
         for scan in scans:
             relative_sites(scan, root)
@@ -379,7 +394,7 @@ def check_architecture(args, report):
         after = scan_services(args.consumers, args.producers, **extra_roots(args))
         if args.config_root:
             import config_links
-            roots = [r for r in (args.consumers, args.producers, *extra_roots(args).values()) if r]
+            roots = [r for value in (args.consumers, args.producers, *extra_roots(args).values()) for r in roots_of(value)]
             linked = config_links.analyze(roots, args.config_root, after, services=declared_services(policy))
             report["configLinks"] = {k: linked[k] for k in ("external", "notes", "aliases")}
             after.append(linked)
@@ -515,12 +530,12 @@ def main():
         parser.add_argument("proposed", type=Path, nargs="?")
         parser.add_argument("--api-base", type=Path, help=tr('Önceki API dizini'))
     parser.add_argument("--api-root", type=Path, help=tr('Servislere göre API tanımları ve istemcileri'))
-    parser.add_argument("--consumers", type=Path, help=tr('Yerel TypeScript tüketici servislerinin kök dizini'))
-    parser.add_argument("--rust-root", type=Path, help="Rust servislerinin ana dizini")
-    parser.add_argument("--csharp-root", type=Path, help=tr('C# servislerinin kök dizini'))
-    parser.add_argument("--java-root", type=Path, help=tr('Java servislerinin kök dizini'))
-    parser.add_argument("--python-root", type=Path, help=tr('Python servislerinin kök dizini'))
-    parser.add_argument("--producers", "--go-root", type=Path, help=tr('Go üretici ve tüketici servislerinin kök dizini'))
+    parser.add_argument("--consumers", type=Path, action="append", help=tr('Yerel TypeScript tüketici servislerinin kök dizini'))
+    parser.add_argument("--rust-root", type=Path, action="append", help="Rust servislerinin ana dizini")
+    parser.add_argument("--csharp-root", type=Path, action="append", help=tr('C# servislerinin kök dizini'))
+    parser.add_argument("--java-root", type=Path, action="append", help=tr('Java servislerinin kök dizini'))
+    parser.add_argument("--python-root", type=Path, action="append", help=tr('Python servislerinin kök dizini'))
+    parser.add_argument("--producers", "--go-root", type=Path, action="append", help=tr('Go üretici ve tüketici servislerinin kök dizini'))
     parser.add_argument("--catalog", type=Path, help=tr('Servis sahipliği ve kritiklik kataloğu'))
     parser.add_argument("--config-root", action="append", type=Path, default=[],
                         help=tr("Dağıtım yapılandırması (Kubernetes, Compose, .env, application.yml, Aspire); ortam değişkeni ve servis adıyla kurulan bağlantıları çözer. Birden çok verilebilir. PR kipinde depo köküne göre yazılır, iki sürümün yapılandırması Git'ten okunur ('.' bütün depo)."))

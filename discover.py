@@ -105,7 +105,18 @@ def service_dirs(repo, paths, flag):
             owner = str(PurePosixPath(path).parts[0]) if len(PurePosixPath(path).parts) > 1 else "."
         found.add(owner)
     # A manifest folder that only holds other service folders (a Maven parent, a workspace root) is not a service.
-    return {d for d in found if not any(o != d and (d == "." or o.startswith(d + "/")) for o in found)} or found
+    found = {d for d in found if not any(o != d and (d == "." or o.startswith(d + "/")) for o in found)} or found
+    if flag == "--java-root" and len(found) > 1:
+        # JVM: when some modules have an entry point (Spring Boot application, main), the others are libraries.
+        entry = re.compile(r"@SpringBootApplication|@QuarkusMain|\bstatic\s+void\s+main\s*\(|^\s*fun\s+main\s*\(", re.M)
+        running = set()
+        for path in sources:
+            owner = next((d for d in found if d == "." or path.startswith(d + "/")), None)
+            if owner and owner not in running and entry.search((repo / path).read_text(encoding="utf-8", errors="replace")):
+                running.add(owner)
+        if running:
+            found = running
+    return found
 
 
 def choose_root(services, preferred=()):
@@ -134,7 +145,7 @@ def choose_root(services, preferred=()):
                     named[service] = rel.split("/")[0]
         # Services named plus distinct meaningful names, less generic ones ("cmd", "src" are not names).
         meaningful = sum(1 for n in names if n.lower() not in GENERIC)
-        generic = len(names) - meaningful
+        generic = sum(count for n, count in names.items() if n.lower() in GENERIC)  # services hidden in a container
         depth = len(PurePosixPath(root).parts) if root != "." else 0
         score = (meaningful + len(named) - generic, root in preferred, -depth)
         if best is None or score > best[0]:
@@ -192,11 +203,20 @@ def discover(repo):
                                                                    if n == max(first.values())} if first else ())
         if root is None:
             continue
+        roots = [root]
+        # Services under another parent folder get a root of their own (Tur 6e), unless a name would repeat.
+        while uncovered and len(roots) < 4:
+            more, names, rest, more_grouped = choose_root(set(uncovered))
+            if more is None or more in roots or more == "." or set(names) & set(covered) or \
+                    not any(n.lower() not in GENERIC for n in names):
+                break
+            roots.append(more)
+            covered, uncovered, grouped = covered + names, rest, grouped + more_grouped
         if root == "." and services == {"."}:
             config["notes"].append(tr('{0}: depo tek bir servis; servisler arası bağlantı için kök klasör kendisi.', name))
             covered = [repo.name]
-        config["roots"][flag] = root
-        config["services"][name] = covered
+        config["roots"][flag] = roots[0] if len(roots) == 1 else roots
+        config["services"][name] = sorted(covered)
         if uncovered:
             config["uncovered"][name] = uncovered
         if grouped:
@@ -229,8 +249,9 @@ def declared_by_configuration(repo, config, policy_path):
         out = Path(tmp) / "r.json"
         command = [sys.executable, str(ROOT / "archguard.py"), "--architecture", str(policy_path),
                    "--allow-unparsed", "--json-out", str(out)]
-        for flag, root in config["roots"].items():
-            command += [flag, str(repo / root)]
+        for flag, value in config["roots"].items():
+            for root in value if isinstance(value, list) else [value]:
+                command += [flag, str(repo / root)]
         for root in config["config"]:
             command += ["--config-root", str(repo / root)]
         subprocess.run(command, cwd=repo, capture_output=True)
@@ -260,6 +281,7 @@ def write_policy(repo, config, target):
 def summary(config):
     lines = []
     for flag, root in config["roots"].items():
+        root = ", ".join(root) if isinstance(root, list) else root
         name = LANGUAGES[flag][0]
         services = config["services"].get(name, [])
         lines.append(tr("  {0:<10} kök {1:<16} {2} servis: {3}", name, root, len(services), ", ".join(services[:8])
@@ -346,20 +368,22 @@ def scan(argv):
         write_policy(repo, config, temporary)
         policy = temporary
     command = [sys.executable, str(ROOT / "archguard.py")]
+    listed = {flag: value if isinstance(value, list) else [value] for flag, value in config["roots"].items()}
     if args.base:
         command += ["pr", "--base", args.base, "--head", args.head, "--repo", str(repo)]
         contracts = config.get("contracts") or []
         for folder in [contracts] if isinstance(contracts, str) else contracts:
             command += ["--contracts", folder]
-        roots = {flag: root for flag, root in config["roots"].items()}
+        roots = listed
         configs = config.get("config") or ["."]
     else:
-        roots = {flag: str(repo / root) for flag, root in config["roots"].items()}
+        roots = {flag: [str(repo / r) for r in value] for flag, value in listed.items()}
         configs = [str(repo / c) for c in config.get("config", [])]
     if not roots:
         raise ValueError(tr('Denetlenecek kaynak kökü yok; archguard init çıktısına bakın.'))
-    for flag, root in roots.items():
-        command += [flag, root]
+    for flag, values in roots.items():
+        for root in values:
+            command += [flag, root]
     for root in configs:
         command += ["--config-root", root]
     command += ["--architecture", str(policy), "--json-out", str(out / "report.json"),

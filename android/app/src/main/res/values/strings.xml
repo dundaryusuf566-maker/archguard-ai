@@ -71,6 +71,8 @@
     <string name="change_number_changed">field number changed</string>
     <string name="change_number_reused">field number reused</string>
     <string name="change_unverified">unsupported construct changed</string>
+    <string name="change_variant_added">new option (oneOf/anyOf)</string>
+    <string name="change_variant_removed">option removed (oneOf/anyOf)</string>
     <string name="broker_sqs">SQS queue %1$s</string>
     <string name="broker_sns">SNS topic %1$s</string>
     <string name="broker_kinesis">Kinesis stream %1$s</string>

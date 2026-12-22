@@ -34,8 +34,10 @@ class PullRequestTest(unittest.TestCase):
         self.git("commit", "-m", "fixture")
 
     def analyze(self, *options):
+        # Roots may now be given more than once (Tur 6e); a test that names its own consumers replaces the default.
+        default = [] if "--consumers" in options else ["--consumers", str(ROOT / "examples/consumers")]
         return subprocess.run([sys.executable, str(ROOT / "archguard.py"), "pr", "--base", "main",
-                               "--consumers", str(ROOT / "examples/consumers"), *options],
+                               *default, *options],
                               cwd=self.repo, capture_output=True, text=True, encoding="utf-8")
 
     def test_api_pr_uses_commits_and_still_counts_deleted_operations(self):

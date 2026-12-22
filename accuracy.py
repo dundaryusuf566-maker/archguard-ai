@@ -47,7 +47,7 @@ def scanner(language, root):
         return archguard.scan_services(root, None)
     if language == "go":
         return archguard.scan_services(None, root)
-    roots[f"{language}_root"] = root
+    roots["java_root" if language == "kotlin" else f"{language}_root"] = root  # Kotlin shares the JVM root
     return archguard.scan_services(None, None, **roots)
 
 

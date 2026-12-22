@@ -38,6 +38,12 @@
    "internalPrefixes": [
     "acc_shipping"
    ]
+  },
+  "kotlin": {
+   "root": "kotlin",
+   "internalPrefixes": [
+    "acc."
+   ]
   }
  },
  "cases": [
@@ -884,6 +890,146 @@
    "note": "Yapılandırılmış Go paketi, varsayılan ad",
    "target": "urn:acc:OrderShipped:v1",
    "critical": true
+  },
+  {
+   "language": "kotlin",
+   "id": "kotlin-pub-literal",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "positive",
+   "target": "urn:acc:OrderCreated:v1",
+   "critical": true,
+   "note": "Sabit metin konu"
+  },
+  {
+   "language": "kotlin",
+   "id": "kotlin-pub-constant",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "positive",
+   "target": "urn:acc:OrderPlaced:v1",
+   "critical": true,
+   "note": "Dosya düzeyindeki const val konu"
+  },
+  {
+   "language": "kotlin",
+   "id": "kotlin-http-literal",
+   "kind": "http",
+   "service": "orders",
+   "label": "positive",
+   "target": "shipping.acc",
+   "critical": true,
+   "note": "Sabit URL ile HTTP çağrısı"
+  },
+  {
+   "language": "kotlin",
+   "id": "kotlin-http-template",
+   "kind": "http",
+   "service": "orders",
+   "label": "positive",
+   "target": "shipping.acc",
+   "note": "Şablonlu URL; ana makine sabit kısımdan"
+  },
+  {
+   "language": "kotlin",
+   "id": "kotlin-feign-billing",
+   "kind": "http",
+   "service": "orders",
+   "label": "positive",
+   "target": "billing",
+   "note": "@FeignClient(name) keşif adı"
+  },
+  {
+   "language": "kotlin",
+   "id": "kotlin-import-shipping",
+   "kind": "import",
+   "service": "orders",
+   "label": "positive",
+   "target": "acc.shipping.Rates",
+   "note": "Başka servisin modülüne bağımlılık"
+  },
+  {
+   "language": "kotlin",
+   "id": "kotlin-pub-dynamic",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "ambiguous",
+   "critical": true,
+   "note": "Parametreden gelen konu; çözülemedi olarak raporlanmalı"
+  },
+  {
+   "language": "kotlin",
+   "id": "kotlin-pub-template",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "ambiguous",
+   "critical": true,
+   "note": "Şablonla kurulan konu; çözülemedi olarak raporlanmalı"
+  },
+  {
+   "language": "kotlin",
+   "id": "kotlin-http-dynamic",
+   "kind": "http",
+   "service": "orders",
+   "label": "ambiguous",
+   "critical": true,
+   "note": "Parametreden gelen URL; çözülemedi olarak raporlanmalı"
+  },
+  {
+   "language": "kotlin",
+   "id": "kotlin-decoy-string",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "negative",
+   "target": "urn:acc:Decoy:v1",
+   "note": "Ham metin içindeki çağrı görünümü"
+  },
+  {
+   "language": "kotlin",
+   "id": "kotlin-decoy-comment",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "negative",
+   "target": "urn:acc:Commented:v1",
+   "note": "Yorum satırındaki çağrı"
+  },
+  {
+   "language": "kotlin",
+   "id": "kotlin-decoy-nested",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "negative",
+   "target": "urn:acc:Nested:v1",
+   "note": "İç içe blok yorumdaki çağrı"
+  },
+  {
+   "language": "kotlin",
+   "id": "kotlin-decoy-shadow",
+   "kind": "event-publish",
+   "service": "orders",
+   "label": "negative",
+   "target": "urn:acc:Shadowed:v1",
+   "note": "Aynı adlı yerel nesne"
+  },
+  {
+   "language": "kotlin",
+   "id": "kotlin-sub-literal",
+   "kind": "event-subscribe",
+   "service": "shipping",
+   "label": "positive",
+   "target": "urn:acc:OrderCreated:v1",
+   "critical": true,
+   "note": "Dizi içinde sabit metin abonelik"
+  },
+  {
+   "language": "kotlin",
+   "id": "kotlin-sub-constant",
+   "kind": "event-subscribe",
+   "service": "shipping",
+   "label": "positive",
+   "target": "urn:acc:OrderPlaced:v1",
+   "critical": true,
+   "note": "object içindeki const val ile abonelik"
   }
  ],
  "api": {

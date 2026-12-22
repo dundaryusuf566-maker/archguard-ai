@@ -1,6 +1,22 @@
-# Real repository measurement · Tur 1, Tur 6b and Tur 6d
+# Real repository measurement · Tur 1, Tur 6b, Tur 6d and Tur 6e
 
 Turkish original: [docs/Gercek-Depo-Olcumu.md](../Gercek-Depo-Olcumu.md)
+
+## Tur 6e · Held-out measurement for cloud queues, NATS and Kotlin (22 December 2026)
+
+Six new repositories were chosen; their true links were written from the READMEs and frozen in a separate commit before ArchGuard ever ran on them (`examples/real-repos.json`, role "ayrılmış (Tur 6e …)"). The first run, with no tuning for these repositories:
+
+| Repository | Technology | True links | First run | After fixes |
+|---|---|---|---|---|
+| spring-cloud-java-event-driven | Java, Spring Cloud AWS, SNS → SQS | 2 | 0 | 2 |
+| springboot-aws-localstack-dynamodb-lambda-sns-sqs | Java, Lambda, SNS → SQS, DynamoDB Streams | 2 | 0 | 1 |
+| gomicro | Go, NATS, Kong | 3 | 2 | 2 |
+| kafka-microservices (3 sub-projects) | Kotlin, Spring Kafka | 3 | 3 | 3 |
+| **Total** | | **10** | **5 (50%, precision 100%)** | **8** |
+
+Missed in the first run, and why: in two repositories the SNS → SQS subscription was made in LocalStack shell scripts (`awslocal sns subscribe`), and shell scripts were not read; the SNS publish used an ARN given with `@Value` in a shared library, or a `@ConfigurationProperties` getter chain; the NATS request went through a company wrapper (goserve `micro.RequestNats`) and was registered on the server under a relative name. The fixes were added as general rules (shell commands, CloudFormation/SAM/Serverless, CDK, Pulumi, Spring Cloud AWS patterns); the later figures are no longer held-out. Still missed: the DynamoDB Streams link to the Lambda and the wrapped NATS request.
+
+`archguard init` was measured on these repositories too: on its first try it also chose the shared-library folder (`modules`) as a service root for spring-cloud-java-event-driven; the JVM entry-point rule fixed it. On all 15 repositories `init` roots give the same result as the hand-written ones: 99 of 121 links (81.8%).
 
 ## Tur 6d · Roots found by `archguard init` (22 December 2026)
 

@@ -23,7 +23,8 @@ const CHANGE_LABELS={removed:N("Zorunlu alan kaldırıldı"),optional:N("Zorunlu
  "property-removed":N("Alan kaldırıldı (kapalı şema)"),"property-added":N("Yeni alan (eski şema kapalı)"),
  closed:N("Şema ek alanlara kapandı"),opened:N("Şema ek alanlara açıldı"),unverified:N("Desteklenmeyen şema yapısı değişti"),
  "field-number-changed":N("Alan numarası değişti"),"field-removed":N("Alan kaldırıldı"),"number-reused":N("Alan numarası başka alana verildi"),
- "field-renamed":N("Alan yeniden adlandırıldı (numara korundu)")};
+ "field-renamed":N("Alan yeniden adlandırıldı (numara korundu)"),
+ "variant-added":N("Yeni seçenek (oneOf/anyOf)"),"variant-removed":N("Seçenek kaldırıldı (oneOf/anyOf)")};
 function changeLabel(kind){return CHANGE_LABELS[kind]?T(CHANGE_LABELS[kind]):String(kind??"");}
 function setLanguage(lang){store("archguard-lang",lang);location.reload();}
 function applyTheme(theme){

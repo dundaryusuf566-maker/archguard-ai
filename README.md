@@ -65,7 +65,7 @@ archguard scan --base main  # yalnızca bu dalın değiştirdikleri, PR'daki gib
 
 **Olay sözleşmeleri:** tür, iç içe nesne, dizi, izin verilen değer, kısıt, yeni zorunlu alan, kapalı şema, Avro takma adları ve varsayılanları, Protobuf alan numaraları. Kip varsayılan olarak FULL'dur; sözleşme başına `x-archguard-compatibility` ya da `--compatibility` ile FORWARD, BACKWARD veya NONE seçilir. ArchGuard'ın doğrulayamadığı bir yapıdaki (`oneOf` vb.) değişiklik asla sessizce geçmez.
 
-**Mesaj sistemleri:** Kafka, RabbitMQ, AWS SQS, SNS ve Kinesis, Google Pub/Sub, NATS, Azure Event Hubs ve Service Bus çağrıları her dilde; konu adları sabitlerden, ortam değişkenlerinden, dağıtım yapılandırmasından, Spring özelliklerinden ve Terraform aboneliklerinden çözülür.
+**Mesaj sistemleri:** Kafka, RabbitMQ, AWS SQS, SNS ve Kinesis, Google Pub/Sub, NATS, Azure Event Hubs ve Service Bus çağrıları her dilde; konu adları sabitlerden, ortam değişkenlerinden, dağıtım yapılandırmasından ve Spring özelliklerinden; abonelikler Terraform, CloudFormation/SAM/Serverless, CDK, Pulumi ve kabuk betiklerindeki `aws`/`gcloud` komutlarından çözülür. Bir sözleşme değişikliğinde iç içe alanı (`address.city`) okuyan satır yedi dilde gösterilir.
 
 ## İlk çalıştırma
 

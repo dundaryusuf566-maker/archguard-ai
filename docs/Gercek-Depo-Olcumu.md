@@ -1,4 +1,21 @@
-# Gerçek depo ölçümü · Tur 1, Tur 6b ve Tur 6d
+# Gerçek depo ölçümü · Tur 1, Tur 6b, Tur 6d ve Tur 6e
+
+## Tur 6e · Bulut kuyrukları, NATS ve Kotlin için ayrılmış ölçüm (22 Aralık 2026)
+
+Altı yeni depo seçildi; doğru bağlar README'lerden yazıldı ve ArchGuard bu depolarda hiç çalışmadan ayrı bir commit'le donduruldu (`examples/real-repos.json`, rol "ayrılmış (Tur 6e …)"). İlk çalıştırma, araç bu depolara göre hiç ayarlanmadan:
+
+| Depo | Teknoloji | Doğru bağ | İlk çalıştırma | Düzeltmeden sonra |
+|---|---|---|---|---|
+| spring-cloud-java-event-driven | Java, Spring Cloud AWS, SNS → SQS | 2 | 0 | 2 |
+| springboot-aws-localstack-dynamodb-lambda-sns-sqs | Java, Lambda, SNS → SQS, DynamoDB Streams | 2 | 0 | 1 |
+| gomicro | Go, NATS, Kong | 3 | 2 | 2 |
+| kafka-microservices (3 alt proje) | Kotlin, Spring Kafka | 3 | 3 | 3 |
+| **Toplam** | | **10** | **5 (%50, isabet %100)** | **8** |
+
+İlk çalıştırmada kaçanlar ve nedenleri: iki depoda SNS → SQS aboneliği LocalStack kabuk betiklerinde (`awslocal sns subscribe`) kuruluyordu ve kabuk betikleri okunmuyordu; SNS yayını `@Value` ile verilen ARN'yle ortak bir kütüphanede ya da `@ConfigurationProperties` alıcı zinciriyle yapılıyordu; NATS isteği bir şirket sarmalayıcısıyla (goserve `micro.RequestNats`) ve sunucu tarafında göreli adla kaydediliyordu. Düzeltmeler genel kurallar olarak eklendi (kabuk komutları, CloudFormation/SAM/Serverless, CDK, Pulumi, Spring Cloud AWS kalıpları); sonraki sayılar artık ayrılmış değil. Hâlâ kaçan: DynamoDB Streams ile Lambda bağı ve sarmalayıcılı NATS isteği.
+
+`archguard init` bu depolarda da ölçüldü: ilk denemede spring-cloud-java-event-driven için ortak kütüphane klasörünü (`modules`) de servis kökü seçti; JVM giriş noktası kuralıyla düzeldi. 15 deponun hepsinde `init` kökleri elle yazılanlarla aynı sonucu veriyor: 121 bağın 99'u (%81,8).
+
 
 ## Tur 6d · Kökleri `archguard init` buldu (22 Aralık 2026)
 

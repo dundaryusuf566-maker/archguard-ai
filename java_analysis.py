@@ -136,7 +136,7 @@ def scan_java(root, event_id="", fields=()):
             graph["unresolved"].append(dict(site, kind="event", role=values[0], reason="dynamic-topic"))
         elif kind == "read":
             topic, field, subscription = values
-            if topic == event_id and field in fields:
+            if topic == event_id and field.split(".")[0] in fields:  # nested reads: address.city (Tur 6e)
                 graph["hits"].append(dict(site, topic=topic, field=field, subscriptionLine=int(subscription)))
         else:
             raise ValueError(tr('Beklenmeyen Java AST kayıt türü'))

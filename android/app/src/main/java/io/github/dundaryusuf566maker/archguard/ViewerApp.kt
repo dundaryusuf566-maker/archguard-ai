@@ -814,6 +814,8 @@ private fun changeLabel(change: String): String = when (change) {
     "number-reused" -> stringResource(R.string.change_number_reused)
     "field-renamed" -> stringResource(R.string.change_rename)
     "unverified" -> stringResource(R.string.change_unverified)
+    "variant-added" -> stringResource(R.string.change_variant_added)
+    "variant-removed" -> stringResource(R.string.change_variant_removed)
     else -> change
 }
 

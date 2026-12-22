@@ -11,18 +11,21 @@ The mode says which of the two block: FULL (both, the default), FORWARD (consume
 (report only). A contract chooses its own mode with "x-archguard-compatibility"; --compatibility overrides it.
 
 Supported keywords: type (one or a list, nullable), properties, required, additionalProperties, items, enum,
-const, the numeric/length/count bounds, pattern, format and local $ref (#/definitions, #/$defs). A change inside
-keywords outside that set (oneOf, anyOf, allOf, not, if/then/else, patternProperties, dependencies, tuple items,
-remote $ref) is never judged compatible silently: it is reported as "unverified" and blocks like a breaking change.
+const, the numeric/length/count bounds, pattern, format, local $ref (#/definitions, #/$defs), allOf of object
+parts (merged), oneOf / anyOf (branches paired by a const discriminator property, a $ref name, a title or the type;
+a removed branch cannot read old events, a new one reaches consumers that do not know it). A change inside keywords
+outside that set (not, if/then/else, patternProperties, dependencies, tuple items, remote $ref, branches that cannot
+be told apart) is never judged compatible silently: it is reported as "unverified" and blocks like a breaking change.
 """
 from i18n import N_, tr
 import json
+import re
 
 MODES = ("FULL", "FORWARD", "BACKWARD", "NONE")
 DEFAULT_MODE = "FULL"
 ANNOTATION = "x-archguard-compatibility"
 
-KNOWN = {"$id", "$schema", "$ref", "$defs", "definitions", "$comment", "title", "description", "examples",
+KNOWN = {"oneOf", "anyOf", "allOf", "discriminator", "$id", "$schema", "$ref", "$defs", "definitions", "$comment", "title", "description", "examples",
          "default", "deprecated", "readOnly", "writeOnly", "type", "properties", "required",
          "additionalProperties", "items", "enum", "const", "nullable", "format", "pattern", "minimum", "maximum",
          "exclusiveMinimum", "exclusiveMaximum", "minLength", "maxLength", "minItems", "maxItems",
@@ -66,6 +69,8 @@ LABELS = {
     "field-removed": N_("Alan kaldırıldı"),
     "number-reused": N_("Alan numarası başka alana verildi"),
     "field-renamed": N_("Alan yeniden adlandırıldı (numara korundu)"),
+    "variant-added": N_("Yeni seçenek (oneOf/anyOf)"),
+    "variant-removed": N_("Seçenek kaldırıldı (oneOf/anyOf)"),
     "deleted": N_("Sözleşme silindi"),
 }
 ADVICE = {
@@ -90,6 +95,8 @@ ADVICE = {
     "field-removed": N_("Eski tüketiciler alanın yerine varsayılan değeri alır; önce tüketicileri güncelleyin, numarayı reserved ile ayırın."),
     "number-reused": N_("Eski numarayı reserved ile ayırın; yeni alana kullanılmamış bir numara verin."),
     "field-renamed": N_("İkili biçimde uyumlu; JSON eşlemesi ve kod adları değişti, tüketici kodunu birlikte güncelleyin."),
+    "variant-added": N_("Tüketiciler yeni seçeneği tanımıyor; önce tüketicilerde bilinmeyen seçenek yolunu ekleyin."),
+    "variant-removed": N_("Eski olaylar bu seçeneği taşıyor; seçeneği kullanımdan düşmüş olarak bırakın."),
 }
 DIRECTION = {"consumers": N_("mevcut tüketicileri kırar"), "replay": N_("eski olayları okuyamaz")}
 
@@ -116,9 +123,23 @@ def blocks(breaks, mode):
     return bool(set(breaks) & wanted)
 
 
+def path_parts(path):
+    """address.city, lines[].sku, pay<kind="card">.last4 -> the field names along the path (first letters lowered,
+    so a C# property Address matches the contract's address)."""
+    path = re.sub(r"<[^>]*>", "", str(path))
+    return [p[:1].lower() + p[1:] for p in re.split(r"\.|\[\]|\[|\]", path) if p and not p.isdigit()]
+
+
+def related(read, changed):
+    """A consumer read is evidence for a changed field when one path contains the other: reading address
+    is evidence for address.city (the whole object is used), and reading address.city is evidence for address."""
+    a, b = path_parts(read), path_parts(changed)
+    return bool(a and b) and (a[:len(b)] == b or b[:len(a)] == a)
+
+
 def top_field(path):
     """The top-level property a change is under: the name the language scanners look for in consumer code."""
-    return path.split(".", 1)[0].split("[", 1)[0]
+    return re.split(r"[.\[<]", path, maxsplit=1)[0]
 
 
 class Resolver:
@@ -228,6 +249,13 @@ class Diff:
             if "__unverified__" in side:
                 self.add("unverified", path, {"consumers", "replay"}, tr("çözümlenemeyen başvuru {0}", side["__unverified__"]))
                 return
+        old, new = self.merge_all(old, self.old), self.merge_all(new, self.new)
+        if old is None or new is None:
+            self.add("unverified", path, {"consumers", "replay"}, "allOf")
+            return
+        if any(k in side for side in (old, new) for k in ("oneOf", "anyOf")):
+            self.unions(old, new, path, depth)
+            return
         strange = sorted({k for k in (*old, *new) if k not in KNOWN
                           and canon(old.get(k)) != canon(new.get(k))})
         if strange:
@@ -244,6 +272,85 @@ class Diff:
             self.objects(old, new, path, depth)
         if "array" in both and not isinstance(old.get("items"), list) and not isinstance(new.get("items"), list):
             self.node(old.get("items", {}), new.get("items", {}), path + "[]", depth + 1)
+
+    def merge_all(self, node, resolve):
+        """allOf of object schemas (the usual "base plus extension") as one object; None when the parts conflict
+        or are not plain objects."""
+        if "allOf" not in node:
+            return node
+        merged = {k: v for k, v in node.items() if k != "allOf"}
+        props, required = dict(merged.get("properties") or {}), set(merged.get("required") or [])
+        for part in node["allOf"]:
+            part = resolve(part)
+            if not isinstance(part, dict) or "__unverified__" in part or \
+                    set(part) - {"type", "properties", "required", "title", "description", "additionalProperties"}:
+                return None
+            if part.get("type", "object") != "object":
+                return None
+            for name, schema in (part.get("properties") or {}).items():
+                if name in props and canon(props[name]) != canon(schema):
+                    return None
+                props[name] = schema
+            required |= set(part.get("required") or [])
+            if "additionalProperties" in part:
+                merged["additionalProperties"] = part["additionalProperties"]
+        merged.update(type="object", properties=props, required=sorted(required))
+        return merged
+
+    def branches(self, node, resolve):
+        """(label, schema) of each alternative of a node: its oneOf/anyOf branches, or the node itself. A branch
+        that is a $ref is named by its definition (Avro record and enum names, JSON Schema $defs)."""
+        found = node.get("oneOf") or node.get("anyOf")
+        if found is None:
+            return [(self.label(node), node)]
+        out = []
+        for raw in found:
+            branch = resolve(raw)
+            branch = self.merge_all(branch, resolve) if isinstance(branch, dict) else branch
+            name = raw["$ref"].rsplit("/", 1)[-1] if isinstance(raw, dict) and "$ref" in raw else self.label(branch)
+            out.append((name, branch))
+        return out
+
+    @staticmethod
+    def label(branch):
+        """A branch's identity: the value of a property fixed with const (a discriminator), else its title,
+        else its types."""
+        if not isinstance(branch, dict):
+            return canon(branch)
+        for name, schema in sorted((branch.get("properties") or {}).items()):
+            if isinstance(schema, dict):
+                fixed = values(schema)
+                if fixed is not None and len(fixed) == 1:
+                    return f"{name}={canon(fixed[0])}"
+        if isinstance(branch.get("title"), str):
+            return branch["title"]
+        return show(types_of(branch) or set())
+
+    def unions(self, old, new, path, depth):
+        """oneOf / anyOf: branches are paired by discriminator, title or type; a removed branch cannot read old
+        events, a new branch reaches consumers that do not know it, paired branches are compared as usual."""
+        extra = set(old) | set(new)
+        allowed = {"oneOf", "anyOf", "title", "description", "discriminator", "$defs", "definitions", "$schema",
+                   "$comment", "examples", "default", "nullable", "type"}
+        old_branches, new_branches = self.branches(old, self.old), self.branches(new, self.new)
+        if extra - allowed or any(b is None for _, b in (*old_branches, *new_branches)):
+            self.add("unverified", path, {"consumers", "replay"}, tr("oneOf/anyOf başka anahtarlarla"))
+            return
+        before = {}
+        after = {}
+        for name, branch in old_branches:
+            before.setdefault(name, []).append(branch)
+        for name, branch in new_branches:
+            after.setdefault(name, []).append(branch)
+        if any(len(v) > 1 for v in (*before.values(), *after.values())):
+            self.add("unverified", path, {"consumers", "replay"}, tr("oneOf/anyOf dalları ayırt edilemiyor"))
+            return
+        for name in sorted(before.keys() - after.keys()):
+            self.add("variant-removed", path, {"replay"}, name)
+        for name in sorted(after.keys() - before.keys()):
+            self.add("variant-added", path, {"consumers"}, name)
+        for name in sorted(before.keys() & after.keys()):
+            self.node(before[name][0], after[name][0], f"{path}<{name}>" if len(before) > 1 else path, depth + 1)
 
     def types(self, old, new, path):
         before, after = types_of(old), types_of(new)

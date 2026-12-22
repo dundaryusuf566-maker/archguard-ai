@@ -71,6 +71,8 @@
     <string name="change_number_changed">alan numarası değişti</string>
     <string name="change_number_reused">alan numarası başka alana verildi</string>
     <string name="change_unverified">desteklenmeyen yapı değişti</string>
+    <string name="change_variant_added">yeni seçenek (oneOf/anyOf)</string>
+    <string name="change_variant_removed">seçenek kaldırıldı (oneOf/anyOf)</string>
     <string name="broker_sqs">SQS kuyruğu %1$s</string>
     <string name="broker_sns">SNS konusu %1$s</string>
     <string name="broker_kinesis">Kinesis akışı %1$s</string>

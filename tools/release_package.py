@@ -54,7 +54,7 @@ CRITICAL = (
     "go-producer/main.go", "java-analyzer/ServiceScanner.java", "tools/project.py", "tools/release.py",
     "tools/release_package.py", "tools/release_handover.py", "tools/release-allowlist.txt", "tools/toolchain.py", "tools/strict_tests.py",
     "tools/hygiene.py", "tools/isolation_check.py", "examples/retention.json", "requirements-api.txt", "requirements-csharp.txt", "requirements-migrate.txt",
-    "requirements-rust.txt", "requirements-security.txt", "examples/architecture.json", "examples/services.json",
+    "requirements-rust.txt", "requirements-kotlin.txt", "requirements-security.txt", "examples/architecture.json", "examples/services.json",
     "examples/accuracy/expected.json", "forge/manifest.yml", "jira-graph/manifest.yml",
 )
 # Third-party Python modules: requirement names map to import names; psutil is pinned in tools/project.py.

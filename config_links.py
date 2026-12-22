@@ -386,10 +386,10 @@ def analyze(roots, config_roots, scans=(), locate=None, services=()):
     # Kafka and RabbitMQ client calls whose topic is a constant, an environment variable or a property (broker_links).
     import broker_links
     texts = [(service, path, "\n".join(lines(path))) for service, path in files]
-    terraform = [(path, "\n".join(lines(path))) for folder in (list(config_roots) or list(roots))
-                 for path in walk(folder) if path.suffix == ".tf"]
+    infrastructure = broker_links.infrastructure_files(list(config_roots) or list(roots), walk,
+                                                        lambda path: "\n".join(lines(path)))
     brokers = broker_links.analyze(index, texts, lambda service, variable: index.env[service].get(variable)
-                                   or index.shared_env.get(variable), terraform)
+                                   or index.shared_env.get(variable), infrastructure)
     already = {(str(Path(locate(site)).resolve()), site.get("line"), site.get("topic"))
                for other in scans for key in ("publications", "subscriptions") for site in other.get(key, [])}
     for key in ("publications", "subscriptions", "unresolved"):

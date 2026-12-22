@@ -315,28 +315,65 @@ public final class ServiceScanner extends TreeScanner<Void, Void> {
             this.subscription = subscription;
         }
 
+        final java.util.Set<Tree> inner = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+
         void hit(Tree node,String field) {
             if (field != null) emit("read",node,topic,field,Long.toString(subscription));
         }
 
+        /** The keys read from the payload along a chain (Tur 6e: nested fields): event.getAddress().getCity(),
+         *  event.address.city, event.get("address"); null when the chain does not start at the payload. */
+        List<String> chain(Tree tree) {
+            if (tree instanceof ParenthesizedTree p) return chain(p.getExpression());
+            if (tree instanceof TypeCastTree c) return chain(c.getExpression());
+            if (tree instanceof IdentifierTree id) return id.getName().toString().equals(param) ? new ArrayList<>() : null;
+            if (tree instanceof MemberSelectTree m) {
+                List<String> base = chain(m.getExpression());
+                if (base == null) return null;
+                inner.add(m.getExpression());
+                base.add(m.getIdentifier().toString());
+                return base;
+            }
+            if (tree instanceof MethodInvocationTree call && call.getMethodSelect() instanceof MemberSelectTree method) {
+                String name = method.getIdentifier().toString();
+                String key = null;
+                if (name.equals("get") && call.getArguments().size()==1) key = text(call.getArguments().get(0));
+                else if (call.getArguments().isEmpty() && name.startsWith("get") && name.length()>3)
+                    key = Character.toLowerCase(name.charAt(3)) + name.substring(4);
+                else if (call.getArguments().isEmpty() && name.startsWith("is") && name.length()>2
+                        && Character.isUpperCase(name.charAt(2)))
+                    key = Character.toLowerCase(name.charAt(2)) + name.substring(3);
+                else if (call.getArguments().isEmpty() && method.getExpression().toString().equals(param))
+                    key = name;  // a record accessor: event.currency()
+                if (key == null) return null;
+                List<String> base = chain(method.getExpression());
+                if (base == null) return null;
+                inner.add(method.getExpression());
+                inner.add(method);
+                base.add(key);
+                return base;
+            }
+            return null;
+        }
+
+        void read(Tree node) {
+            if (inner.contains(node)) return;
+            List<String> keys = chain(node);
+            if (keys != null && !keys.isEmpty()) hit(node, String.join(".", keys));
+        }
+
         @Override public Void visitMethodInvocation(MethodInvocationTree node, Void unused) {
+            inner.add(node.getMethodSelect());  // event.x().toString: the select of a call is not a field read
+            read(node);
             if (node.getMethodSelect() instanceof MemberSelectTree method &&
                     method.getExpression().toString().equals(param)) {
-                String name = method.getIdentifier().toString();
-                if (name.equals("get") && node.getArguments().size()==1)
-                    hit(node,text(node.getArguments().get(0)));
-                if (node.getArguments().isEmpty()) {
-                    if (name.startsWith("get") && name.length()>3)
-                        name = Character.toLowerCase(name.charAt(3)) + name.substring(4);
-                    hit(node,name);
-                }
                 return scan(node.getArguments(),unused);
             }
             return super.visitMethodInvocation(node,unused);
         }
 
         @Override public Void visitMemberSelect(MemberSelectTree node, Void unused) {
-            if (node.getExpression().toString().equals(param)) hit(node,node.getIdentifier().toString());
+            read(node);
             return super.visitMemberSelect(node,unused);
         }
 

@@ -121,29 +121,55 @@ class Reads(Scope):
         super().__init__()
         self.fields = fields
         self.reads = []
+        self.parents = {child: parent for parent in ast.walk(handler) for child in ast.iter_child_nodes(parent)}
         params = handler.args.posonlyargs + handler.args.args
         if params:
             self.names[params[0].arg] = True
             for expr in [handler.body] if isinstance(handler, ast.Lambda) else handler.body:
                 self.visit(expr)
 
-    def record(self, obj, key, line):
+    def record(self, obj, key, line, node=None):
         if isinstance(obj, ast.Name) and obj.id in self.names and key in self.fields:
-            self.reads.append((key, line))
+            self.reads.append((".".join([key, *self.deeper(node)]), line))
+
+    def deeper(self, node):
+        """Keys read below a payload field (Tur 6e): event["address"]["city"], event.address.city,
+        event.get("address", {}).get("city"); a numeric index (lines[0]) is skipped."""
+        keys = []
+        while node is not None:
+            parent = self.parents.get(node)
+            if isinstance(parent, ast.Subscript) and parent.value is node:
+                key = literal(parent.slice)
+                if key:
+                    keys.append(key)
+                elif not (isinstance(parent.slice, ast.Constant) and isinstance(parent.slice.value, int)):
+                    break
+            elif isinstance(parent, ast.Attribute) and parent.value is node and parent.attr != "get":
+                keys.append(parent.attr)
+            elif isinstance(parent, ast.Attribute) and parent.value is node and parent.attr == "get":
+                call = self.parents.get(parent)
+                if not (isinstance(call, ast.Call) and call.args and literal(call.args[0])):
+                    break
+                keys.append(literal(call.args[0]))
+                parent = call
+            else:
+                break
+            node = parent
+        return keys
 
     def visit_Subscript(self, node):
         if isinstance(node.ctx, ast.Load):
-            self.record(node.value, literal(node.slice), node.slice.lineno)
+            self.record(node.value, literal(node.slice), node.slice.lineno, node)
         self.generic_visit(node)
 
     def visit_Attribute(self, node):
         if isinstance(node.ctx, ast.Load):
-            self.record(node.value, node.attr, node.lineno)
+            self.record(node.value, node.attr, node.lineno, node)
         self.generic_visit(node)
 
     def visit_Call(self, node):
         if isinstance(node.func, ast.Attribute) and node.func.attr == "get" and node.args:
-            self.record(node.func.value, literal(node.args[0]), node.args[0].lineno)
+            self.record(node.func.value, literal(node.args[0]), node.args[0].lineno, node)
             self.visit(node.func.value)
             for part in [*node.args, *node.keywords]:
                 self.visit(part)

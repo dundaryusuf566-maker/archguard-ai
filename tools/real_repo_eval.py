@@ -43,7 +43,7 @@ def policy_for(folder, entry, path):
     configuration (a collector, a database, a third-party daemon) are left to the analysis as external."""
     import config_links
     services = set()
-    for root in set(entry["roots"].values()):
+    for root in {r for v in entry["roots"].values() for r in (v if isinstance(v, list) else [v])}:
         base = folder / root
         services.update(d.name for d in base.iterdir() if d.is_dir() and not d.name.startswith(".")
                         and any(p.suffix in config_links.CODE for p in config_links.walk(d)))
@@ -56,8 +56,9 @@ def analyse(folder, entry, with_config, work):
     command = [sys.executable, str(ROOT / "archguard.py"), str(ROOT / "examples/published.json"),
                str(ROOT / "examples/published.json"), "--architecture", str(work / "policy.json"),
                "--allow-unparsed", "--json-out", str(out)]
-    for flag, root in entry["roots"].items():
-        command += [flag, str(folder / root)]
+    for flag, value in entry["roots"].items():
+        for root in value if isinstance(value, list) else [value]:
+            command += [flag, str(folder / root)]
     if with_config:
         for root in entry["config"]:
             command += ["--config-root", str(folder / root)]
@@ -106,8 +107,13 @@ def main(argv=None):
             folder = fetch(entry, args.cache)
             if args.discover:
                 import discover
-                found = discover.discover(folder)
-                entry = dict(entry, roots=found["roots"], config=found["config"] or ["."])
+                scope = entry.get("scope", ".")  # a sub-project of a repository holding several examples
+                found = discover.discover(folder / scope)
+
+                def under(value):
+                    return [str(Path(scope) / v) for v in value] if isinstance(value, list) else str(Path(scope) / value)
+                entry = dict(entry, roots={k: under(v) for k, v in found["roots"].items()},
+                             config=[str(Path(scope) / c) for c in (found["config"] or ["."])])
                 print(tr('  {0} · init kökleri {1}', entry['name'], found['roots']), flush=True)
             policy_for(folder, entry, work / "policy.json")
             before, after = analyse(folder, entry, False, work), analyse(folder, entry, True, work)

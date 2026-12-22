@@ -109,6 +109,7 @@ CALLS = [
     ("publish", "sns", r"\bPublishRequest\.builder\(\)" + BUILDER + r"topicArn\s*\(", dict(pos=0)),
     ("publish", "sns", r"\bnew\s+PublishRequest\s*(?:\(\s*\))?\s*\{", dict(prop="TopicArn", initializer=True)),
     ("publish", "sns", r"\.PublishAsync\s*\(", dict(pos=0, plain=True, quoted_or_named=True)),
+    ("publish", "sns", r"\b\w*[sS]nsTemplate\s*\.\s*(?:convertAndSend|sendNotification|send)\s*\(", dict(pos=0, plain=True)),
     ("bind", "sns", r"\.subscribe\s*\(", dict(sns_bind=True)),
     # --- AWS Kinesis
     ("publish", "kinesis", r"\.put_records?\s*\(", dict(kw="StreamName")),
@@ -392,6 +393,9 @@ class Brokers:
         head = re.split(r"\.", token.lstrip("*&"))[0]
         if head in known.aliases and (head == token.lstrip("*&") or re.search(r"\.(?:QueueUrl|QueueURL)$", token)):
             return self.value(service, known.aliases[head], site, depth + 1)
+        chained = self.property_chain(service, token)
+        if chained is not None:
+            return chained, "spring-property"
         queue = QUEUE_NAME.match(token)
         if queue and queue.group(1) in self.services[service].queues:
             return self.value(service, self.services[service].queues[queue.group(1)], site, depth + 1)
@@ -410,6 +414,31 @@ class Brokers:
                 return self.placeholder(service, placeholder, site)
             return constant, "constant"
         return None, "dynamic-topic"
+
+    def property_chain(self, service, token):
+        """Spring @ConfigurationProperties read through getters: props.getSns().getDestination() (Java) or
+        props.sns.destination (Kotlin) is the property whose key ends with "sns.destination" (relaxed binding:
+        topicArn = topic-arn), when exactly one key of the service ends so."""
+        token = token.strip()
+        parts = re.findall(r"\.\s*get([A-Z]\w*)\s*\(\s*\)", token)
+        if not parts and re.fullmatch(r"[a-z]\w*(?:\.[a-z]\w*){2,}", token):
+            parts = token.split(".")[1:]
+        if len(parts) < 2:
+            return None
+
+        def norm(text):
+            return re.sub(r"[-_]", "", text).lower()
+        wanted = [norm(part) for part in parts]
+        keys = [k for k in self.services[service].properties
+                if [norm(x) for x in k.split(".")][-len(wanted):] == wanted]
+        if len(keys) != 1:
+            return None
+        value = str(self.services[service].properties[keys[0]])
+        nested = PLACEHOLDER.match(value)
+        if nested:
+            found, _ = self.placeholder(service, nested, {})
+            return found
+        return value or None
 
     def environment(self, service, env, site):
         variable, default = env
@@ -487,6 +516,12 @@ class Brokers:
                         if pair and pair.group(1) in names:
                             for token in items(pair.group(2).lstrip("&* ")):
                                 self.emit(role, service, site_of(m.start()), token, prefix=PREFIX.get(library, ""))
+            if "sns" in libraries and re.search(r"\b(?:SnsTemplate|SnsClient|SnsAsyncClient|AmazonSNS\w*)\b", text):
+                # Spring: the topic ARN injected with @Value("${...}") into a class that holds an SNS client.
+                for m in re.finditer(r'@Value\s*\(\s*("\$\{[^"]+\}")\s*\)\s*(?:(?:private|protected|public|final|lateinit|val|var)\s+)*'
+                                     r'(?:String\s+)?(\w+)', text):
+                    if "topic" in m.group(2).lower():
+                        self.emit("publish", service, site_of(m.start()), m.group(1), prefix="sns:")
             if "kafka" in libraries:
                 for m in GROUP.finditer(text):
                     args, _ = arguments(text, text.index("(", m.start()) + 1)
@@ -591,7 +626,7 @@ class Brokers:
                     token = known[receiver.group(1)]
         if token is None or token.startswith(("{", "[", "(", "new ")) or token in ("", "nil", "null", "None"):
             return
-        if spec.get("plain") and not (STRING.match(token) or re.match(r"^[\w.$:]+$", token)):
+        if spec.get("plain") and not (STRING.match(token) or re.match(r"^[\w.$:]+(?:\(\s*\)(?:\.[\w$]+\(\s*\))*)?$", token)):
             return  # a lambda or an expression: not a broker name
         prefix = "pubsub-subscription:" if spec.get("subscription") else PREFIX[library]
         self.emit(role, service, site, token, prefix=prefix)
@@ -734,10 +769,192 @@ def terraform(texts):
     return routes
 
 
+IAC_HINT = re.compile(r"AWS::(?:SNS|SQS)::|aws_sns|aws_sqs|google_pubsub|sns\s+subscribe|pubsub\s+subscriptions\s+create|"
+                      r"aws-cdk|aws_cdk|@pulumi/|pulumi_aws|pulumi_gcp|SqsSubscription")
+
+
+def infrastructure_files(folders, walk, read):
+    """(path, text) of the files under the configuration roots that may declare broker wiring: Terraform,
+    CloudFormation/SAM/Serverless templates, shell scripts and Dockerfiles with aws/awslocal/gcloud commands,
+    CDK and Pulumi programs."""
+    found = []
+    for folder in folders:
+        for path in walk(folder):
+            name = path.name.lower()
+            if path.suffix in (".tf", ".yml", ".yaml", ".json", ".template", ".sh", ".bash", ".ts", ".js", ".py") \
+                    or name == "dockerfile" or name.endswith(".dockerfile") or name == "makefile":
+                try:
+                    if path.stat().st_size > 2_000_000:
+                        continue
+                except OSError:
+                    continue
+                text = read(path)
+                if path.suffix == ".tf" or IAC_HINT.search(text):
+                    found.append((path, text))
+    return found
+
+
+def cloudformation(texts):
+    """SNS → SQS subscriptions in CloudFormation, SAM and Serverless templates (YAML with !Ref / !GetAtt tags,
+    or JSON)."""
+    routes = {}
+    for path, text in texts:
+        if path.suffix not in (".yml", ".yaml", ".json", ".template") or "AWS::" not in text:
+            continue
+        document = cfn_load(text, path.suffix)
+        if not isinstance(document, dict):
+            continue
+        resources = document.get("Resources") or (document.get("resources") or {}).get("Resources") or {}
+        if not isinstance(resources, dict):
+            continue
+        names = {}
+        for logical, resource in resources.items():
+            if not isinstance(resource, dict):
+                continue
+            props = resource.get("Properties") or {}
+            kind = resource.get("Type")
+            if kind == "AWS::SNS::Topic":
+                names[logical] = ("sns:", props.get("TopicName") if isinstance(props.get("TopicName"), str) else logical)
+            elif kind == "AWS::SQS::Queue":
+                names[logical] = ("sqs:", props.get("QueueName") if isinstance(props.get("QueueName"), str) else logical)
+
+        def resolve(value, prefix):
+            if isinstance(value, str):
+                if value.startswith("arn:") or "://" in value:
+                    return named(prefix, value)
+                entry = names.get(value.split(".")[0])
+                return named(prefix, entry[1]) if entry and entry[0] == prefix else None
+            if isinstance(value, dict):
+                for key in ("Ref", "Fn::GetAtt", "!Ref", "!GetAtt"):
+                    if key in value:
+                        target = value[key]
+                        target = target[0] if isinstance(target, list) else str(target).split(".")[0]
+                        entry = names.get(target)
+                        return named(prefix, entry[1]) if entry and entry[0] == prefix else None
+            return None
+
+        def subscribe(topic, protocol, endpoint):
+            if str(protocol).lower() == "sqs":
+                t, q = resolve(topic, "sns:"), resolve(endpoint, "sqs:")
+                if t and q:
+                    routes.setdefault(q, set()).add(t)
+        for logical, resource in resources.items():
+            if not isinstance(resource, dict):
+                continue
+            props = resource.get("Properties") or {}
+            if resource.get("Type") == "AWS::SNS::Subscription":
+                subscribe(props.get("TopicArn"), props.get("Protocol"), props.get("Endpoint"))
+            elif resource.get("Type") == "AWS::SNS::Topic":
+                for item in props.get("Subscription") or []:
+                    if isinstance(item, dict):
+                        subscribe(logical, item.get("Protocol"), item.get("Endpoint"))
+    return routes
+
+
+def cfn_load(text, suffix):
+    if suffix == ".json":
+        try:
+            return json.loads(text)
+        except ValueError:
+            return None
+    yaml = __import__("config_links").yaml_module()
+    if yaml is None:
+        return None
+
+    class Loader(yaml.SafeLoader):
+        pass
+
+    def tagged(loader, suffix_tag, node):
+        if isinstance(node, yaml.ScalarNode):
+            value = loader.construct_scalar(node)
+        elif isinstance(node, yaml.SequenceNode):
+            value = loader.construct_sequence(node, deep=True)
+        else:
+            value = loader.construct_mapping(node, deep=True)
+        name = "Fn::GetAtt" if suffix_tag == "GetAtt" else ("Ref" if suffix_tag == "Ref" else "Fn::" + suffix_tag)
+        return {name: value}
+    Loader.add_multi_constructor("!", tagged)
+    try:
+        return yaml.load(text, Loader=Loader)
+    except Exception:  # noqa: BLE001 - not a template
+        return None
+
+
+CLI = re.compile(r"\b(?:aws|awslocal)\b[^\n]*?\bsns\s+subscribe\b([^\n]*)")
+GCLOUD = re.compile(r"\bgcloud\b[^\n]*?\bpubsub\s+subscriptions\s+create\s+(\S+)([^\n]*)")
+
+
+def command_line(texts):
+    """aws / awslocal "sns subscribe --protocol sqs" and "gcloud pubsub subscriptions create --topic" commands in
+    shell scripts, Dockerfiles, Makefiles and Compose commands (LocalStack and emulator setups)."""
+    routes = {}
+    for path, text in texts:
+        joined = re.sub(r"\\\s*\n\s*", " ", text)  # backslash continuations
+        for m in CLI.finditer(joined):
+            options = dict(re.findall(r"--([\w-]+)[ =]+(\"[^\"]*\"|'[^']*'|\S+)", m.group(1)))
+            options = {k: v.strip("\"'") for k, v in options.items()}
+            if options.get("protocol") == "sqs" and options.get("topic-arn") and options.get("notification-endpoint"):
+                topic, queue = named("sns:", options["topic-arn"]), named("sqs:", options["notification-endpoint"])
+                if topic and queue:
+                    routes.setdefault(queue, set()).add(topic)
+        for m in GCLOUD.finditer(joined):
+            topic = re.search(r"--topic[ =]+(\S+)", m.group(2))
+            sub = named("pubsub-subscription:", m.group(1).strip("\"'"))
+            if topic and sub:
+                routes.setdefault(sub, set()).add(named("pubsub:", topic.group(1).strip("\"'")))
+    return routes
+
+
+CDK_NEW = re.compile(r"""\b(\w+)\s*(?::\s*[\w.]+\s*)?=\s*(?:new\s+)?(?:\w+\.)*(Topic|Queue)\s*\(\s*(?:this|self|scope)\s*,\s*"""
+                     r"""(["'])([^"']+)\3([^;\n]*)""")
+CDK_SUB = re.compile(r"""\b(\w+)\.(?:addSubscription|add_subscription)\s*\(\s*(?:new\s+)?(?:\w+\.)*SqsSubscription\s*\(\s*(\w+)""")
+PULUMI_NEW = re.compile(r"""\b(\w+)\s*(?::\s*[\w.]+\s*)?=\s*(?:new\s+)?(?:aws\.)?(sns\.Topic|sqs\.Queue|pubsub\.Topic)\s*\(\s*(["'])([^"']+)\3([^;\n]*)""")
+PULUMI_SUB = re.compile(r"""(?:new\s+)?(?:aws\.)?(sns\.TopicSubscription|pubsub\.Subscription)\s*\(\s*(["'])([^"']+)\2""")
+
+
+def programs(texts):
+    """AWS CDK (topic.addSubscription(new SqsSubscription(queue))) and Pulumi (aws.sns.TopicSubscription,
+    gcp.pubsub.Subscription) programs in TypeScript, JavaScript and Python."""
+    routes = {}
+    for path, text in texts:
+        if path.suffix not in (".ts", ".js", ".py"):
+            continue
+        names = {}
+        for m in CDK_NEW.finditer(text):
+            given = re.search(r"""(?:topicName|queueName|topic_name|queue_name)\s*[:=]\s*["']([^"']+)""", m.group(5))
+            names[m.group(1)] = ("sns:" if m.group(2) == "Topic" else "sqs:", given.group(1) if given else m.group(4))
+        for m in PULUMI_NEW.finditer(text):
+            given = re.search(r"""\bname\s*[:=]\s*["']([^"']+)""", m.group(5))
+            kind = {"sns.Topic": "sns:", "sqs.Queue": "sqs:", "pubsub.Topic": "pubsub:"}[m.group(2)]
+            names[m.group(1)] = (kind, given.group(1) if given else m.group(4))
+        for m in CDK_SUB.finditer(text):
+            topic, queue = names.get(m.group(1)), names.get(m.group(2))
+            if topic and queue and topic[0] == "sns:" and queue[0] == "sqs:":
+                routes.setdefault(named("sqs:", queue[1]), set()).add(named("sns:", topic[1]))
+        for m in PULUMI_SUB.finditer(text):
+            args, _ = arguments(text, text.index("(", m.start()) + 1)
+            body = " ".join(args)
+            ref = lambda key: re.search(rf"""\b{key}\s*[:=]\s*(\w+)\.(?:arn|name|id)""", body)  # noqa: E731
+            if m.group(1) == "sns.TopicSubscription" and re.search(r"""protocol\s*[:=]\s*["']sqs""", body):
+                topic, queue = ref("topic"), ref("endpoint")
+                if topic and queue and topic.group(1) in names and queue.group(1) in names:
+                    routes.setdefault(named("sqs:", names[queue.group(1)][1]), set()).add(named("sns:", names[topic.group(1)][1]))
+            elif m.group(1) == "pubsub.Subscription":
+                topic = ref("topic")
+                given = re.search(r"""\bname\s*[:=]\s*["']([^"']+)""", body)
+                if topic and topic.group(1) in names:
+                    routes.setdefault(named("pubsub-subscription:", given.group(1) if given else m.group(3)),
+                                      set()).add(named("pubsub:", names[topic.group(1)][1]))
+    return routes
+
+
 def analyze(index, files, env_value, infrastructure=()):
     """files: (service, path, text) for every code and configuration file of the services; infrastructure:
-    (path, text) of Terraform files under the configuration roots."""
+    (path, text) of the files under the configuration roots that may wire brokers (infrastructure_files)."""
     brokers = Brokers(index, files, env_value)
-    for key, topics in terraform(infrastructure).items():
-        brokers.routes.setdefault(key, set()).update(topics)
+    infrastructure = list(infrastructure)
+    for found in (terraform([(p, t) for p, t in infrastructure if p.suffix == ".tf"]), cloudformation(infrastructure),
+                  command_line(infrastructure), programs(infrastructure)):
+        for key, topics in found.items():
+            brokers.routes.setdefault(key, set()).update(topics)
     return brokers.run()

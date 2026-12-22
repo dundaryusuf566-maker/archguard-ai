@@ -218,11 +218,26 @@ for (const file of files) {
       const key = ts.isPropertyAccessExpression(access) ? access.name : access.argumentExpression;
       if (ts.isElementAccessExpression(access) && !ts.isStringLiteral(key)) return;
       if (!fields.includes(key.text)) return;
-      const parent = access.parent;
+      // Keys read below the field (Tur 6e): event.address.city, event["address"]["city"], event.lines[0].sku.
+      const path = [key.text];
+      let outer = access;
+      for (;;) {
+        let up = outer.parent;
+        while (up && (ts.isNonNullExpression(up) || ts.isParenthesizedExpression(up) || ts.isAsExpression(up))) up = up.parent;
+        if (up && ts.isPropertyAccessExpression(up) && !(ts.isCallExpression(up.parent) && up.parent.expression === up)) {
+          path.push(up.name.text);
+        } else if (up && ts.isElementAccessExpression(up) && ts.isStringLiteral(up.argumentExpression)) {
+          path.push(up.argumentExpression.text);
+        } else if (!(up && ts.isElementAccessExpression(up) && ts.isNumericLiteral(up.argumentExpression))) {
+          break;
+        }
+        outer = up;
+      }
+      const parent = outer.parent;
       if (ts.isDeleteExpression(parent) || (ts.isBinaryExpression(parent)
-          && parent.left === access && parent.operatorToken.kind === ts.SyntaxKind.EqualsToken)) return;
+          && parent.left === outer && parent.operatorToken.kind === ts.SyntaxKind.EqualsToken)) return;
       hits.push({
-        field: key.text, ...site, topic: topic.text, subscriptionLine: site.line,
+        field: path.join("."), ...site, topic: topic.text, subscriptionLine: site.line,
         line: source.getLineAndCharacterOfPosition(key.getStart(source)).line + 1,
       });
     });

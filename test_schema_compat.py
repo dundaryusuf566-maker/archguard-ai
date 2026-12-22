@@ -108,8 +108,8 @@ class ChangeKindTest(unittest.TestCase):
         self.assertEqual(kinds(grown, closed)["extra", "property-removed"]["breaks"], ["replay"])
 
     def test_unsupported_constructs_are_never_silently_compatible(self):
-        old = edit(lambda s: s["properties"].update(pay={"oneOf": [{"type": "string"}, {"type": "number"}]}))
-        new = edit(lambda s: s["properties"].update(pay={"oneOf": [{"type": "string"}]}))
+        old = edit(lambda s: s["properties"].update(pay={"not": {"type": "string"}}))
+        new = edit(lambda s: s["properties"].update(pay={"not": {"type": "number"}}))
         found = kinds(old, new)
         self.assertEqual(found["pay", "unverified"]["breaks"], ["consumers", "replay"])
         self.assertEqual(kinds(old, copy.deepcopy(old)), {})
@@ -118,6 +118,41 @@ class ChangeKindTest(unittest.TestCase):
         self.assertIn(("x", "unverified"), kinds(remote, changed))
         cyclic = edit(lambda s: s["$defs"].update(Loop={"$ref": "#/$defs/Loop"}) or s["properties"].update(note={"$ref": "#/$defs/Loop"}))
         self.assertIn(("note", "unverified"), kinds(BASE, cyclic))
+
+
+class UnionTest(unittest.TestCase):
+    CARD = {"type": "object", "properties": {"kind": {"const": "card"}, "last4": {"type": "string"}}, "required": ["kind"]}
+    IBAN = {"type": "object", "properties": {"kind": {"const": "iban"}, "iban": {"type": "string"}}, "required": ["kind"]}
+
+    def test_branches_by_discriminator(self):
+        old = edit(lambda s: s["properties"].update(pay={"oneOf": [self.CARD, self.IBAN]}))
+        card = copy.deepcopy(self.CARD)
+        card["properties"]["last4"]["maxLength"] = 4
+        wallet = {"type": "object", "properties": {"kind": {"const": "wallet"}}, "required": ["kind"]}
+        new = edit(lambda s: s["properties"].update(pay={"oneOf": [card, wallet]}))
+        found = kinds(old, new)
+        self.assertEqual(found["pay", "variant-removed"]["detail"], 'kind="iban"')
+        self.assertEqual(found["pay", "variant-removed"]["breaks"], ["replay"])
+        self.assertEqual(found["pay", "variant-added"]["breaks"], ["consumers"])
+        self.assertIn(('pay<kind="card">.last4', "constraint-tightened"), found)
+
+    def test_type_branches_and_identical(self):
+        old = edit(lambda s: s["properties"].update(pay={"anyOf": [{"type": "string"}, {"type": "number"}]}))
+        new = edit(lambda s: s["properties"].update(pay={"anyOf": [{"type": "string"}]}))
+        self.assertEqual(kinds(old, new)["pay", "variant-removed"]["detail"], "number")
+        self.assertEqual(kinds(old, copy.deepcopy(old)), {})
+
+    def test_all_of_is_merged(self):
+        base = {"type": "object", "properties": {"id": {"type": "string"}}, "required": ["id"]}
+        old = edit(lambda s: s["properties"].update(pay={"allOf": [base, {"properties": {"n": {"type": "integer"}}}]}))
+        new = edit(lambda s: s["properties"].update(pay={"allOf": [base, {"properties": {"n": {"type": "string"}}}]}))
+        self.assertIn(("pay.n", "type-changed"), kinds(old, new))
+
+    def test_ambiguous_branches_are_unverified(self):
+        two = [{"type": "object", "properties": {"a": {"type": "string"}}}, {"type": "object", "properties": {"b": {"type": "string"}}}]
+        old = edit(lambda s: s["properties"].update(pay={"oneOf": two}))
+        new = edit(lambda s: s["properties"].update(pay={"oneOf": two[:1]}))
+        self.assertIn(("pay", "unverified"), kinds(old, new))
 
 
 class ModeTest(unittest.TestCase):
@@ -187,3 +222,56 @@ class EvidenceTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NestedEvidenceTest(unittest.TestCase):
+    """Tur 6e: a nested change points at the consumer lines that read that path, in every language."""
+
+    def test_related_paths(self):
+        self.assertTrue(schema_compat.related("address.city", "address.city"))
+        self.assertTrue(schema_compat.related("address", "address.city"))       # the whole object is used
+        self.assertTrue(schema_compat.related("Address.City", "address.city"))  # C# properties
+        self.assertTrue(schema_compat.related("lines.sku", "lines[].sku"))
+        self.assertTrue(schema_compat.related("pay.last4", 'pay<kind="card">.last4'))
+        self.assertFalse(schema_compat.related("address.street", "address.city"))
+        self.assertEqual(schema_compat.top_field('pay<kind="card">.last4'), "pay")
+
+    def test_languages(self):
+        import tempfile, textwrap
+        topic = "urn:test:Order:v1"
+        sources = {
+            "ts/billing/handler.ts": f'''
+                import {{ subscribe }} from "@archguard/events";
+                subscribe("{topic}", (event: any) => {{
+                  console.log(event.address.city);
+                  console.log(event["address"]["street"]);
+                }});''',
+            "python/mailer/app.py": f'''
+                from archguard.events import subscribe
+                def handle(event):
+                    print(event["address"]["city"], event.get("address", {{}}).get("zip"))
+                subscribe("{topic}", handle)''',
+            "kotlin/stock/src/L.kt": f'''
+                class L {{
+                    @KafkaListener(topics = ["{topic}"])
+                    fun on(event: Order) {{ println(event.address?.city) }}
+                }}''',
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for name, text in sources.items():
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(textwrap.dedent(text).lstrip(), encoding="utf-8")
+            old = {"$id": topic, "type": "object", "required": ["address"], "properties": {"address": {
+                "type": "object", "required": ["city"], "properties": {"city": {"type": "string"},
+                                                                       "street": {"type": "string"}}}}}
+            new = copy.deepcopy(old)
+            new["properties"]["address"]["properties"]["city"]["type"] = "integer"
+            findings = []
+            archguard.compare(old, new, root / "ts", None, "p.json", findings, python_root=root / "python",
+                              java_root=root / "kotlin")
+            finding, = findings
+            self.assertEqual(finding["field"], "address.city")
+            readers = sorted((c["service"], c["field"]) for c in finding["consumers"])
+            self.assertEqual(readers, [("billing", "address.city"), ("mailer", "address.city"), ("stock", "address.city")])

@@ -11,13 +11,88 @@ the JDK-based Java scanner, and it reports the same record kinds:
   topic names from literals or const val / val constants of the same service; the listener's payload
   parameter reads (event.amount, event["amount"]) as field evidence for contract changes.
 
-The scanner works on the source with comments removed and string literals indexed, not on a full Kotlin parse:
-a file whose braces, parentheses or strings do not balance is skipped and reported as unparsed. A topic built
-at run time (a string template, a function result) is reported as unresolved, never guessed.
+With the Kotlin grammar installed (python tools/project.py kotlin: tree-sitter-kotlin under .ci-bin/kotlin, part of
+the full install profile) every file is parsed into a syntax tree: a file with a syntax error is skipped and
+reported as unparsed, and comments, string literals and string templates come from the tree. Without it the same
+is done by a small lexer (nested comments, raw strings, templates) with a bracket balance check. The rules below
+then read the source with comments removed and string literals indexed. A topic built at run time (a string
+template, a function result) is reported as unresolved, never guessed.
 """
+import functools
 import os
 import re
+import sys
 from pathlib import Path
+
+LOCAL = Path(__file__).resolve().parent / ".ci-bin" / "kotlin"
+
+
+@functools.lru_cache(maxsize=1)
+def grammar():
+    """The tree-sitter Kotlin parser, or None when it is not installed."""
+    sys.path.insert(0, str(LOCAL))
+    try:
+        from tree_sitter import Language, Parser
+        import tree_sitter_kotlin
+        return Parser(Language(tree_sitter_kotlin.language()))
+    except (ImportError, TypeError, ValueError):
+        return None
+    finally:
+        sys.path.remove(str(LOCAL))
+
+
+def parser_name():
+    return "tree-sitter-kotlin" if grammar() is not None else "patterns"
+
+
+def mask_tree(text, parser):
+    """mask() from the syntax tree: the same (code, strings, heads), or ValueError on a syntax error."""
+    data = text.encode("utf-8")
+    tree = parser.parse(data)
+    if tree.root_node.has_error:
+        line = first_error(tree.root_node)
+        raise ValueError(f"syntax-error:{line}")
+    spans = []  # (start, end, kind) in bytes
+    stack = [tree.root_node]
+    while stack:
+        node = stack.pop()
+        if node.type in ("line_comment", "block_comment", "multiline_comment"):
+            spans.append((node.start_byte, node.end_byte, "comment", node))
+            continue
+        if node.type in ("string_literal", "multiline_string_literal"):
+            spans.append((node.start_byte, node.end_byte, "string", node))
+            continue
+        stack.extend(node.children)
+    spans.sort(key=lambda s: s[0])
+    out, strings, heads, cursor = [], [], [], 0
+    for start, end, kind, node in spans:
+        out.append(data[cursor:start].decode("utf-8"))
+        original = data[start:end].decode("utf-8")
+        if kind == "comment":
+            out.append(re.sub(r"[^\n]", " ", original))
+        else:
+            quote = 3 if node.type == "multiline_string_literal" else 1
+            body = original[quote:-quote]
+            dynamic = any(c.type == "interpolation" for c in node.children) or re.search(r"\$[{A-Za-z_]", body)
+            if quote == 1 and not dynamic:
+                body = re.sub(r"\\(.)", lambda m: {"n": "\n", "t": "\t"}.get(m.group(1), m.group(1)), body)
+            head = re.split(r"\$[{A-Za-z_]", body, maxsplit=1)[0]
+            strings.append(None if dynamic else body)
+            heads.append(head)
+            out.append(placeholder(len(strings) - 1, len(original), original))
+        cursor = end
+    out.append(data[cursor:].decode("utf-8"))
+    return "".join(out), strings, heads
+
+
+def first_error(node):
+    stack = [node]
+    while stack:
+        current = stack.pop(0)
+        if current.is_error or current.is_missing:
+            return current.start_point[0] + 1
+        stack.extend(current.children)
+    return 0
 
 ROUTE = {"GetMapping": "GET", "PostMapping": "POST", "PutMapping": "PUT", "DeleteMapping": "DELETE",
          "PatchMapping": "PATCH"}
@@ -157,9 +232,13 @@ def split(args):
 class File:
     def __init__(self, service, path, text):
         self.service, self.path = service, path
-        self.code, self.strings, self.heads = mask(text)
-        if not balanced(self.code):
-            raise ValueError("unbalanced")
+        parser = grammar()
+        if parser is not None:
+            self.code, self.strings, self.heads = mask_tree(text, parser)
+        else:
+            self.code, self.strings, self.heads = mask(text)
+            if not balanced(self.code):
+                raise ValueError("unbalanced")
         self.starts = [0] + [i + 1 for i, c in enumerate(self.code) if c == "\n"]
 
     def line(self, offset):
@@ -215,8 +294,9 @@ def scan_kotlin(root, event_id="", fields=()):
             try:
                 files.append(File(service, path, path.read_text(encoding="utf-8-sig")))
             except (ValueError, UnicodeDecodeError) as error:
-                graph["unparsed"].append(dict(service=service, file=str(path), line=0,
-                                              reason=f"kotlin-{error}" if isinstance(error, ValueError) else "encoding"))
+                reason, _, line = str(error).partition(":") if isinstance(error, ValueError) else ("encoding", "", "")
+                graph["unparsed"].append(dict(service=service, file=str(path), line=int(line) if line.isdigit() else 0,
+                                              reason=f"kotlin-{reason}"))
     constants = constants_of(files)
     for f in files:
         Scanner(f, constants, graph, event_id, fields).run()
@@ -281,9 +361,11 @@ class Scanner:
                 self.graph["references"].append(dict(self.site(m.start()), kind="http", language="kotlin",
                                                      target=name.lower() if re.fullmatch(r"[A-Za-z0-9.-]+", name) else "",
                                                      discovery=True))
+        rest = set(re.findall(r"\b(\w+)\s*:\s*(?:RestTemplate|RestOperations|TestRestTemplate)\b", code))
         for m in re.finditer(rf"\.\s*(?:{HTTP_METHODS})\s*(?:<[^<>()]*>)?\s*\(", code):
             receiver = re.search(r"(\w+)\s*\.\s*$", code[max(0, m.start() - 60):m.start() + 1])
-            if receiver and "rest" in receiver.group(1).lower():
+            if receiver and ("rest" in receiver.group(1).lower() or receiver.group(1) in rest) \
+                    and not self.shadowed(receiver.group(1), m.start()):
                 first = split(group(code, m.end() - 1)[0])
                 self.http(m.start(), first[0] if first else "")
         for m in re.finditer(r"\.\s*uri\s*\(", code):
@@ -296,6 +378,13 @@ class Scanner:
                 self.http(m.start(), first[0])
         self.routes()
         self.kafka()
+
+    def shadowed(self, name, offset):
+        """True when the innermost function around offset declares a local val/var of that name before it (a
+        local object that only shares the field's name)."""
+        code = self.f.code
+        start = max((m.end() for m in re.finditer(r"\bfun\b[^{=]*\{", code[:offset])), default=None)
+        return start is not None and re.search(rf"\b(?:val|var)\s+{re.escape(name)}\b", code[start:offset]) is not None
 
     def http(self, offset, token):
         value = self.value(token) or self.f.head(token)
@@ -376,14 +465,19 @@ class Scanner:
                 self.graph["subscriptions"].append(dict(self.site(m.start()), topic=topic))
                 if fun and param and body_start >= 0 and topic == self.event_id:
                     body, _ = group(code, body_start, "{", "}")
-                    for read in re.finditer(rf"\b{param}\s*(?:\?\.|\.|!!\.)\s*(\w+)|\b{param}\s*\[\s*(§\d+§)\s*\]", body):
-                        field = read.group(1) or self.f.literal(read.group(2))
-                        if field in self.fields:
+                    for read in re.finditer(rf"\b{param}\s*(?:\?\.|\.|!!\.)\s*(\w+)((?:\s*(?:\?\.|!!\.|\.)\s*[a-z_]\w*\b(?!\s*\())*)"
+                                            rf"|\b{param}\s*\[\s*(§\d+§)\s*\]", body):
+                        top = read.group(1) or self.f.literal(read.group(3))
+                        deeper = re.findall(r"(\w+)", read.group(2) or "")  # event.address.city (Tur 6e)
+                        field = ".".join([top, *deeper]) if top else top
+                        if top in self.fields:
                             self.graph["hits"].append(dict(self.site(body_start + 1 + read.start()), topic=topic,
                                                            field=field, subscriptionLine=self.f.line(m.start())))
-        for m in re.finditer(r"\b(\w*[kK]afka[tT]emplate)\s*\.\s*send(?:Default)?\s*\(", code):
+        typed = set(re.findall(r"\b(\w+)\s*:\s*KafkaTemplate\b", code))  # constructor and property declarations
+        names = "|".join(sorted(map(re.escape, typed | {r"\w*[kK]afka[tT]emplate"}), key=len, reverse=True))
+        for m in re.finditer(rf"\b({names})\s*\.\s*send(?:Default)?\s*\(", code):
             parts = split(group(code, m.end() - 1)[0])
-            if len(parts) < 2:
+            if len(parts) < 2 or self.shadowed(m.group(1), m.start()):
                 continue
             topic = self.value(parts[0])
             if topic is None:

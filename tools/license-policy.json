@@ -110,6 +110,10 @@
    "license": "MIT",
    "basis": "package metadata"
   },
+  "tree-sitter-kotlin==1.1.0": {
+   "license": "MIT",
+   "basis": "package metadata"
+  },
   "tree-sitter-rust==0.24.0": {
    "license": "MIT",
    "basis": "package metadata"

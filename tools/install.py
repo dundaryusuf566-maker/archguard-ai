@@ -33,7 +33,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
 from i18n import safe_console, tr  # noqa: E402
 
-PROFILES = {"core": ["sarif"], "full": ["sarif", "security", "csharp", "rust", "api", "migrate", "perf"]}
+PROFILES = {"core": ["sarif"], "full": ["sarif", "security", "csharp", "rust", "kotlin", "api", "migrate", "perf"]}
 BIN = ROOT / ".ci-bin" / "bin"
 
 # How to get each tool on each platform. Linux distributions often ship an old Node.js or Go; the hint

@@ -42,7 +42,7 @@ LOCKS = {"package-lock.json": "core: TypeScript analysis",
          "forge/package-lock.json": "Forge app (Bitbucket PR comments)",
          "jira-graph/package-lock.json": "Jira app (impact graph)"}
 FEATURES = {"api": "API contracts (Protobuf, GraphQL, OpenAPI)", "csharp": "C# parser", "docs": "roadmap PDF",
-            "migrate": "six-language batch moves", "perf": "memory sampling", "rust": "Rust parser",
+            "migrate": "six-language batch moves", "perf": "memory sampling", "rust": "Rust parser", "kotlin": "Kotlin parser",
             "sarif": "SARIF and SBOM schema validation", "security": "encrypted vault"}
 DATA_FILES = {"tools/schemas/sarif-schema-2.1.0.json": ("sarif-schema", "2.1.0", "pkg:generic/oasis/sarif-schema@2.1.0",
                                                         None),

@@ -166,31 +166,83 @@ func reads(handler ast.Expr, site hit, fset *token.FileSet, result *report) {
 		return
 	}
 	writes := map[ast.Expr]bool{}
+	inner := map[ast.Expr]bool{} // index expressions read through an outer one: payload["a"].(map[string]any)["b"]
 	ast.Inspect(fn.Body, func(node ast.Node) bool {
 		if assign, ok := node.(*ast.AssignStmt); ok && assign.Tok == token.ASSIGN {
 			for _, lhs := range assign.Lhs {
 				writes[ast.Unparen(lhs)] = true
 			}
 		}
+		if index, ok := node.(*ast.IndexExpr); ok {
+			if below, ok := unwrapRead(index.X).(*ast.IndexExpr); ok {
+				inner[below] = true
+			}
+		}
+		return true
+	})
+	ast.Inspect(fn.Body, func(node ast.Node) bool {
 		index, ok := node.(*ast.IndexExpr)
-		if !ok || writes[index] {
+		if !ok || writes[index] || inner[index] {
 			return true
 		}
-		name, ok := ast.Unparen(index.X).(*ast.Ident)
-		if !ok || name.Obj != param {
-			return true
-		}
-		key, ok := index.Index.(*ast.BasicLit)
-		if !ok || key.Kind != token.STRING {
+		keys, first, ok := readPath(index, param)
+		if !ok || len(keys) == 0 {
 			return true
 		}
 		read := site
 		read.SubscriptionLine = site.Line
-		read.Line = fset.PositionFor(key.Pos(), false).Line
-		read.Field, _ = strconv.Unquote(key.Value)
+		read.Line = fset.PositionFor(first.Pos(), false).Line
+		read.Field = strings.Join(keys, ".")
 		result.Hits = append(result.Hits, read)
 		return true
 	})
+}
+
+// unwrapRead drops parentheses and type assertions around a map read.
+func unwrapRead(expr ast.Expr) ast.Expr {
+	for {
+		switch e := expr.(type) {
+		case *ast.ParenExpr:
+			expr = e.X
+		case *ast.TypeAssertExpr:
+			expr = e.X
+		default:
+			return expr
+		}
+	}
+}
+
+// readPath returns the string keys of payload["a"]["b"]... (Tur 6e: nested fields), the first key literal, and
+// whether the chain starts at the handler's payload parameter. A numeric index (a list element) is skipped.
+func readPath(expr ast.Expr, param *ast.Object) ([]string, *ast.BasicLit, bool) {
+	switch e := unwrapRead(expr).(type) {
+	case *ast.Ident:
+		return nil, nil, e.Obj == param
+	case *ast.IndexExpr:
+		keys, first, ok := readPath(e.X, param)
+		if !ok {
+			return nil, nil, false
+		}
+		key, isLit := e.Index.(*ast.BasicLit)
+		if !isLit {
+			return nil, nil, false
+		}
+		if key.Kind == token.INT && len(keys) > 0 {
+			return keys, first, true
+		}
+		if key.Kind != token.STRING {
+			return nil, nil, false
+		}
+		value, err := strconv.Unquote(key.Value)
+		if err != nil {
+			return nil, nil, false
+		}
+		if first == nil {
+			first = key
+		}
+		return append(keys, value), first, true
+	}
+	return nil, nil, false
 }
 
 func scan(root string) (*report, error) {

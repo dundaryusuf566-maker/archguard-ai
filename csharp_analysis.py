@@ -355,9 +355,15 @@ class Scanner:
         if node.parent.type == "assignment_expression" and node == field(node.parent, "left"):
             return
         name = text(field(node, "name"))
+        deeper, outer = [], node  # event.Address.City (Tur 6e)
+        while outer.parent is not None and outer.parent.type in ("member_access_expression", "conditional_access_expression") \
+                and field(outer.parent, "expression") == outer:
+            outer = outer.parent
+            deeper.append(text(field(outer, "name")))
         for key in self.fields:
             if name in (key, key[:1].upper() + key[1:]):
-                self.graph["hits"].append({**self.site(node), "topic": self.event_id, "field": key,
+                self.graph["hits"].append({**self.site(node), "topic": self.event_id,
+                                           "field": ".".join([key, *(d[:1].lower() + d[1:] for d in deeper if d)]),
                                            "subscriptionLine": self.listener["line"]})
 
     def walk(self, node):

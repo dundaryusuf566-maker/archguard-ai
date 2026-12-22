@@ -201,7 +201,12 @@ class Source:
             if (line and self.kind(obj) == "payload" and key in self.fields
                     and not (node.parent.type == "assignment_expression" and field(node.parent, "left") == node)
                     and field(node.parent, "function") != node):
-                self.emit("hits", node, topic=self.event_id, field=key, subscriptionLine=line)
+                deeper, outer = [], node  # event.address.city (Tur 6e)
+                while outer.parent is not None and outer.parent.type == "field_expression" \
+                        and field(outer.parent, "value") == outer and field(outer.parent.parent, "function") != outer.parent:
+                    outer = outer.parent
+                    deeper.append(text(field(outer, "field")))
+                self.emit("hits", node, topic=self.event_id, field=".".join([key, *deeper]), subscriptionLine=line)
         for item in node.named_children:
             self.walk(item)
         if node.type in ("let_declaration", "parameter"):

@@ -69,6 +69,18 @@ class DiscoverTest(unittest.TestCase):
         self.assertTrue(grouped)
         self.assertEqual(discover.choose_root({"x/a"}, preferred={"x"})[0], "x")
 
+    def test_services_under_several_parents_get_several_roots(self):
+        with tempfile.TemporaryDirectory() as folder:
+            repo = Path(folder)
+            write(repo, {"services/orders/requirements.txt": "x\n", "services/orders/app.py": "x = 1\n",
+                         "services/stock/requirements.txt": "x\n", "services/stock/app.py": "x = 1\n",
+                         "workers/mailer/requirements.txt": "x\n", "workers/mailer/app.py": "x = 1\n",
+                         "workers/reports/requirements.txt": "x\n", "workers/reports/app.py": "x = 1\n"})
+            config = discover.discover(repo)
+            self.assertEqual(config["roots"]["--python-root"], ["services", "workers"])
+            self.assertEqual(config["services"]["python"], ["mailer", "orders", "reports", "stock"])
+            self.assertNotIn("python", config["uncovered"])
+
     def test_init_writes_once_and_scan_checks_a_branch(self):
         with tempfile.TemporaryDirectory() as folder:
             repo = Path(folder)
