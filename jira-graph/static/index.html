@@ -1,58 +1,58 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ArchGuard AI · Proje ekipleri</title>
+<title>ArchGuard AI · Project teams</title>
 <link rel="stylesheet" href="./page.css">
 <main>
   <header>ArchGuard AI</header>
-  <h1>Proje ekipleri ve servis etkisi</h1>
-  <p>Bu Jira projesine bağlı ekipleri Teamwork Graph üzerinden kontrol edin.
-    Servis sahipliği rapordaki katalogdan gelir. Ekip bağlantısı tek başına sahipliği kanıtlamaz.</p>
+  <h1>Project teams and service impact</h1>
+  <p>Check the teams linked to this Jira project through Teamwork Graph.
+    Service ownership comes from the catalog in the report. A team link alone does not prove ownership.</p>
   <details>
-    <summary>Projeden ekipleri listele (isteğe bağlı)</summary>
-    <p>Ekip dizini erişime kapalıysa aşağıdaki katalog doğrulamasını kullanın.</p>
-    <button id="load">Proje ekiplerini getir</button>
+    <summary>List the teams of the project (optional)</summary>
+    <p>If the team directory is not accessible, use the catalog check below.</p>
+    <button id="load">Get the project teams</button>
   </details>
   <details id="manual">
-    <summary>Ekip kimliğiyle proje bağlantısını kontrol et</summary>
-    <p>Her satıra bir takım ARI değeri girin. En fazla beş kimlik Atlassian Graph'a gönderilir.</p>
-    <textarea aria-label="Takım kimlikleri" rows="5" style="width:95%"></textarea>
-    <button id="lookup">Kimlikleri doğrula</button>
+    <summary>Check a project link by team id</summary>
+    <p>Enter one team ARI per line. At most five ids are sent to Atlassian Graph.</p>
+    <textarea aria-label="Team ids" rows="5" style="width:95%"></textarea>
+    <button id="lookup">Verify the ids</button>
   </details>
-  <p role="status" id="status">Henüz sorgu yapılmadı.</p>
+  <p role="status" id="status">No query yet.</p>
   <details hidden id="directory">
-    <summary>Görülebilen ekipler ve katalog kimlikleri</summary>
+    <summary>Visible teams and catalog ids</summary>
     <ul id="teams"></ul>
   </details>
   <section>
     <h2>ArchGuard ADR</h2>
-    <p>Ödeme sözleşmesi için bir kural taslağı hazırlayın. Sohbeti açmak raporu veya karar metnini göndermez.</p>
-    <button id="adr-open">Rovo erişimini kontrol et ve ajanı aç</button>
+    <p>Prepare a draft rule for the payment contract. Opening the chat does not send the report or the decision text.</p>
+    <button id="adr-open">Check Rovo access and open the agent</button>
     <p role="status" id="adr-status"></p>
   </section>
   <section>
-    <h2>Etki raporu</h2>
-    <p>ArchGuard haritasından indirdiğiniz JSON dosyasını seçin. Dosya tarayıcınızda işlenir.</p>
-    <input type="file" accept=".json" id="file" aria-label="ArchGuard JSON raporu">
+    <h2>Impact report</h2>
+    <p>Choose the JSON file you downloaded from the ArchGuard map. It is processed in your browser.</p>
+    <input type="file" accept=".json" id="file" aria-label="ArchGuard JSON report">
     <details id="paste">
-      <summary>JSON raporunu yapıştır</summary>
-      <textarea id="json" aria-label="Rapor metni" rows="5" spellcheck="false" style="width:95%"></textarea>
-      <button id="import">Raporu aç</button>
+      <summary>Paste the JSON report</summary>
+      <textarea id="json" aria-label="Report text" rows="5" spellcheck="false" style="width:95%"></textarea>
+      <button id="import">Open the report</button>
     </details>
     <div id="check" hidden>
-      <p>Bağlantı kontrolü yalnızca rapordaki takım kimliklerini Atlassian Graph'a gönderir. En fazla 5 ekip kontrol edilir.</p>
-      <button id="verify">Katalog ekiplerini doğrula</button>
+      <p>The link check sends only the team ids in the report to Atlassian Graph. At most 5 teams are checked.</p>
+      <button id="verify">Verify the catalog teams</button>
     </div>
     <p id="message" role="status"></p>
     <section id="alerts" hidden>
-      <h2>Jira etki uyarıları</h2>
+      <h2>Jira impact alerts</h2>
       <p id="alert-info"></p>
       <div id="alert-rows"></div>
-      <button id="preview-alerts" hidden>Jira değişikliklerini önizle</button>
+      <button id="preview-alerts" hidden>Preview the Jira changes</button>
       <p role="status" id="alert-status"></p>
       <div id="changes"></div>
-      <button id="apply-alerts" hidden>Onayla ve Jira’ya uygula</button>
+      <button id="apply-alerts" hidden>Approve and apply to Jira</button>
     </section>
     <div id="rows"></div>
   </section>

@@ -47,9 +47,9 @@ test('rehearsal: duplicates add nothing, old commits do not overwrite, nothing i
   assert.equal(result.sent, 0);
   assert.equal(result.comments, 3, 'one comment per PR');
   assert.deepEqual([result.requests.POST, result.requests.PUT], [3, 3]);
-  assert.equal(result.finalText[12], '**🟢 Çözüldü**');
-  assert.equal(result.finalText[13], '**⚠️ Denetim hattı değişti**');
-  assert.equal(result.finalText[14], '**⚪ Sonuç doğrulanamadı**');
+  assert.equal(result.finalText[12], '**🟢 Resolved**');
+  assert.equal(result.finalText[13], '**⚠️ Check pipeline changed**');
+  assert.equal(result.finalText[14], '**⚪ Result not verified**');
   for (const step of result.steps.filter(s => s.action === 'skip')) {
     assert.ok(!step.requests.some(r => /^(POST|PUT)/.test(r)), step.note + ' wrote something');
   }

@@ -39,15 +39,19 @@ class CatalogTests(unittest.TestCase):
 
     def test_language_selection(self):
         self.assertEqual(i18n.language("en_US"), "en")
-        self.assertEqual(i18n.language("de"), "tr")
+        self.assertEqual(i18n.language("de"), "en")
         with patch.dict(os.environ, {"ARCHGUARD_LANG": "en"}):
             self.assertEqual(i18n.t("pr.title.passed"), "🟢 Check passed")
             import sarif
             doc = sarif.convert({"findings": [], "architecture": {"after": {"violations": [
                 {"rule": "cycle", "path": ["a", "b", "a"], "evidence": [{"caller": {"file": "a.py", "line": 2}}]}]}}})
             self.assertTrue(doc["runs"][0]["results"][0]["message"]["text"].startswith("Cyclic dependency"))
-        with patch.dict(os.environ, {"ARCHGUARD_LANG": ""}):
+        with patch.dict(os.environ, {"ARCHGUARD_LANG": ""}):  # English unless Turkish is asked for
+            self.assertEqual(i18n.t("pr.title.passed"), "🟢 Check passed")
+            self.assertEqual(i18n.tr("ölçülemedi"), "not measurable")
+        with patch.dict(os.environ, {"ARCHGUARD_LANG": "tr"}):
             self.assertEqual(i18n.t("pr.title.passed"), "🟢 Denetim geçti")
+            self.assertEqual(i18n.tr("ölçülemedi"), "ölçülemedi")
         with self.assertRaises(KeyError):
             i18n.t("yok.boyle.bir.anahtar")
 
@@ -65,11 +69,12 @@ class CatalogTests(unittest.TestCase):
             self.assertIn("currency", run.stdout.decode("utf-8"))
 
     def test_english_documents_exist_and_link(self):
-        readme = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
         for target in ("docs/en/Installation.md", "docs/en/Policy-Guide.md", "LICENSE"):
             self.assertIn(target, readme)
             self.assertTrue((ROOT / target).is_file(), target)
-        self.assertIn("README.en.md", (ROOT / "README.md").read_text(encoding="utf-8"))
+        self.assertIn("(README.tr.md)", readme)
+        self.assertIn("(README.md)", (ROOT / "README.tr.md").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

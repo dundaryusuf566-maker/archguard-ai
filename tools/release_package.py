@@ -39,7 +39,7 @@ SCHEMA = "archguard.release/v1"
 MANIFEST = "RELEASE-MANIFEST.json"
 ALLOWLIST = "tools/release-allowlist.txt"
 SEMVER = re.compile(r"^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$")
-README_LINE = re.compile(r"^\*\*Sürüm\*\* · `([^`]+)`", re.M)
+README_LINE = re.compile(r"^\*\*(?:Version|Sürüm)\*\* · `([^`]+)`", re.M)
 HEADING = re.compile(r"^## (.+)$", re.M)
 # Never in a package, whatever the allowlist says.
 FORBIDDEN = ("lab-local/", ".ci-bin/", "node_modules/", "/node_modules/", "__pycache__/", ".env", ".git/")
@@ -157,11 +157,14 @@ def set_version(root, new):
         raw = path.read_bytes()
         newline = "\r\n" if b"\r\n" in raw else "\n"
         path.write_bytes((json.dumps(data, indent=2, ensure_ascii=False) + "\n").replace("\n", newline).encode())
-    readme = root / "README.md"
-    raw = readme.read_bytes().decode("utf-8")
-    if not README_LINE.search(raw):
-        raise ValueError(tr("README.md içinde '**Sürüm** · `...`' satırı yok"))
-    readme.write_bytes(README_LINE.sub(f"**Sürüm** · `{new}`", raw, count=1).encode("utf-8"))
+    for readme in (root / "README.md", root / "README.tr.md"):
+        if readme.name != "README.md" and not readme.is_file():  # older trees have one README
+            continue
+        raw = readme.read_bytes().decode("utf-8")
+        match = README_LINE.search(raw)
+        if not match:
+            raise ValueError(tr("{0} içinde '**Version** · `...`' satırı yok", readme.name))
+        readme.write_bytes((raw[:match.start(1)] + new + raw[match.end(1):]).encode("utf-8"))
     project = root / "pyproject.toml"
     if project.is_file():
         raw = project.read_bytes().decode("utf-8")
@@ -259,7 +262,7 @@ def build(root, out_dir):
         problems.append(tr("Commit'lenmemiş değişiklik var; paket yalnızca commit'li kaynaktan üretilir:\n    ")
                         + dirty.replace("\n", "\n    "))
     inv = release.inventory()
-    problems += [f"envanter: {p['kind']} · {p['file']} · {p['reason']}" for p in inv["problems"]]
+    problems += [tr("envanter: {0}", f"{p['kind']} · {p['file']} · {p['reason']}") for p in inv["problems"]]
     problems += [tr('sürüm: {0}', p) for p in version_problems(root)]
     try:
         rules = load_rules((root / ALLOWLIST).read_text(encoding="utf-8"))
@@ -316,7 +319,7 @@ def safe_names(bundle):
         elif stat.S_ISLNK(info.external_attr >> 16):
             problems.append(tr('sembolik bağlantı: {0}', name))
         elif name.casefold() in seen:
-            problems.append(f"yinelenen ad: {name}")
+            problems.append(tr("yinelenen ad: {0}", name))
         else:
             seen.add(name.casefold())
             names.append(name)
@@ -424,7 +427,7 @@ def critical_list(root):
             if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == "CRITICAL" for t in node.targets):
                 value = ast.literal_eval(node.value)
                 if isinstance(value, tuple) and all(isinstance(item, str) for item in value):
-                    return value, "paketin kendi listesi"
+                    return value, tr('paketin kendi listesi')
     except (OSError, SyntaxError, ValueError):
         pass
     return CRITICAL, tr('bu sürümün listesi')
@@ -493,7 +496,7 @@ def verify(zip_path, keep=None):
               tr('{0} dosya · içerik özeti {1}…', len(listed), str(manifest.get('contentDigest'))[:16]))
         result.update(version=manifest.get("version"), commit=manifest.get("commit"),
                       contentDigest=manifest.get("contentDigest"))
-        leaks = [f"yasak yol: {n}" for n in present if forbidden(n)]
+        leaks = [tr("yasak yol: {0}", n) for n in present if forbidden(n)]
         for name in present:
             labels = list(hygiene.findings(Path(name), (root / name).read_bytes()))
             leaks += [f"{name}: {label}" for label in labels]
@@ -505,7 +508,7 @@ def verify(zip_path, keep=None):
             problems.append(tr('manifest sürümü {0!r} ≠ package.json', manifest.get('version')))
         check(tr('sürüm tutarlılığı'), problems, manifest.get("version"))
         critical, origin = critical_list(root)
-        check(tr('kritik modüller'), [f"eksik: {name}" for name in critical if name not in listed],
+        check(tr('kritik modüller'), [tr("eksik: {0}", name) for name in critical if name not in listed],
               tr('{0} dosya · {1}', len(critical), origin))
         check(tr('Python içe aktarmaları'), python_imports(root, present),
               tr('{0} dosya derlendi; examples/ taranan örnek kaynaktır, çalıştırılmaz', sum(n.endswith('.py') and not n.startswith(SAMPLES) for n in present)))

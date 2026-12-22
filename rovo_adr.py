@@ -14,7 +14,7 @@ SHA-256, and only a logged, proposable draft can be approved. If the proposed ru
 explicit ARCHGUARD_RULE line, the decision owner must approve by name. Approval writes a separate pilot
 file with its provenance; nothing is put into force by itself.
 """
-from i18n import tr
+from i18n import N_, tr
 import argparse
 import contextlib
 import hashlib
@@ -104,7 +104,7 @@ def assess(source, text):
     try:
         rule = review(source, text)
     except (ValueError, TypeError, json.JSONDecodeError) as error:
-        return {"verdict": "reddedildi", "reason": str(error), "rule": None, "uncertainty": []}
+        return {"verdict": N_('reddedildi'), "reason": str(error), "rule": None, "uncertainty": []}
     lines = source["sections"][str(rule["section"])]
     evidence = json.loads(text[len("ARCHGUARD_DRAFT "):])["evidence"]
     uncertainty = []
@@ -119,7 +119,7 @@ def assess(source, text):
     if HEDGE.search(evidence):
         uncertainty.append((tr('belirsiz zorunluluk'), evidence))
     impact = (tr('{0} sözleşmesinin üst düzey zorunlu alanları aynı sürümde korunur; alanı kaldıran ya da isteğe bağlı yapan değişiklik yeni sürüm ister (yüksek risk).', rule['contract']))
-    return {"verdict": "insan incelemesi" if uncertainty else "önerilebilir",  # i18n: data
+    return {"verdict": N_('insan incelemesi') if uncertainty else N_('önerilebilir'),
             "reason": "; ".join(f"{kind}: {text}" for kind, text in uncertainty) or tr('belirsizlik bulunmadı'),
             "rule": rule, "evidence": {"section": rule["section"], "paragraph": " ".join(lines), "sentence": evidence},
             "impact": impact, "uncertainty": [dict(kind=k, sentence=t) for k, t in uncertainty]}
@@ -131,7 +131,7 @@ def simulate(explicit, candidate):
     base = archguard.parse_contract((ROOT / "examples/published.json").read_bytes(), "published.json")
     proposed = archguard.parse_contract((ROOT / "examples/proposed.json").read_bytes(), "proposed.json")
     outcome = {}
-    for name, rule in ((tr('açık kural'), explicit), ("taslak", candidate)):
+    for name, rule in ((N_('açık kural'), explicit), (N_('taslak'), candidate)):
         findings = []
         with contextlib.redirect_stdout(io.StringIO()):
             archguard.compare(base, proposed, None, None, "examples/proposed.json", findings,
@@ -178,7 +178,7 @@ def approve(result, source, text, explicit, out, owner=None, log_path=LOG):
         raise ValueError(tr('Taslak açık ARCHGUARD_RULE satırından farklı; karar sahibinin onayı gerekli (--owner-approved-by)'))
     header = [tr('# ArchGuard pilot kuralı · {0} §{1}', source['id'], result['rule']['section']),
               tr('# Kaynak: {0} · sürüm {1}', adr.PAGE_URL, source['version']),
-              f"# Taslak SHA-256: {digest}",
+              tr("# Taslak SHA-256: {0}", digest),
               tr('# Açık kuralla: {0}', tr('farklı · karar sahibi ') + owner if differs else tr('aynı')),
               tr('# Bu dosya varsayılan PR politikasını değiştirmez; yalnızca --adr ile kullanılır.'), ""]
     with Path(out).open("x", encoding="utf-8") as handle:
@@ -239,8 +239,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         if args.command == "prepare":
-            email = os.getenv("CONFLUENCE_EMAIL") or input("Atlassian e-posta adresi: ").strip()
-            token = os.getenv("CONFLUENCE_API_TOKEN") or getpass("Confluence API belirteci: ")
+            email = os.getenv("CONFLUENCE_EMAIL") or input(tr("Atlassian e-posta adresi: ")).strip()
+            token = os.getenv("CONFLUENCE_API_TOKEN") or getpass(tr('Confluence API belirteci: '))
             data = prepare(adr.fetch_page(email, token))
             with args.output.open("x", encoding="utf-8") as out:
                 json.dump(data, out, ensure_ascii=False, indent=2)
@@ -248,7 +248,7 @@ def main(argv=None):
         if args.command == "evaluate":
             rows = evaluate(json.loads(args.cases.read_text(encoding="utf-8")))
             for row in rows:
-                print(f"  {'✓' if row['passed'] else '✗'} {row['name']}: {row['verdict']} (beklenen {row['expected']})")
+                print(tr('  {0} {1}: {2} (beklenen {3})', '✓' if row['passed'] else '✗', row['name'], tr(row['verdict']), tr(row['expected'])))
             out = ROOT / "lab-local" / "rovo-eval.json"
             out.parent.mkdir(exist_ok=True)
             out.write_text(json.dumps(rows, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
@@ -267,7 +267,7 @@ def main(argv=None):
         result = assess(source, text)
         digest = hashlib.sha256(text.encode()).hexdigest()
         log(dict(draft=digest, sourceVersion=source.get("version"), verdict=result["verdict"]))
-        print(f"Taslak · {result['verdict']} · SHA-256 {digest[:16]}…")
+        print(tr('Taslak · {0} · SHA-256 {1}…', tr(result['verdict']), digest[:16]))
         if result["rule"] is None:
             print(tr('Neden · {0}', result['reason']))
             return 2

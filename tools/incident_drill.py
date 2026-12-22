@@ -70,7 +70,7 @@ def timeout(folder, check):
     again = queue.claim("acme", "w2", lease=60)
     check(tr('süresi dolan iş aynı commit ve politika sürümüyle yeniden başladı'),
           again["id"] == plain and again["commit_id"] == "a" * 40 and again["policy"] == 3,
-          f"deneme {again['attempts']}")
+          tr("deneme {0}", again['attempts']))
     queue.complete(plain, "w2")
     writing = queue.enqueue("acme", "pilot", "b" * 40, 3)
     queue.claim("acme", "w1", lease=60)

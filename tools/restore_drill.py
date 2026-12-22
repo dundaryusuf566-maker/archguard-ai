@@ -121,7 +121,7 @@ def verify(dest, master):
     try:
         vault = Vault(dest, manifest["customer"], manifest["org"], master)
     except WrongKey:
-        return ["anahtar bu yedeği açmıyor"]  # i18n: data
+        return [tr('anahtar bu yedeği açmıyor')]
     try:
         if vault.version != manifest["keyVersion"]:
             problems.append(tr('anahtar sürümü {0}, beklenen {1}', vault.version, manifest['keyVersion']))
@@ -195,7 +195,7 @@ def run():
         check(tr('yedek tek başına doğrulandı'), not problems, "; ".join(problems) or
               tr('anahtar sürümü {0}, {1} denetim kaydı, politika sürümü {2}', manifest['keyVersion'], manifest['audits'], manifest['policy']['active']))
         wrong = verify(dest, secrets.token_hex(32))
-        check(tr('yanlış anahtar reddedildi'), wrong == ["anahtar bu yedeği açmıyor"], "; ".join(wrong))
+        check(tr('yanlış anahtar reddedildi'), wrong == [tr("anahtar bu yedeği açmıyor")], "; ".join(wrong))
         spoiled = base / "spoiled"
         shutil.copytree(dest, spoiled)
         head = spoiled / "policy-store" / "HEAD.json"
@@ -208,7 +208,7 @@ def run():
         writes, notes, states = drain(target, jobs)
         check(tr('yarım kalan PR yorumu kendiliğinden tekrar yazılmadı'),
               jobs["writing"] not in writes and states["writing"] == "needs-reconcile",
-              f"durum {states['writing']}")
+              tr("durum {0}", states['writing']))
         check(tr('kontrol beklenirken aynı kuruluşun sıradaki işi bekledi'),
               states["waiting"] == "queued" and not writes, notes[0] if notes else "")
         check(tr('tamamlanmış iş yeniden çalışmadı'), states["done"] == "done")
@@ -232,6 +232,6 @@ if __name__ == "__main__":
     try:
         sys.exit(0 if run()["passed"] else 1)
     except ImportError as error:
-        print(f"Bu prova cryptography paketi ister ({error}). Kurulum: python tools/project.py security",
+        print(tr("Bu prova cryptography paketi ister ({0}). Kurulum: python tools/project.py security", error),
               file=sys.stderr)
         sys.exit(2)

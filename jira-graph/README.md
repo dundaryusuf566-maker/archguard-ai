@@ -27,9 +27,9 @@ Graph bağlantısı sağlamaz.
    Aynı adlı ekipler isim üzerinden birleştirilmez. Örnek katalogda gerçek
    ekip kimlikleri bulunmaz.
 5. [Analizi](../examples/ownership.md) yeni katalog ile yeniden çalıştırın.
-   JSON raporunu Jira sayfasında seçin veya yapıştırın ve **Katalog ekiplerini
-   doğrula** düğmesine basın. Katalog kimliği görülebilen bir
-   ekip kimliği ile eşleştiğinde **Projeye bağlı** görünür. Bu, servis
+   JSON raporunu Jira sayfasında seçin veya yapıştırın ve **Verify the catalog
+   teams** düğmesine basın. Katalog kimliği görülebilen bir
+   ekip kimliği ile eşleştiğinde **Linked to the project** görünür. Bu, servis
    sahipliğinin bağımsız teyidi değildir. Eşleşme bulunmaması da ekibin
    var olmadığı anlamına gelmez.
 
@@ -83,7 +83,7 @@ atomik tekillik garantisi yoktur. Kesinti halinde kayıtları kontrol edip
 15 Aralık 2026 tarihinde 3.0.0 geliştirme sürümünde KAN-1 üzerinde
 Billing örneği doğrulandı. İlk örnek rapor bir kayıt oluşturdu. Aynı rapor
 ikinci kez önizlendiğinde işlem önerilmedi. İkinci analiz başlığa
-“Çözüldü” ve etiketlere `ag-resolved` ekledi. İş akışı durumu değişmedi.
+“Çözüldü” (yeni sürümde “Resolved”) ve etiketlere `ag-resolved` ekledi. İş akışı durumu değişmedi.
 Deneme etiketi `ag-pilot-demo-86` gerçek PR etiketlerinden ayrıdır.
 Bu test gerçek Bitbucket tetikleyicisini veya eşzamanlı gönderimi kapsamaz.
 
@@ -117,7 +117,7 @@ Otomasyon tek kilit dosyasıyla çalışır. Yarım kalan oluşturmayı, bir son
 
 **Onaylar.** Kart oluşturmak, projenin bildirim şemasına göre bildirim gönderir; bu yüzden ayrı bir onay gerekir (`create` ve `notify`). Kart güncellemek (`update`) de ayrı bir onaydır. Otomasyonda bu onaylar `automation.json` içindeki `approvals` alanından okunur. Jira sayfasında, önizlenen listeden sonra uygulama düğmesine basmak onay sayılır. İstemcide iş akışı geçişi yapan bir çağrı yoktur.
 
-`node jira-graph/test/kan-rehearsal.cjs` 15 Aralık'taki Billing denemesini yerelde tekrarlar ve sonucu `lab-local/kan-rehearsal.json` dosyasına yazar. Prova şu adımlardan geçer: onaysız gönderim reddedilir, kart oluşturulur, aynı rapor işlem üretmez, düzeltilmiş analiz kartı "Çözüldü" yapar ve `ag-resolved` etiketini ekler. Bu süreçte iş akışı durumu değişmez, geçiş çağrısı yapılmaz ve hiçbir şey gönderilmez.
+`node jira-graph/test/kan-rehearsal.cjs` 15 Aralık'taki Billing denemesini yerelde tekrarlar ve sonucu `lab-local/kan-rehearsal.json` dosyasına yazar. Prova şu adımlardan geçer: onaysız gönderim reddedilir, kart oluşturulur, aynı rapor işlem üretmez, düzeltilmiş analiz kartı "Resolved" yapar ve `ag-resolved` etiketini ekler. Bu süreçte iş akışı durumu değişmez, geçiş çağrısı yapılmaz ve hiçbir şey gönderilmez.
 
 Atlassian belgeleri [hazır sorgular](https://developer.atlassian.com/platform/teamwork-graph/curated-queries/),
 [izinler](https://developer.atlassian.com/platform/teamwork-graph/scopes/) ve

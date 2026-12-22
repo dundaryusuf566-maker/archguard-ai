@@ -112,7 +112,7 @@ def run():
         event(tr('GitHub · sırası karışmış eski çalıştırma'), ("skip", "out-of-order"), lambda: github(github_payload(7, H2, B1), FAILED, 101))
         event(tr('GitHub · rapor bozuk (aynı commit)'), ("update", "unknown"), lambda: github(github_payload(7, H2, B1), None, 103))
         gh.open(7, H2, B2)
-        event("GitHub · hedef dal ilerledi", ("skip", "stale-base"), lambda: github(github_payload(7, H2, B1), PASSED, 104))
+        event(tr('GitHub · hedef dal ilerledi'), ("skip", "stale-base"), lambda: github(github_payload(7, H2, B1), PASSED, 104))
         event(tr('GitHub · başka depo'), ("refused", "repository"), lambda: github(github_payload(7, H2, B2, repo_id=99, name="evil/shop"), PASSED, 105))
         event(tr('GitHub · aynı ad, farklı kimlik'), ("refused", "repository"), lambda: github(github_payload(7, H2, B2, repo_id=12), PASSED, 105))
         gh.open(8, H1, B1)

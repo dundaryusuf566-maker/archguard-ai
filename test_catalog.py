@@ -1,10 +1,12 @@
 """12.3.1 catalog and team identities, 12.3.3 impact drafts."""
 import io
 import json
+import os
 import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 import catalog as catalog_cli
 import impact_draft
@@ -114,6 +116,12 @@ class DraftTest(unittest.TestCase):
             with redirect_stdout(io.StringIO()) as text:
                 self.assertEqual(impact_draft.main([str(report), "--out", str(out)]), 0)
             self.assertIn("Sonraki adım", text.getvalue())
+            document = json.loads(out.read_text(encoding="utf-8"))
+            with patch.dict(os.environ, {"ARCHGUARD_LANG": "en"}):
+                english = impact_draft.markdown(document)  # stored values keep one name; only the text is translated
+            for word in ("doğrudan", "zincirleme", "varsayımsal", "sahipsiz", "ekip kimliği"):
+                self.assertNotIn(word, english)
+            self.assertIn("(chained, ", english)
             self.assertEqual(json.loads(out.read_text(encoding="utf-8"))["draftsPerTeam"], 1)
 
 

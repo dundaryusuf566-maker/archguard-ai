@@ -1,16 +1,16 @@
-# 15.0.1 · ArchGuard PR denetimi (GitHub Actions)
+# 15.0.1 · ArchGuard pull request check (GitHub Actions)
 #
-# Güven sınırı: analiz aracı, politikası ve servis kataloğu PR'ın hedef commit'inden (base) alınır;
-# PR'daki kopyaları sonuca karar vermez. PR'dan yalnızca incelenen kaynaklar, iki sabit commit
-# üzerinden okunur. Aksiyonlar tam commit kimliğiyle sabitlendi.
+# Trust boundary: the analyzer, its policy and the service catalog come from the pull request's target commit
+# (base); the pull request's own copies decide nothing. Only the sources under review are read from the pull
+# request, through two pinned commits. Actions are pinned to full commit ids.
 #
-# Yazma varsayılan olarak kapalı. Depo değişkenleri (Settings → Variables):
-#   ARCHGUARD_COMMENT=1  PR'a tek yorum yazar ve günceller
-#   ARCHGUARD_SARIF=1    sonucu GitHub code scanning'e yükler
+# Writing is off by default. Repository variables (Settings → Variables):
+#   ARCHGUARD_COMMENT=1  writes one comment on the pull request and keeps it up to date
+#   ARCHGUARD_SARIF=1    uploads the result to GitHub code scanning
 #
-# Kapsam: değişikliğin tamamı examples/storefront altındaysa mağaza demosu (İngilizce), değilse pilot örnekler.
-# İkisi de yalnızca aynı depodan açılan PR'larda çalışır; çatal (fork) PR'larda yazma izni yoktur.
-name: ArchGuard PR denetimi
+# Scope: the storefront demo when every change is under examples/storefront, otherwise the pilot samples.
+# Both run only for pull requests from this repository; pull requests from forks have no write permission.
+name: ArchGuard PR check
 
 on:
   pull_request:
@@ -51,27 +51,25 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
-      - name: Güvenilen analiz aracını hedef commit'ten kur
+      - name: Install the trusted analyzer from the target commit
         run: |
           TRUSTED="$RUNNER_TEMP/archguard"
           mkdir -p "$TRUSTED/.ci-bin"
           git archive "$BASE_SHA" | tar -x -C "$TRUSTED"
           (cd "$TRUSTED" && CGO_ENABLED=0 GOTOOLCHAIN=local go build -trimpath -o .ci-bin/archguard-go go-producer/main.go)
           (cd "$TRUSTED" && npm ci --ignore-scripts --no-audit --no-fund)
-          (cd "$TRUSTED" && python tools/project.py api)  # AsyncAPI, OpenAPI ve Protobuf okuyucuları (sabit sürümler)
+          (cd "$TRUSTED" && python tools/project.py api)  # AsyncAPI, OpenAPI and Protobuf readers (pinned versions)
           echo "TRUSTED=$TRUSTED" >> "$GITHUB_ENV"
-      - name: Mimari ve sözleşme denetimi
+      - name: Architecture and contract check
         id: analysis
         run: |
           status=0
           demo=examples/storefront
-          # Tek bir başka dosya bile değiştiyse pilot kapsamı geçerli: demo klasörüne dokunmak denetimi atlatmaz.
+          # One changed file outside the demo is enough for the pilot scope: touching the demo folder cannot dodge the check.
           if git diff --name-only "$BASE_SHA...$HEAD_SHA" | grep -qv "^$demo/"; then
             scope=(--contracts contracts --consumers examples/consumers --producers examples/producers
               --architecture "$TRUSTED/examples/policies/organization.json" --catalog "$TRUSTED/examples/services.json")
           else
-            export ARCHGUARD_LANG=en
-            echo "ARCHGUARD_LANG=en" >> "$GITHUB_ENV"
             scope=(--contracts "$demo/contracts" --consumers "$demo/services" --producers "$demo/services"
               --python-root "$demo/services" --java-root "$demo/services"
               --architecture "$TRUSTED/$demo/archguard-architecture.json" --catalog "$TRUSTED/$demo/archguard-catalog.json"
@@ -81,13 +79,13 @@ jobs:
             --json-out archguard.json --sarif-out archguard.sarif || status=$?
           echo "status=$status" >> "$GITHUB_OUTPUT"
           if [ "$status" -gt 1 ]; then exit "$status"; fi
-      - name: Kod taramasına yükle
+      - name: Upload to code scanning
         if: always() && env.SAME_REPO == 'true' && vars.ARCHGUARD_SARIF == '1' && hashFiles('archguard.sarif') != ''
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: archguard.sarif
           category: archguard
-      - name: PR yorumu
+      - name: PR comment
         if: always() && env.SAME_REPO == 'true' && steps.analysis.outcome != 'skipped'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -101,5 +99,5 @@ jobs:
             archguard.json
             archguard.sarif
           if-no-files-found: ignore
-      - name: Sonuç
+      - name: Result
         run: exit "${{ steps.analysis.outputs.status }}"

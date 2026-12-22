@@ -97,7 +97,7 @@ class Queue:
             now = self.clock()
             self.db.execute("INSERT INTO jobs(id,seq,org,repo,commit_id,policy,state,created,updated) "
                             "VALUES(?,?,?,?,?,?,'queued',?,?)", (job, seq, org, repo, commit, policy, now, now))
-            self._event(job, "queued", f"{commit[:12]} · politika {policy}")
+            self._event(job, "queued", tr("{0} · politika {1}", commit[:12], policy))
             self.db.execute("COMMIT")
             return job
         except BaseException:

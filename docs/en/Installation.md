@@ -108,7 +108,7 @@ Each installed version stays in its own `releases/<version>-<commit>/` folder an
 ## Output language
 
 ```bash
-export ARCHGUARD_LANG=en      # PowerShell: $env:ARCHGUARD_LANG = "en"
+export ARCHGUARD_LANG=tr      # Turkish; English is the default. PowerShell: $env:ARCHGUARD_LANG = "tr"
 ```
 
 ## Troubleshooting

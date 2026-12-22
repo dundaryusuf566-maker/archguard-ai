@@ -69,7 +69,7 @@ def validate(data):
             raise ValueError(tr("Olay SDK'sı {0}: {1}", name or '?', message))
 
         if not isinstance(item, dict) or set(item) - KEYS:
-            fail("bilinmeyen alan: " + ", ".join(sorted(set(item) - KEYS)) if isinstance(item, dict) else tr('nesne olmalı'))
+            fail(tr('bilinmeyen alan: ') + ", ".join(sorted(set(item) - KEYS)) if isinstance(item, dict) else tr('nesne olmalı'))
         if not isinstance(name, str) or not ID.match(name) or name in seen:
             fail(tr('benzersiz ve geçerli bir id gerekli'))
         seen.add(name)

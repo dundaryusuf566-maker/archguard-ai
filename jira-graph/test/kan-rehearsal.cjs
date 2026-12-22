@@ -9,7 +9,7 @@ const { plan, jiraClient } = require('../src/alerts.cjs');
 const teamAri = 'ari:cloud:identity::team/00000000-0000-4000-8000-000000000001';
 const verified = new Map([[teamAri, 'Billing']]);
 const billing = {teamAri, team:'Billing', priority:100, risk:'P1',
-  services:[{service:'billing', evidence:['urn:archguard:PaymentCompleted:v1 · currency · doğrudan']}]};
+  services:[{service:'billing', evidence:['urn:archguard:PaymentCompleted:v1 · currency · direct']}]};
 const demo = (build, clean = false) => ({version:1, result:clean ? 'PASSED' : 'FAILED', findings:clean ? [] : [{}],
   pullRequest:{repo:'archguard-ai-pilot/archguard-ai', number:0, demo:true, build},
   alerts:{teams:clean ? [] : [billing], unassessed:[], uncatalogued:[]}});
@@ -37,24 +37,24 @@ async function rehearse() {
   const step = (note, outcome, actions = []) => steps.push({note, outcome,
     actions:actions.map(a => a.kind + (a.key ? ' ' + a.key : ''))});
   let actions = await client.preview(demo(1), 'KAN', verified);
-  step('Billing raporu önizlendi', 'onay bekliyor', actions);
+  step('Billing report previewed', 'waiting for approval', actions);
   try { await client.sync(demo(1), 'KAN', verified, actions, null); }
-  catch (error) { step('onaysız gönderim denendi', 'reddedildi: onay yok'); }
+  catch (error) { step('sending without approval tried', 'refused: no approval'); }
   const created = await client.sync(demo(1), 'KAN', verified, actions, {create:true, notify:true});
-  step('kart oluşturma ve bildirim onaylandı', 'oluşturuldu ' + created[0]);
+  step('creating and notifying approved', 'created ' + created[0]);
   actions = await client.preview(demo(1), 'KAN', verified);
-  step('aynı rapor yeniden önizlendi', actions.length ? 'işlem var' : 'işlem yok', actions);
+  step('same report previewed again', actions.length ? 'has actions' : 'no action', actions);
   actions = await client.preview(demo(2, true), 'KAN', verified);
   const resolved = await client.sync(demo(2, true), 'KAN', verified, actions, {update:true});
-  step('düzeltilmiş analiz, güncelleme onaylandı', 'güncellendi ' + resolved[0], actions);
+  step('fixed analysis, update approved', 'updated ' + resolved[0], actions);
   actions = await client.preview(demo(2, true), 'KAN', verified);
-  step('aynı temiz analiz yeniden önizlendi', actions.length ? 'işlem var' : 'işlem yok', actions);
+  step('same clean analysis previewed again', actions.length ? 'has actions' : 'no action', actions);
   const final = issues[0].fields;
   return {version:1, sent:0, steps, requests:calls.length, writes:calls.filter(c => !c.startsWith('GET') && !c.includes('search')).length,
     transitions:calls.filter(c => c.includes('transitions')).length,
     final:{summary:final.summary, labels:final.labels, status:final.status},
-    approvals:{create:'kart oluşturma ve projenin bildirim şemasına göre bildirim', update:'kart başlığı ve etiketleri',
-      transition:'yok: istemcide iş akışı geçişi bulunmuyor'}};
+    approvals:{create:'creating a card and notifying by the notification scheme of the project', update:'card title and labels',
+      transition:'none: the client has no workflow transition'}};
 }
 
 module.exports = { rehearse };
@@ -62,7 +62,7 @@ module.exports = { rehearse };
 if (require.main === module) {
   rehearse().then(result => {
     for (const s of result.steps) console.log(`  ${s.outcome.padEnd(22)} · ${s.note}`);
-    console.log(`Son durum · ${result.final.summary} · durum ${result.final.status} · geçiş ${result.transitions} · gönderilen ${result.sent}`);
+    console.log(`Final state · ${result.final.summary} · status ${result.final.status} · transitions ${result.transitions} · sent ${result.sent}`);
     const out = path.join(__dirname, '..', '..', 'lab-local', 'kan-rehearsal.json');
     fs.mkdirSync(path.dirname(out), {recursive:true});
     fs.writeFileSync(out, JSON.stringify(result, null, 1) + '\n');

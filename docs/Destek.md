@@ -17,7 +17,7 @@ Bir hata bildirirken şunları ekleyin: `python tools/project.py doctor` çıkt�
 
 ## Kurulum
 
-Gereksinimler ve ayrıntılar: [README · İlk çalıştırma](../README.md#ilk-çalıştırma) ve [tam kurulum](../examples/readiness.md).
+Gereksinimler ve ayrıntılar: [README · İlk çalıştırma](../README.tr.md#ilk-çalıştırma) ve [tam kurulum](../examples/readiness.md).
 
 ```powershell
 python tools/project.py setup

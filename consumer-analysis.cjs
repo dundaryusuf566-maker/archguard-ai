@@ -4,7 +4,7 @@ const ts = require("typescript");
 
 const graphMode = process.argv[2] === "--graph";
 const [root, eventId, ...fields] = process.argv.slice(graphMode ? 3 : 2);
-if (!fs.statSync(root).isDirectory()) throw new Error("Tüketici kökü dizin olmalı");
+if (!fs.statSync(root).isDirectory()) throw new Error("The consumer root must be a folder");
 // TypeScript and, since Tur 6d, plain JavaScript (ES modules and CommonJS require). Bundles and build output are skipped.
 const EXTENSIONS = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"];
 const files = ts.sys.readDirectory(root, EXTENSIONS, ["**/node_modules", "**/.git", "**/dist", "**/build", "**/coverage",

@@ -153,7 +153,7 @@ def document_links(tracked, root=None):
                 continue
             if resolved.is_dir():
                 if not any(t.startswith(relative + "/") for t in tracked):
-                    broken.append(dict(file=name, link=target, reason="izlenmeyen dizin"))
+                    broken.append(dict(file=name, link=target, reason=tr('izlenmeyen dizin')))
             elif relative not in tracked:
                 broken.append(dict(file=name, link=target, reason=tr('yok') if not resolved.exists() else tr("izlenmiyor")))
     return broken
@@ -291,12 +291,12 @@ def clean_check(keep=False, offline=False, reuse_parsers=False, allow_skip=(), f
         if package:
             import release_package
             manifest = release_package.unpack_package(package, destination)
-            head, source = manifest["commit"], f"paket {Path(package).name}"
+            head, source = manifest["commit"], tr("paket {0}", Path(package).name)
         else:
             unpack(destination)
         steps.append(dict(step=tr('kaynakları aç'), passed=True, exit=0, seconds=0.0,
                           tail=[tr('{0} · commit {1} · {2} öğe', source, head[:12], sum(1 for _ in destination.rglob('*')))]))
-        if step("kurulum", [python, "tools/project.py", "setup"] + (["--offline"] if offline else [])):
+        if step(tr('kurulum'), [python, "tools/project.py", "setup"] + (["--offline"] if offline else [])):
             for name in PARSERS:
                 local = ROOT / ".ci-bin" / name
                 if reuse_parsers and local.is_dir():
@@ -323,8 +323,8 @@ def clean_check(keep=False, offline=False, reuse_parsers=False, allow_skip=(), f
             "allowedSkips": list(allow_skip), "tools": tools, "steps": steps}
 
 
-LABELS = {"source": tr('sürüme girecek kaynak'), "rebuildable": tr('yeniden üretilebilir'), "local": "yerel veri",
-          "review": "incelenecek"}
+LABELS = {"source": tr('sürüme girecek kaynak'), "rebuildable": tr('yeniden üretilebilir'), "local": tr('yerel veri'),
+          "review": tr('incelenecek')}
 
 
 def main(argv=None):
@@ -383,7 +383,7 @@ def main(argv=None):
             print(tr('--dir boş bir klasör olmalı'))
             return 2
         result = clean_check(args.keep, args.offline, args.reuse_parsers, args.allow_skip, args.dir, args.package)
-        print(f"\nTemiz kurulum · {result['source']} · commit " + result["head"][:12] + tr(' · {0} sn', result['seconds']))
+        print("\n" + tr("Temiz kurulum · {0} · commit ", result["source"]) + result["head"][:12] + tr(' · {0} sn', result['seconds']))
         for item in result["steps"]:
             print(tr('  {0} {1} ({2} sn)', '✓' if item['passed'] else '✗', item['step'], item['seconds']))
         if result["reuseParsers"]:
@@ -399,7 +399,7 @@ def main(argv=None):
     for category, count in result["counts"].items():
         print(f"  {LABELS.get(category, category)}: {count}")
     for problem in result["problems"]:
-        print(f"SORUN {problem['kind']} · {problem['file']} · {problem['reason']}")
+        print(tr('SORUN ') + f"{problem['kind']} · {problem['file']} · {problem['reason']}")
     print(tr('Sonuç · ') + (tr('sürüme hazır değil') if result["problems"] else tr('kaynaklar sürüme hazır')))
     if args.json_out:
         args.json_out.parent.mkdir(parents=True, exist_ok=True)
@@ -444,12 +444,12 @@ def history_command(args):
     for item in result["reviewed"]:
         print(tr('  İncelendi: {0} · {1} · {2}', item['path'], ', '.join(item['labels']), item['reason']))
     for problem in result["exemptionProblems"]:
-        print(f"SORUN {problem}")
+        print(tr("SORUN ") + str(problem))
     for author in result["authors"]:
-        print(f"  Yazar: {author['identity']} · {author['commits']} commit"
+        print(tr('  Yazar: {0} · {1} commit', author['identity'], author['commits'])
               + (tr(' · yer tutucu kimlik') if author["placeholder"] else ""))
     for item in result["findings"]:
-        print(f"SORUN {item['path']} · {', '.join(item['labels'])} · ilk commit {item['commit'][:12]}")
+        print(tr("SORUN ") + tr("{0} · {1} · ilk commit {2}", item["path"], ", ".join(item["labels"]), item["commit"][:12]))
     failed = bool(result["findings"] or result["exemptionProblems"])
     print(tr('Sonuç · ') + (tr('geçmişte incelenmemiş sır biçimli içerik var; push öncesi temizlenmeli') if failed
                         else tr('geçmişte incelenmemiş sır biçimli içerik yok')))
@@ -543,14 +543,14 @@ def package_commands(args):
             print(f"  {'✓' if value == found['package.json'] else '✗'} {place}: {value}")
         problems = release_package.version_problems(ROOT)
         for problem in problems:
-            print("SORUN " + problem)
+            print(tr("SORUN ") + problem)
         print(tr('Sonuç · ') + (tr('tutarsız') if problems else tr('tutarlı')))
         return int(bool(problems))
     if args.command == "package":
         result = release_package.build(ROOT, args.out)
         if not result["ok"]:
             for problem in result["problems"]:
-                print("SORUN " + problem)
+                print(tr("SORUN ") + problem)
             print(tr('Sonuç · paket üretilmedi'))
             save(args.json_out, result)
             return 1

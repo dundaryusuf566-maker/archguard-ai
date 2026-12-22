@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "archguard-ai"
 version = "0.13.0rc1"
-description = "Mimari ve sözleşme denetimi: altı dilde servis bağımlılıkları, katman kuralları ve zorunlu alanlar"
+description = "Architecture and contract guard: service dependencies, layer rules and required fields across seven languages"
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
@@ -23,7 +23,7 @@ Source = "https://github.com/dundaryusuf566-maker/archguard-ai"
 [project.scripts]
 archguard = "archguard_cli:main"
 
-# 15.0.2: modules stay at the repository root (bilinen sınır D5). Install from a checkout with
+# 15.0.2: modules stay at the repository root (known limitation D5). Install from a checkout with
 # "pip install -e ." or "pipx install --editable .", or use the Docker image; a plain wheel lacks
 # the examples, the Go analyzer and the Node parsers that several commands need.
 [tool.setuptools]

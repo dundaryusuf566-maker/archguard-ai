@@ -149,7 +149,7 @@ def review_lines(plan):
     for source in plan["sources"]:
         lines.append(tr("Kaynak · {0} ({1})", source["service"], source["team"] or tr("ekip bilinmiyor")))
     if plan["uncatalogued"]:
-        lines.append("Katalogda eksik · " + ", ".join(plan["uncatalogued"]))
+        lines.append(tr('Katalogda eksik · ') + ", ".join(plan["uncatalogued"]))
     if plan["unassessed"]:
         lines.append(tr('Ekip etkisi belirlenemedi · ') + ", ".join(plan["unassessed"]))
     if plan["teams"]:

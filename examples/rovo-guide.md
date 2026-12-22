@@ -5,7 +5,7 @@ Bitbucket pilot sayacı Rovo tüketimini ölçmez. Canlı denemeden önce Rovo
 erişimini, kredi durumunu ve geliştirme dağıtımını doğrulayın.
 
 Jira proje sayfasındaki **ArchGuard AI → ArchGuard ADR** bölümünden
-**Rovo erişimini kontrol et ve ajanı aç** düğmesine basın. Bu işlem
+**Check Rovo access and open the agent** düğmesine basın. Bu işlem
 `rovo.isEnabled()` sonucuna göre hareket eder. Erişim yoksa veya
 doğrulanamıyorsa sohbet açılmaz. Erişim varsa `archguard-adr` ajanı
 metin gönderilmeden açılır. Sohbetin açılması tek başına kural üretimini

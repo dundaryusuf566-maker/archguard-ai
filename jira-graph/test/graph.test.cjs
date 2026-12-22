@@ -16,9 +16,9 @@ test('catalog verification sends each ID once and compares exact Jira project', 
     ]}}};
   });
   assert.equal(calls,1);
-  assert.equal(teamMatch(entry, verified).status,'Projeye bağlı');
+  assert.equal(teamMatch(entry, verified).status,'Linked to the project');
   await assert.rejects(verifyCatalog(context,report,async()=>({errors:[{message:'403'}]})));
-  await assert.rejects(verifyCatalog(context,{review:{teams:[{teamAri:'invalid'}]}},null), /geçerli/);
+  await assert.rejects(verifyCatalog(context,{review:{teams:[{teamAri:'invalid'}]}},null), /valid team/);
 });
 const page = (nodes, next = null) => ({data: {atlassianTeamsBySpace: {
   edges: nodes.map(node => ({node})), pageInfo: {hasNextPage: next !== null, endCursor: next},
@@ -42,12 +42,12 @@ test('curated query sends only current project ARI and cursor, deduplicates by I
 test('page limit errors are explicit and do not leak raw server messages', async () => {
   await assert.rejects(linkedTeams(context, async () => ({
     errors: [{message: "The 'first' argument must not exceed 25"}]
-  })), {message: 'Graph sayfa boyutu sınırı aşıldı.'});
+  })), {message: 'The Graph page size limit was exceeded.'});
 });
 
 test('invalid context cannot trigger requests', async () => {
   let called = false;
-  await assert.rejects(linkedTeams({}, () => {called = true;}), /bağlamı/);
+  await assert.rejects(linkedTeams({}, () => {called = true;}), /context/);
   assert.equal(called, false);
 });
 
@@ -55,7 +55,7 @@ test('partial and malformed results never confirm membership', async () => {
   for (const response of [null, page([null]), {...page([]), errors: [{message: 'denied'}]}]) {
     await assert.rejects(linkedTeams(context, async () => response));
   }
-  await assert.rejects(linkedTeams(context, async () => page([], 'same')), /tamamlanamadı/);
+  await assert.rejects(linkedTeams(context, async () => page([], 'same')), /could not be completed/);
   assert.equal((await linkedTeams(context, async () => page([]))).size, 0);
 });
 
@@ -68,10 +68,10 @@ test('identical labels cannot produce a match, linked IDs retain the impact path
     {team: 'Old', teamAri: ari, services: [{service: 'invoice', score: 55, degree: 2}]},
   ]}};
   const [direct, indirect] = impactRows(report, new Map([[ari, 'Billing']]));
-  assert.equal(direct.status, 'Yalnızca katalog');
-  assert.equal(indirect.status, 'Projeye bağlı');
+  assert.equal(direct.status, 'Catalog only');
+  assert.equal(indirect.status, 'Linked to the project');
   assert.equal(indirect.team, 'Billing');
   assert.deepEqual(indirect.paths, ['payments → billing → invoice']);
-  assert.equal(impactRows(report, new Map())[1].status, 'Bağlantı doğrulanamadı');
+  assert.equal(impactRows(report, new Map())[1].status, 'Link not verified');
   assert.throws(() => impactRows({version: 1}, new Map()));
 });

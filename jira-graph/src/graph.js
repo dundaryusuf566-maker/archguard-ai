@@ -11,19 +11,19 @@ function graphError(error) {
   const code = error?.extensions?.code;
   const label = typeof code === 'string' && /^[A-Z_0-9]{2,48}$/.test(code) ? code : 'Graph';
   if (/permission|forbidden|scope|unauthori[sz]ed|access denied|403|401/i.test(message)) {
-    if (/teamsV2.*403/i.test(message)) return Error('Atlassian ekip servisi erişimi reddetti (403).');
-    return Error(label + ' · Proje ve ekip okuma izinlerini kontrol edin.');
+    if (/teamsV2.*403/i.test(message)) return Error('The Atlassian team service refused access (403).');
+    return Error(label + ' · Check the project and team read permissions.');
   }
-  if (/first.*must not exceed/i.test(message)) return Error('Graph sayfa boyutu sınırı aşıldı.');
-  if (/429|rate limit/i.test(message)) return Error('Graph sorgu sınırına ulaşıldı.');
-  return Error(label + ' · İstek tamamlanamadı.');
+  if (/first.*must not exceed/i.test(message)) return Error('The Graph page size limit was exceeded.');
+  if (/429|rate limit/i.test(message)) return Error('The Graph query limit was reached.');
+  return Error(label + ' · The request could not be completed.');
 }
 
 function projectAri(context) {
   const cloud = context?.cloudId;
   const project = context?.extension?.project?.id;
   if (!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(cloud) || !/^[0-9]+$/.test(project)) {
-    throw Error('Jira proje bağlamı bulunamadı.');
+    throw Error('The Jira project context was not found.');
   }
   return 'ari:cloud:jira:' + cloud + ':project/' + project;
 }
@@ -44,11 +44,11 @@ async function linkedTeams(context, request) {
     const result = response?.data?.atlassianTeamsBySpace;
     if (!Array.isArray(result?.edges)
         || typeof result.pageInfo?.hasNextPage !== 'boolean') {
-      throw Error('Eksik Teamwork Graph yanıtı.');
+      throw Error('Incomplete Teamwork Graph response.');
     }
     for (const edge of result.edges) {
       const node = edge?.node;
-      if (typeof node?.id !== 'string' || !node.id) throw Error('Ekip kimliği okunamadı.');
+      if (typeof node?.id !== 'string' || !node.id) throw Error('The team id could not be read.');
       teams.set(node.id, node.displayName || node.id);
     }
     if (!result.pageInfo.hasNextPage) return teams;
@@ -56,21 +56,21 @@ async function linkedTeams(context, request) {
     if (typeof after !== 'string' || !after || cursors.has(after)) break;
     cursors.add(after);
   }
-  throw Error('Ekip listesi tamamlanamadı.');
+  throw Error('The team list could not be completed.');
 }
 
 function teamMatch(entry, teams) {
   const linked = entry.teamAri && teams.has(entry.teamAri);
   const name = linked && teams.get(entry.teamAri);
   return {
-    team: (name !== entry.teamAri && name) || entry.team || 'Bilinmiyor',
-    status: linked ? 'Projeye bağlı' : entry.teamAri ? 'Bağlantı doğrulanamadı' : 'Yalnızca katalog',
+    team: (name !== entry.teamAri && name) || entry.team || 'Unknown',
+    status: linked ? 'Linked to the project' : entry.teamAri ? 'Link not verified' : 'Catalog only',
   };
 }
 
 function impactRows(report, teams) {
   if (report?.version !== 1 || !Array.isArray(report.review?.teams) || !Array.isArray(report.findings)) {
-    throw Error('Kataloglu ArchGuard JSON raporu gerekiyor.');
+    throw Error('An ArchGuard JSON report with a catalog is needed.');
   }
   const rows = [];
   for (const group of report.review.teams) {
@@ -108,7 +108,7 @@ async function verifyCatalog(context, report, request) {
     .map(row => row.teamAri).filter(id => id !== undefined));
   if (!ids.size || ids.size > 5 || [...ids].some(id => typeof id !== 'string'
     || !/^ari:cloud:identity::team\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))) {
-    throw Error('Pilot kontrolü için 1–5 geçerli takım kimliği gerekir.');
+    throw Error('The pilot check needs 1–5 valid team ids.');
   }
   const verified = new Map();
   for (const teamAri of ids) {
@@ -121,11 +121,11 @@ async function verifyCatalog(context, report, request) {
     if (response?.errors?.length) throw graphError(response.errors[0]);
     const result = response?.data?.spacesByAtlassianTeam;
     if (!Array.isArray(result?.edges) || typeof result.pageInfo?.hasNextPage !== 'boolean') {
-      throw Error('Eksik proje yanıtı.');
+      throw Error('Incomplete project response.');
     }
     if (result.edges.some(e => e?.node?.__typename === 'JiraSpace' && e.node.id === project)) {
       verified.set(teamAri, teamAri);
-    } else if (result.pageInfo.hasNextPage) throw Error('Proje listesi tamamlanamadı.');
+    } else if (result.pageInfo.hasNextPage) throw Error('The project list could not be completed.');
   }
   return verified;
 }

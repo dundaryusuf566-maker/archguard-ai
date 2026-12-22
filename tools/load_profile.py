@@ -142,9 +142,9 @@ def assess(row, target):
         if row[kind] is None:
             reasons.append(tr('{0} ölçümü yok', kind))
         elif row[kind]["p95"] > target[f"{kind}P95Ms"]:
-            reasons.append(f"{kind} P95 {row[kind]['p95']} ms > hedef {target[kind + 'P95Ms']} ms")
+            reasons.append(tr("{0} P95 {1} ms > hedef {2} ms", kind, row[kind]['p95'], target[kind + 'P95Ms']))
     if row["peakMiB"] > target["peakMiB"]:
-        reasons.append(f"bellek {row['peakMiB']} MiB > hedef {target['peakMiB']} MiB")
+        reasons.append(tr("bellek {0} MiB > hedef {1} MiB", row['peakMiB'], target['peakMiB']))
     if row["unparsed"] != row["plantedBroken"]:
         reasons.append(tr('taranamayan dosya {0}, beklenen {1}', row['unparsed'], row['plantedBroken']))
     if row["warmCacheMisses"]:

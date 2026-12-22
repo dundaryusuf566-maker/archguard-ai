@@ -118,7 +118,7 @@ class Run:
         for target in (b, g):
             code, _, err = self.call(target, "rev", "summary", item, session_of=a)
             self.check(tr('yanlış kuruluş · acme/alpha oturumu → {0}', '/'.join(target)),
-                       code == 2 and (tr("Oturum başka bir kuruluşa ait; istenen kuruluş için yetki yok") in err or tr("Kullanıcı dizini başka bir kuruluşa ait") in err), "reddedildi (wrong-organization)")
+                       code == 2 and (tr("Oturum başka bir kuruluşa ait; istenen kuruluş için yetki yok") in err or tr("Kullanıcı dizini başka bir kuruluşa ait") in err), tr('reddedildi (wrong-organization)'))
 
         twin = self.vault(b)
         with twin.db:
@@ -131,9 +131,9 @@ class Run:
 
         self.admin("user", "revoke", "acme", "alpha", "rev")
         code, _, err = self.call(a, "rev", "summary", item)
-        self.check(tr('erişim kaldırıldı · sonraki istek'), code == 2 and tr("Kullanıcının erişimi kaldırıldı") in err, "reddedildi")
+        self.check(tr('erişim kaldırıldı · sonraki istek'), code == 2 and tr("Kullanıcının erişimi kaldırıldı") in err, tr("reddedildi"))
         code, _, _ = self.call(b, "rev", "summary", item)
-        self.check(tr('erişim kaldırıldı · diğer kuruluş etkilenmedi'), code == 0, "acme/beta inceleyicisi okuyabildi")
+        self.check(tr('erişim kaldırıldı · diğer kuruluş etkilenmedi'), code == 0, tr('acme/beta inceleyicisi okuyabildi'))
 
         backup_before_rekey = self.home / "backup-acme-alpha-key1.sqlite"
         shutil.copyfile(self.home / "acme" / "alpha" / ss.DB, backup_before_rekey)
@@ -157,7 +157,7 @@ class Run:
         backup = self.home / "backup-acme-beta.sqlite"
         shutil.copyfile(self.home / "acme" / "beta" / ss.DB, backup)
         code, _, _ = self.call(b, "adm", "delete", item)
-        self.check("rapor silindi · acme/beta", code == 0, item[:8] + "…")
+        self.check(tr('rapor silindi · acme/beta'), code == 0, item[:8] + "…")
         code, _, _ = self.call(b, "rev", "summary", item)
         self.check(tr('rapor silindi · artık okunmuyor'), code == 2, "acme/beta")
         code, _, _ = self.call(a, "adm", "summary", item)
@@ -211,7 +211,7 @@ class Run:
             store = self.vault(vault)
             try:
                 texts.append((tr('denetim kaydı {0}', '/'.join(vault)), json.dumps(list(store.events())).encode()))
-                texts.append((f"rapor {'/'.join(vault)}",
+                texts.append((tr('rapor {0}', '/'.join(vault)),
                               json.dumps(store.read("report", self.first_report(store))).encode()))
             finally:
                 store.db.close()

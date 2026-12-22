@@ -20,7 +20,7 @@ lab-local/pilot/report.json and report.md.
 The expected outputs come from how the examples were built. They show the tool finds what the
 examples contain; a false alarm rate on a real repository needs the second round.
 """
-from i18n import percent, tr
+from i18n import N_, percent, tr
 import argparse
 import json
 import os
@@ -39,8 +39,12 @@ HOME = ROOT / "lab-local" / "pilot"
 STATE = HOME / "pilot.json"
 SCOPE = HOME / "scope.json"
 TEMPLATE = ROOT / "examples" / "pilot-scope.json"
-LOCAL_OPS = {"yerel analiz", tr('önizleme'), "prova"}
-LIVE_OPS = {"PR yorumu", tr('Jira kartı'), "bildirim", "Rovo", "Confluence okuma", "Confluence yazma"}
+# Scope files hold these English names; a file written before English became the default holds the Turkish ones
+OLD_NAMES = {"yerel analiz": "local analysis", "önizleme": "preview", "prova": "rehearsal", "PR yorumu": "PR comment",  # i18n: data
+             "Jira kartı": "Jira card", "bildirim": "notification", "Confluence okuma": "Confluence read",  # i18n: data
+             "Confluence yazma": "Confluence write", "yerel": "local"}  # i18n: data
+LOCAL_OPS = {"local analysis", "preview", "rehearsal"}
+LIVE_OPS = {"PR comment", "Jira card", "notification", "Rovo", "Confluence read", "Confluence write"}
 CONTRACT = "urn:archguard:PaymentCompleted:v1"
 EX = "examples/"
 BASE = [EX + "published.json", EX + "proposed.json", "--consumers", EX + "consumers", "--producers",
@@ -54,7 +58,7 @@ def _refuse(h):
     if _LOG:
         with open(_LOG, "a", encoding="utf-8") as f:
             f.write("%s\\n" % h)
-    raise OSError("ArchGuard pilotu: ağ erişimi kapalı (%s)" % h)
+    raise OSError("ArchGuard pilot: network access is closed (%s)" % h)
 def _wrap(orig):
     def guarded(self, address, *a):
         if isinstance(address, tuple) and not _local(address[0]):
@@ -80,11 +84,11 @@ SCENARIOS = {
                     direct={"billing"}, teams={"billing": "Faturalama"}, unowned=set()),
         brief=tr('PaymentCompleted v1 sözleşmesinde bir değişiklik var: examples/published.json (yayımlanmış) ve examples/proposed.json (önerilen). Üreticiler examples/producers, tüketiciler examples/consumers altında; servis sahipleri examples/services.json dosyasında. Bu değişiklikten hangi servisler etkilenir ve önce hangi ekibe haber verilmeli?')),
     "clean": dict(
-        title="temiz PR",
+        title=tr('temiz PR'),
         args=[EX + "published.json", EX + "published.json"] + BASE[2:] + ["--catalog", EX + "services.json"],
         expect=dict(exit=0, findings=set(), violations=set(), impact=set(), direct=set(), teams={}, unowned=set())),
     "layer": dict(
-        title="katman ihlali",
+        title=tr('katman ihlali'),
         args=[EX + "published.json", EX + "published.json", "--consumers", EX + "multilang/ts", "--producers",
               EX + "multilang/go", "--architecture", EX + "architecture.json", "--catalog", EX + "services.json"],
         expect=dict(exit=1, findings=set(),
@@ -94,13 +98,13 @@ SCENARIOS = {
                     teams={"billing": "Faturalama", "ledger": "Muhasebe"}, unowned=set()),
         brief=tr('examples/multilang altındaki Go ve TypeScript servislerini examples/architecture.json katman politikasına göre inceleyin. Hangi servisler kuralı ihlal ediyor ve hangi ekipler sorumlu?')),
     "missing-team": dict(
-        title="eksik ekip",
+        title=tr('eksik ekip'),
         args=BASE,  # catalog added at run time with billing's owner removed
         catalog=dict(remove="billing"),
         expect=dict(exit=1, findings={f"{CONTRACT}#currency"}, violations=set(),
                     impact={"billing", "invoice", "reporting", "ledger", "notifications"},
                     direct={"billing"}, teams={}, unowned={"billing"})),
-    "outage": dict(title="hizmet kesintisi", expect=dict(writes=1, state="needs-reconcile")),
+    "outage": dict(title=tr('hizmet kesintisi'), expect=dict(writes=1, state="needs-reconcile")),
 }
 
 
@@ -123,15 +127,16 @@ def scope_problems(scope):
     for field in ("repository", "decision", "team", "owner", "end"):
         if not str(scope.get(field) or "").strip():
             problems.append(tr("'{0}' boş", field))
-    allowed, forbidden = set(scope.get("allowed") or []), set(scope.get("forbidden") or [])
+    allowed, forbidden = ({OLD_NAMES.get(name, name) for name in scope.get(key) or []} for key in ("allowed", "forbidden"))
+    phase = OLD_NAMES.get(scope.get("phase"), scope.get("phase"))
     unknown = (allowed | forbidden) - LOCAL_OPS - LIVE_OPS
     if unknown:
         problems.append(tr('bilinmeyen işlem: ') + ", ".join(sorted(unknown)))
-    if scope.get("phase") != "yerel":
-        problems.append(tr("ilk tur 'yerel' aşamasında olmalı"))
+    if phase != "local":
+        problems.append(tr("ilk tur 'local' aşamasında olmalı"))
     elif allowed & LIVE_OPS:
         problems.append(tr('yerel aşamada canlı işleme izin verilmiş: ') + ", ".join(sorted(allowed & LIVE_OPS)))
-    if not LIVE_OPS <= forbidden and scope.get("phase") == "yerel":
+    if not LIVE_OPS <= forbidden and phase == "local":
         problems.append(tr('yasak listesinde eksik canlı işlem: ') + ", ".join(sorted(LIVE_OPS - forbidden)))
     return problems
 
@@ -199,7 +204,7 @@ def run_one(name, folder):
         ms = round((time.perf_counter() - began) * 1000, 1)
         ok = actual["writes"] == 1 and actual["state"] == "needs-reconcile" and not actual["retried"]
         notes = [tr('kesintide yazma bir kez denendi, sonuç bilinmiyor; iş kontrol bekliyor, tekrar gönderilmedi')
-                 if ok else f"beklenmeyen durum: {actual}"]
+                 if ok else tr("beklenmeyen durum: {0}", actual)]
         return dict(scenario=name, title=spec["title"], passed=ok, ms=ms, network=0, expected=spec["expect"],
                     actual=actual, observations=notes)
     catalog_path = ROOT / EX / "services.json"
@@ -373,15 +378,15 @@ def report():
     if critical:
         missing.append(tr('{0} açık kritik sorun', len(critical)))
     decision = data.get("decision")
-    local = ("kabul" if decision and decision["value"] == "accept" and not missing else  # i18n: data (gate states)
-             "red" if decision and decision["value"] == "reject" else "beklemede")
+    local = (N_('kabul') if decision and decision["value"] == "accept" and not missing else  # stored as is; shown with tr()
+             N_('red') if decision and decision["value"] == "reject" else N_("beklemede"))
     gates = dict(
         yerelKabul=dict(state=local, missing=missing, decision=decision),
-        saltOkunurDeneme=dict(state="beklemede", missing=[
+        saltOkunurDeneme=dict(state=N_("beklemede"), missing=[
             *([] if reviewed else [tr('ikinci üyenin bağımsız incelemesi yok')]),
             tr('canlı Bitbucket/Forge okuma denemesi için açık onay yok (B2, J2)'),
             *([] if local == "kabul" else [tr('yerel kabul yok')])]),
-        yazmaYetkisi=dict(state="verilmedi", missing=[tr('salt okunur deneme tamamlanmadı')]),
+        yazmaYetkisi=dict(state=N_('verilmedi'), missing=[tr('salt okunur deneme tamamlanmadı')]),
     )
     out = dict(version=1, at=int(time.time()), scope=scope, scenarios=ran, falseAlarmPct=false_rate,
                falseAlarmBasis=tr('örneklerin tasarımından gelen beklenen çıktılara göre; gerçek depo için ayrıca ölçülmeli'),
@@ -395,11 +400,11 @@ def report():
 
 
 def markdown(r):
-    lines = ["# ArchGuard AI · Pilot raporu", "",
+    lines = [tr('# ArchGuard AI · Pilot raporu'), "",
              tr('Tarih: {0}', time.strftime('%Y-%m-%d %H:%M', time.localtime(r['at']))), ""]
     scope = r["scope"] or {}
-    lines += [tr('## Kapsam'), "", f"- Depo: {scope.get('repository', '—')}", tr('- Karar: {0}', scope.get('decision', '—')),
-              tr('- Ekip: {0}', scope.get('team', '—')), f"- Sorumlu: {scope.get('owner') or '—'}",
+    lines += [tr('## Kapsam'), "", tr('- Depo: {0}', scope.get('repository', '—')), tr('- Karar: {0}', scope.get('decision', '—')),
+              tr('- Ekip: {0}', scope.get('team', '—')), tr('- Sorumlu: {0}', scope.get('owner') or '—'),
               tr('- Aşama: {0}', scope.get('phase', '—')), tr('- Bitiş koşulu: {0}', scope.get('end', '—')), ""]
     lines += [tr('## Senaryolar'), "", tr('| Senaryo | Sonuç | Süre | Ağ girişimi | Gözlem |'), "|---|---|---:|---:|---|"]
     for row in r["scenarios"]:
@@ -417,12 +422,12 @@ def markdown(r):
                      + (tr(' · araç çıktısı önceden görülmüştü') if row["primed"] else ""))
     lines += ["", tr('## İkinci göz ve canlı test'), "", tr('- İkinci üye: {0}', r['secondReviewer']), tr('- Canlı test: {0}', r['liveTest']), ""]
     lines += [tr('## Açık sorunlar'), ""]
-    lines += [f"- {'**kritik** · ' if i.get('critical') else ''}{i['text']} · sorumlu {i['owner']}"
+    lines += [tr('- {0}{1} · sorumlu {2}', tr('**kritik** · ') if i.get('critical') else '', i['text'], i['owner'])
               + (tr(' · kapandı') if i.get("closed") else "") for i in r["issues"]] or [tr('- Kayıtlı sorun yok.')]
     lines += ["", tr('## Karar'), ""]
-    names = dict(yerelKabul=tr('Yerel kabul'), saltOkunurDeneme="Salt okunur deneme", yazmaYetkisi="Yazma yetkisi")
+    names = dict(yerelKabul=tr('Yerel kabul'), saltOkunurDeneme=tr('Salt okunur deneme'), yazmaYetkisi=tr('Yazma yetkisi'))
     for key, gate in r["gates"].items():
-        lines.append(f"- **{names[key]}:** {gate['state']}" + (" · eksik: " + "; ".join(gate["missing"]) if gate["missing"] else ""))
+        lines.append(f"- **{names[key]}:** {tr(gate['state'])}" + (tr(' · eksik: ') + "; ".join(gate["missing"]) if gate["missing"] else ""))
     return "\n".join(lines) + "\n"
 
 
@@ -500,7 +505,7 @@ def main(argv=None):
         if args.command == "member":
             if args.action == "add":
                 data["members"][args.name] = dict(role="reviewer", invitedAt=int(time.time()))
-                print(f"{args.name} inceleme yetkisiyle eklendi. Kimlik: python identity.py user add ... --role reviewer")
+                print(tr("{0} inceleme yetkisiyle eklendi. Kimlik: python identity.py user add ... --role reviewer", args.name))
             else:
                 if args.name not in data["members"] or not args.setup or not args.explained:
                     raise ValueError(tr("Önce 'member add'; sonra --setup ve --explained ile"))

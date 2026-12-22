@@ -21,7 +21,7 @@ Order: install previous → analyse → install new and switch (upgrade) → ana
 may reach the package registries; analysis and rollback may not reach anything.
 """
 __import__("sys").path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))  # i18n is in the project root
-from i18n import tr
+from i18n import N_, tr
 import hashlib
 import json
 import os
@@ -64,7 +64,7 @@ def _refuse(host):
     if _LOG:
         with open(_LOG, "a", encoding="utf-8") as log:
             log.write("python %s\n" % host)
-    raise OSError("ArchGuard devir provası: ağ erişimi kapalı (%s)" % host)
+    raise OSError("ArchGuard handover rehearsal: network access is closed (%s)" % host)
 
 
 def _wrap(original):
@@ -95,7 +95,7 @@ const dns = require("dns");
 const fs = require("fs");
 const log = process.env.ARCHGUARD_NET_LOG;
 const local = h => { h = String(h || "").replace(/^\[|\]$/g, "").toLowerCase(); return !h || h === "localhost" || h === "::1" || h.startsWith("127."); };
-const refuse = h => { if (log) fs.appendFileSync(log, `node ${h}\n`); throw new Error(`ArchGuard devir provası: ağ erişimi kapalı (${h})`); };
+const refuse = h => { if (log) fs.appendFileSync(log, `node ${h}\n`); throw new Error(`ArchGuard handover rehearsal: network access is closed (${h})`); };
 const connect = net.Socket.prototype.connect;
 net.Socket.prototype.connect = function (...args) {
   let first = Array.isArray(args[0]) ? args[0][0] : args[0];
@@ -179,7 +179,7 @@ def rehearse(package, previous, workspace=None, keep=False, offline=False):
                             and any(c.get("service") == "billing" for c in f.get("consumers", []))
                             for f in report.get("findings", []))
         passed = code == 1 and report.get("result") == "FAILED" and removed_field
-        record(f"PR analizi · {label} ({active})", passed,
+        record(tr("PR analizi · {0} ({1})", label, active), passed,
                tr('çıkış {0}, sonuç {1}, {2} bulgu', code, report.get('result'), len(report.get('findings', [])))
                + (tr(', billing etkisi bulundu') if removed_field else tr(', beklenen bulgu yok')), tail, seconds)
         if passed:
@@ -193,10 +193,10 @@ def rehearse(package, previous, workspace=None, keep=False, offline=False):
     try:
         print(tr('Devir provası · {0}', folder), flush=True)
         packages = {}
-        for role, path in (("önceki", previous), ("yeni", package)):  # i18n: data
+        for role, path in ((N_("önceki"), previous), (N_("yeni"), package)):  # keys; shown with tr()
             verified = release_package.verify(path)
             failed = [c["step"] for c in verified["checks"] if not c["passed"]]
-            record(tr('paket doğrula · {0}', role), verified["ok"],
+            record(tr('paket doğrula · {0}', tr(role)), verified["ok"],
                    f"{Path(path).name} · {verified.get('version')} · commit {str(verified.get('commit'))[:12]}"
                    + (tr(' · başarısız: {0}', ', '.join(failed)) if failed else ""))
             packages[role] = verified
@@ -207,7 +207,7 @@ def rehearse(package, previous, workspace=None, keep=False, offline=False):
             return finish(folder, steps, state, started, keep, removed, notes, history)
 
         names = {}
-        for role, path in (("önceki", previous), ("yeni", package)):  # i18n: data
+        for role, path in ((N_("önceki"), previous), (N_("yeni"), package)):  # keys; shown with tr()
             info = packages[role]
             name = f"ArchGuard-AI-{info['version']}-{info['commit'][:12]}"
             target = folder / "releases" / name
@@ -215,7 +215,7 @@ def rehearse(package, previous, workspace=None, keep=False, offline=False):
             manifest = release_package.unpack_package(path, target)
             code, tail, seconds = run([sys.executable, "tools/project.py", "setup"] + (["--offline"] if offline else []),
                                       target, base_env)
-            record(f"kurulum · {role}", code == 0, name, tail, seconds)
+            record(tr("kurulum · {0}", tr(role)), code == 0, name, tail, seconds)
             names[role] = (name, manifest)
             if code != 0:
                 return finish(folder, steps, state, started, keep, removed, notes, history)
@@ -235,7 +235,7 @@ def rehearse(package, previous, workspace=None, keep=False, offline=False):
         if not blocked:
             return finish(folder, steps, state, started, keep, removed, notes, history)
         record(tr('bulut kimlik bilgileri çıkarıldı'), True,
-               tr('{0} değişken: {1}', len(removed), ', '.join(removed)) if removed else "ortamda yoktu")
+               tr('{0} değişken: {1}', len(removed), ', '.join(removed)) if removed else tr('ortamda yoktu'))
 
         repo = folder / "customer-repo"
         source = folder / "releases" / names["önceki"][0]
@@ -251,11 +251,11 @@ def rehearse(package, previous, workspace=None, keep=False, offline=False):
         del contract["properties"]["currency"]
         contract["required"].remove("currency")
         (repo / CHANGED).write_text(json.dumps(contract, indent=2) + "\n", encoding="utf-8")
-        subprocess.run(git + ["commit", "-qam", "PR: currency alanı kaldırıldı"], cwd=repo, check=True,
+        subprocess.run(git + ["commit", "-qam", tr('PR: currency alanı kaldırıldı')], cwd=repo, check=True,
                        capture_output=True)
         record(tr('örnek PR hazır'), True, tr("{0} içinden zorunlu 'currency' alanı kaldırıldı", CHANGED))
 
-        activate(names["önceki"][0], "kurulum")
+        activate(names["önceki"][0], tr("kurulum"))
         first = analyse("1-onceki")
         activate(names["yeni"][0], tr('yükseltme'))
         upgraded = analyse("2-yeni")

@@ -8,7 +8,7 @@ exports.draft = async (payload = {}) => {
       /[\x00-\x1f<>]|ARCHGUARD_|https?:/iu.test(evidence) ||
       !/zorunlu alan/iu.test(evidence) || !/aynı sürüm/iu.test(evidence) ||
       !/korunur|korunmalı|korunması zorunlu/iu.test(evidence)) {
-    return 'Desteklenen bir karar için yeterli kanıt bulunamadı.';
+    return 'Not enough evidence for a supported decision.';
   }
   return 'ARCHGUARD_DRAFT ' + JSON.stringify({
     id, section, version, contract, evidence, check: 'preserve-required-fields'

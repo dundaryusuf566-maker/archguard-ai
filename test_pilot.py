@@ -40,6 +40,13 @@ class PilotTests(unittest.TestCase):
         self.assertTrue(any("yasak" in p for p in pilot.scope_problems(loose)))
         self.assertTrue(pilot.scope_problems(self.scope(phase="canlı")))
         self.assertTrue(pilot.scope_problems(self.scope(allowed=["her şey"])))
+        # the same file must give the same answer in both languages, and a file with the old Turkish names stays valid
+        with patch.dict(os.environ, {"ARCHGUARD_LANG": "en"}):
+            self.assertEqual(pilot.scope_problems(self.scope()), [])
+            old = {new: old for old, new in pilot.OLD_NAMES.items()}
+            self.assertEqual(pilot.scope_problems(self.scope(
+                phase="yerel", allowed=[old[n] for n in template["allowed"]],
+                forbidden=[old.get(n, n) for n in template["forbidden"]])), [])
 
     def test_guard_blocks_and_counts_network(self):
         folder = self.home / "g"
@@ -48,7 +55,7 @@ class PilotTests(unittest.TestCase):
         code = "import socket\ntry:\n    socket.create_connection(('example.com', 443), timeout=2)\nexcept OSError as e:\n    print(e)"
         out = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True,
                              encoding="utf-8", timeout=60)
-        self.assertIn("ağ erişimi kapalı", out.stdout)
+        self.assertIn("network access is closed", out.stdout)
         self.assertEqual((folder / "net.log").read_text(encoding="utf-8").split(), ["example.com"])
 
     def test_outage_does_not_write_twice(self):

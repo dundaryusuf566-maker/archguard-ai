@@ -67,11 +67,11 @@ TASKS = {
 }
 TASK_NAMES = {
     "vault.summary": tr('Rapor özetini oku'), "vault.scan": tr('Depoları tara'), "vault.health": tr('Sağlık durumunu gör'),
-    "vault.panel": tr('İzleme panelini üret'), "vault.audit": tr('Denetim kaydını oku'), "vault.delete": "Raporu sil",
+    "vault.panel": tr('İzleme panelini üret'), "vault.audit": tr('Denetim kaydını oku'), "vault.delete": tr('Raporu sil'),
     "vault.purge": tr('Süresi dolan kayıtları temizle'), "vault.clear-cache": tr('Önbelleği temizle'),
     "policy.draft": tr('Politika taslağı hazırla'), "policy.approve": tr('Politika taslağını onayla'),
     "policy.activate": tr('Politikayı yürürlüğe al'), "policy.rollback": tr('Önceki politikaya dön'),
-    "review.feedback": "Bulguya geri bildirim ver",
+    "review.feedback": tr('Bulguya geri bildirim ver'),
 }
 BINDING = "identity.json"
 NAME = re.compile(r"[a-z][a-z0-9-]{0,47}")
@@ -216,7 +216,7 @@ def authenticate(token, signed_directory, public_hex, customer, org, now, min_se
     if not isinstance(claims.get("iat"), int) or not isinstance(claims.get("exp"), int):
         raise Denied("session-format", tr('Oturum biçimi geçersiz'))
     if claims["iat"] > now + 60:
-        raise Denied("session-future", "Oturum ileri tarihli")
+        raise Denied("session-future", tr('Oturum ileri tarihli'))
     if claims["exp"] <= now:
         raise Denied("session-expired", tr('Oturumun süresi doldu; yeni oturum alın'))
     directory = open_directory(signed_directory, public_hex, customer, org, min_serial)
@@ -228,7 +228,7 @@ def authenticate(token, signed_directory, public_hex, customer, org, now, min_se
     if claims["iat"] < user.get("notBefore", 0):
         raise Denied("revoked-session", tr('Bu oturum erişim değişikliğinden önce açılmış; yeni oturum alın'))
     if claims.get("sid") in directory.get("revokedSessions", {}):
-        raise Denied("revoked-session", "Oturum iptal edildi")
+        raise Denied("revoked-session", tr('Oturum iptal edildi'))
     if user.get("role") not in ROLES:
         raise Denied("unknown-role", tr('Kullanıcının rolü tanımsız'))
     return Principal(customer, org, claims["sub"], user.get("name", claims["sub"]), user["role"], claims["sid"],

@@ -1,6 +1,6 @@
 # English documentation
 
-Start with the [README](../../README.en.md). Every guide here has a Turkish original, linked at its top.
+Start with the [README](../../README.md). Every guide here has a Turkish original, linked at its top.
 
 | Guide | Contents |
 |---|---|
@@ -21,7 +21,7 @@ Start with the [README](../../README.en.md). Every guide here has a Turkish orig
 
 Said plainly, so nobody is surprised:
 
-- **HTML pages and the dashboard guide:** the dashboard, the HTML impact map and the HTML pages of the review, accuracy, health, scale and readiness reports, plus `examples/dashboard-guide.md`. They are being redesigned as a bilingual interface; the guide is written in both languages with them. Their Markdown and console versions are already in English.
+- **Dashboard guide:** `examples/dashboard-guide.md`. The dashboard itself opens in English and can be switched to Turkish.
 - **Retention categories** in `examples/retention.json`: configuration labels you can edit; shown as written.
-- **Atlassian guides** (`jira-graph/README.md`, `examples/rovo-guide.md`, `examples/adr-guide.md`, `examples/automation-guide.md`): translated together with the live Jira/Confluence/Rovo trial, when their screens are verified.
+- **Atlassian guides** (`jira-graph/README.md`, `examples/rovo-guide.md`, `examples/adr-guide.md`, `examples/automation-guide.md`): translated together with the live Jira/Confluence/Rovo trial. The screens they describe are in English.
 - **History:** `CHANGELOG.md`, `docs/Yol-Haritasi.md` (roadmap) and `examples/quality-audit.md` (an early quality report) are records of what happened; they are not rewritten.

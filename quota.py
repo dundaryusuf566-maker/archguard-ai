@@ -47,7 +47,7 @@ def parse_time(value):
         return float(value)
     if isinstance(value, str):
         return datetime.fromisoformat(value).timestamp()
-    raise ValueError("measuredAt eksik")
+    raise ValueError(tr('measuredAt eksik'))
 
 
 def entry(name, data, now):

@@ -45,7 +45,7 @@ function analyze(job, {gitDir, catalog, output, python = 'python', pythonRoot, j
   const args = ['archguard.py','pr','--repo',gitDir,'--base',job.base,'--head',job.head,
     '--consumers','examples/consumers','--producers','examples/producers',
     '--catalog',catalog,'--architecture','examples/architecture.json','--json-out',output];
-  check(!fs.existsSync(output),'Analiz çıktısı zaten var.');
+  check(!fs.existsSync(output),'The analysis output already exists.');
   if (apiRoot) args.push('--api-root', apiRoot);
   if (rustRoot) args.push('--rust-root', rustRoot);
   if (csharpRoot) args.push('--csharp-root', csharpRoot);
@@ -53,29 +53,29 @@ function analyze(job, {gitDir, catalog, output, python = 'python', pythonRoot, j
   if (pythonRoot) args.push('--python-root', pythonRoot);
   const run = require('node:child_process').spawnSync(python,args,
     {cwd:__dirname,env,timeout:120000,windowsHide:true});
-  check([0,1].includes(run.status),'Kaynak analizi tamamlanamadı.');
+  check([0,1].includes(run.status),'The source analysis could not be completed.');
   const report = JSON.parse(fs.readFileSync(output,'utf8'));
-  check(report.result === (run.status ? 'FAILED' : 'PASSED'), 'Analiz sonucu tutarsız.');
+  check(report.result === (run.status ? 'FAILED' : 'PASSED'), 'The analysis result is inconsistent.');
   return report;
 }
 
 async function processBuild(job, ctx) {
   const {state, approved, persist, current, apply} = ctx;
   const id = String(job.number);
-  check(positive(job.number) && positive(job.build) && sha(job.head) && sha(job.base), 'PR kimliği geçersiz.');
+  check(positive(job.number) && positive(job.build) && sha(job.head) && sha(job.base), 'The PR id is invalid.');
   const prev = state.processed[id];
   if (prev && prev.build >= job.build) return {status:'skipped'};
   // A write whose answer never came: only the same PR may continue, and an unknown create is first
   // looked up by its stable record label (12.3.4). Anything else stays stopped for a person.
   check(!state.inflight || (state.inflight.pr === job.number && (state.inflight.kind !== 'create' || state.inflight.rec)),
-    'Önceki yazma belirsiz. Jira ile yerel kaydı karşılaştırın.');
+    'The earlier write is unclear. Compare Jira with the local record.');
   const report = await ctx.analyze(job);
   const label = identity(report,'KAN');
   check(report.head === job.head && report.base === job.base && report.result === job.result &&
     report.pullRequest.number === job.number && report.pullRequest.build === job.build &&
     Array.isArray(report.architecture?.introduced) &&
     Boolean(report.findings.length || report.architecture.introduced.length) === (job.result === 'FAILED'),
-    'Commit, PR, derleme veya sonuç uyuşmuyor.');
+    'The commit, PR, build or result does not match.');
   const {teams,uncatalogued,unassessed} = report.alerts;
   check(!uncatalogued.length && !unassessed.length && teams.length <= 5 &&
     (job.result === 'PASSED' || teams.length), 'Eksik etki analizi. Elle inceleyin.');
@@ -83,7 +83,7 @@ async function processBuild(job, ctx) {
   const ledger = memoryLedger(recent);
   if (state.inflight?.kind === 'create') ledger.markUnknown(label, state.inflight.rec);
   const client = jiraClient(ctx.jira, recent, async action => {
-    check(await current(job), 'PR güncellendi. İşlem durdu.');
+    check(await current(job), 'The PR was updated. Stopped.');
     state.inflight = {pr:job.number,build:job.build,kind:action.kind,key:action.key,
       rec:action.fields.labels.find(l=>l.startsWith('ag-rec-'))};
     persist();
@@ -91,11 +91,11 @@ async function processBuild(job, ctx) {
   const actions = await client.preview(report,'KAN',approved);
   for (const action of actions) {
     const team = action.fields.labels.find(l=>l.startsWith('ag-team-')).slice(8);
-    check(approved.has('ari:cloud:identity::team/' + team), 'Hedef takım izin listesinde yok.');
+    check(approved.has('ari:cloud:identity::team/' + team), 'The target team is not on the allowlist.');
   }
   const changes = actions.map(a=>({action:a.kind,summary:a.fields.summary,key:a.key}));
   if (!apply) return {status:'preview',changes};
-  check(await current(job), 'PR artık güncel değil.');
+  check(await current(job), 'The PR is no longer current.');
   const keys = actions.length ? await client.sync(report,'KAN',approved,actions,ctx.approvals) : [];
   state.processed[id] = {build:job.build,head:job.head,ids:[...recent.get(label)]};
   state.inflight = null;
@@ -105,7 +105,7 @@ async function processBuild(job, ctx) {
 
 function reserve(state, limit, persist) {
   check(positive(limit) && Number.isSafeInteger(state.requests) && state.requests >= 0 &&
-    state.requests + 1 < limit * 0.75, 'Yerel istek bütçesi %75 sınırında veya geçersiz.');
+    state.requests + 1 < limit * 0.75, 'The local request budget is at its 75% limit or invalid.');
   state.requests++;
   persist();
 }
@@ -114,20 +114,20 @@ module.exports = {pullIdentity,selectBuild,analyze,processBuild,reserve};
 
 async function main() {
   const flags = process.argv.slice(2);
-  check(flags.every(s=>['--watch','--apply'].includes(s)), 'Seçenekler: --watch --apply');
+  check(flags.every(s=>['--watch','--apply'].includes(s)), 'Options: --watch --apply');
   const apply = flags.includes('--apply');
   const config = JSON.parse(fs.readFileSync(path.join(home,'automation.json'),'utf8'));
   check(config.repo === repo && config.project === 'KAN' && config.cloudId === site &&
     Array.isArray(config.teams) && config.teams.length > 0 && config.teams.length <= 5 &&
-    (!apply || config.enableWrites === true), 'Pilot ayarları veya yazma izni eksik.');
+    (!apply || config.enableWrites === true), 'The pilot settings or the write permission is missing.');
   // 12.3.5: card creation (with the notifications it sends) and card updates are approved separately.
   const approvals = config.approvals || {};
   check(!apply || ['create','notify','update'].every(k => approvals[k] === undefined || typeof approvals[k] === 'boolean'),
-    'approvals alanı create, notify ve update için true/false içermeli.');
+    'approvals must hold true/false for create, notify and update.');
   const approved = new Set(config.teams);
   function auth(name) {
     const email = process.env[name + '_EMAIL'], token = process.env[name + '_API_TOKEN'];
-    check(email && token, name + ' kimlik bilgileri gerekli.');
+    check(email && token, name + ' credentials are needed.');
     return 'Basic ' + Buffer.from(email + ':' + token).toString('base64');
   }
   const bbAuth = auth('BITBUCKET'), jiraAuth = auth('JIRA');
@@ -138,7 +138,7 @@ async function main() {
     const state = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file,'utf8')) :
       {requests:0,processed:{},inflight:null};
     check(state.processed && typeof state.processed === 'object' && !Array.isArray(state.processed) &&
-      !state.inflight,'Yerel kayıt eksik veya yazma sonucu belirsiz.');
+      !state.inflight,'The local record is missing or the outcome of a write is unclear.');
     function persist() {
       fs.writeFileSync(file + '.tmp',JSON.stringify(state,null,2),{mode:0o600});
       fs.renameSync(file + '.tmp',file);
@@ -158,11 +158,11 @@ async function main() {
       const items = [];
       for (let page = 1; page <= 5; page++) {
         const batch = await bitbucket(endpoint + (endpoint.includes('?')?'&':'?') + 'pagelen=50&page=' + page);
-        check(Array.isArray(batch.values),'Eksik Bitbucket liste yanıtı.');
+        check(Array.isArray(batch.values),'Incomplete Bitbucket list response.');
         items.push(...batch.values);
         if (!batch.next) return items;
       }
-      throw Error('Pilot sayfa sınırı aşıldı.');
+      throw Error('The pilot page limit was exceeded.');
     }
     const latest = async pr => selectBuild(pr,await list('/commit/' + pr.head + '/reports'));
     const current = async job => {
@@ -172,7 +172,7 @@ async function main() {
       return found?.build === job.build && found.result === job.result;
     };
     const jira = (endpoint, options) => {
-      check(apply || endpoint === '/rest/api/3/search/jql','Önizlemede yazma yasak.');
+      check(apply || endpoint === '/rest/api/3/search/jql','Writing is forbidden in a preview.');
       return request('https://api.atlassian.com/ex/jira/' + site + endpoint,jiraAuth,options);
     };
     const gitDir = path.join(home,'automation.git');
@@ -198,7 +198,7 @@ async function main() {
         const result = await processBuild(job,{state,persist,approved,current,apply,approvals,jira,analyze:inspect});
         console.log(JSON.stringify({pr:pr.number,build:job.build,...result}));
       }
-      console.log('Yerel istek sayacı',state.requests,'/',config.requestLimit);
+      console.log('Local request counter',state.requests,'/',config.requestLimit);
       if (!flags.includes('--watch')) break;
       await new Promise(resolve=>setTimeout(resolve,300000));
     } while (true);

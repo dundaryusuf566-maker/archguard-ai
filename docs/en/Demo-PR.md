@@ -5,7 +5,6 @@ Turkish original: [docs/Demo-PR.md](../Demo-PR.md) · For a five-minute demo. Ev
 **1. The change.** A developer from the Payments team opens a PR that removes the `currency` field from the `PaymentCompleted v1` event. The code compiles and the team's own tests pass.
 
 ```powershell
-$env:ARCHGUARD_LANG="en"
 python archguard.py examples/published.json examples/proposed.json --consumers examples/consumers --producers examples/producers --architecture examples/architecture.json --catalog examples/services.json --json-out lab-local/demo.json
 ```
 

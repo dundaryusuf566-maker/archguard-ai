@@ -23,7 +23,7 @@ def main(argv=None):
     parser.add_argument("--allow-skip", action="append", default=[], metavar="TEXT",
                         help=tr('Bu metni içeren atlama nedenlerini kabul et'))
     args = parser.parse_args(argv)
-    # The tests check the Turkish (default) messages; the summary below stays in the user's language.
+    # The tests check the Turkish messages (the text in the code); the summary below stays in the user's language.
     shown = os.environ.get("ARCHGUARD_LANG")
     os.environ["ARCHGUARD_LANG"] = "tr"
     try:

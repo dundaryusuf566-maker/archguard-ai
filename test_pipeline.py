@@ -9,7 +9,7 @@ TEXT = (ROOT / "bitbucket-pipelines.yml").read_text(encoding="utf-8").replace("\
 
 class PipelineTest(unittest.TestCase):
     def test_pr_check_runs_trusted_code(self):
-        check = TEXT.split("name: ArchGuard mimari sözleşme denetimi", 1)[1]
+        check = TEXT.split("name: ArchGuard architecture contract check", 1)[1]
         self.assertIn('git archive "$BITBUCKET_PR_DESTINATION_COMMIT" | tar -x -C "$TRUSTED"', check)
         self.assertIn('python3 "$TRUSTED/archguard.py" pr', check)
         self.assertIn('python3 "$TRUSTED/publish_report.py" archguard.json', check)

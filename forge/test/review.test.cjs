@@ -49,5 +49,5 @@ test('one PR comment survives duplicate, stale and corrected builds', async () =
   await publishReview({ ...job, hash: pull.source.commit.hash, build: 8 }, client, storage);
   assert.equal(writes.length, 2);
   assert.equal(writes[1].id, 42);
-  assert.match(writes[1].raw, /Çözüldü/);
+  assert.match(writes[1].raw, /Resolved/);
 });

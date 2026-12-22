@@ -111,7 +111,7 @@ test('committed Go + TS sources through mocked Bitbucket and Jira, duplicate and
   assert.equal(extracted.findings[0].consumers[0].line,4);
   assert.equal(extracted.alerts.teams[0].risk,'P1');
   assert.deepEqual(writes,[]);
-  await assert.rejects(run(head,11,'FAILED',{current:async()=>false}),/güncel/);
+  await assert.rejects(run(head,11,'FAILED',{current:async()=>false}),/no longer current/);
   assert.deepEqual(writes,[]);
   const failed=await run(head,12,'FAILED');
   assert.equal(failed.keys.length,4);
@@ -123,7 +123,7 @@ test('committed Go + TS sources through mocked Bitbucket and Jira, duplicate and
   assert.equal((await run(head,12,'FAILED')).status,'skipped');
   assert.equal(comments.length,2);
   assert.match(comments[0], /required/);
-  assert.match(comments[1], /Çözüldü/);
+  assert.match(comments[1], /Resolved/);
   assert.deepEqual(writes,['POST','POST','POST','POST','PUT','PUT','PUT','PUT']);
   if (process.env.ARCHGUARD_LOCAL_DEMO === '1') {
     const folder = path.join(__dirname,'lab-local');
@@ -146,11 +146,11 @@ test('unknown POST outcome prevents retries, wrong team cannot trigger a write',
       if(endpoint.endsWith('/issue')) {writes++;throw Error('timeout');}
       return {ok:true,status:200,json:async()=>({issues:[],issueTypes:[{id:'1',name:'Task'}]})};
     }};
-  await assert.rejects(processBuild(job,ctx),/Takım/);
+  await assert.rejects(processBuild(job,ctx),/team/i);
   assert.equal(writes,0);
   ctx.approved.add(teamAri);
   await assert.rejects(processBuild(job,ctx),/timeout/);
-  await assert.rejects(processBuild(job,ctx),/sonucu bilinmiyor/);
+  await assert.rejects(processBuild(job,ctx),/is unknown/);
   assert.equal(writes,1);
-  await assert.rejects(processBuild({...job,number:13},ctx),/belirsiz/, 'another PR waits for a person');
+  await assert.rejects(processBuild({...job,number:13},ctx),/is unclear/, 'another PR waits for a person');
 });

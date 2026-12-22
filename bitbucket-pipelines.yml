@@ -43,7 +43,7 @@ pipelines:
       - step: *analyzer
       - step: *quality
       - step:
-          name: ArchGuard mimari sözleşme denetimi
+          name: ArchGuard architecture contract check
           script:
             # 12.2.3: the analyzer, its dependencies, the architecture policy and the service catalog come
             # from the destination commit (TRUSTED); the PR's own copies of them decide nothing. Only the

@@ -62,7 +62,7 @@ test('two workers on one PR: one writes, the other waits and then sees the recor
   const b = jiraClient(jira.request, undefined, async () => {}, shared);
   const expected = await a.preview(report(1), 'KAN', verified);
   const release = shared.acquire('ag-pilot-pr-7');            // a is in the middle of writing
-  await assert.rejects(b.sync(report(1), 'KAN', verified, expected, yes), /başka bir çalışan/);
+  await assert.rejects(b.sync(report(1), 'KAN', verified, expected, yes), /Another worker/);
   release();
   assert.deepEqual(await a.sync(report(1), 'KAN', verified, expected, yes), ['KAN-1']);
   assert.deepEqual(await b.preview(report(1), 'KAN', verified), [], 'b sees the record through the shared ids');
@@ -79,7 +79,7 @@ test('a create whose answer is lost is reconciled before anything is written aga
   const expected = await client.preview(report(1), 'KAN', verified);
   jira.failCreate();
   await assert.rejects(client.sync(report(1), 'KAN', verified, expected, yes), /timeout/);
-  await assert.rejects(client.preview(report(1), 'KAN', verified), /sonucu bilinmiyor/, 'index still lagging');
+  await assert.rejects(client.preview(report(1), 'KAN', verified), /is unknown/, 'index still lagging');
   jira.lag = false;
   assert.deepEqual(await client.preview(report(1), 'KAN', verified), [], 'found by its record id, not created again');
   assert.equal(jira.issues.length, 1);
@@ -90,12 +90,12 @@ test('creating and updating cards need their own approvals; no transition exists
   const jira = fakeJira();
   const client = jiraClient(jira.request);
   const expected = await client.preview(report(1), 'KAN', verified);
-  await assert.rejects(client.sync(report(1), 'KAN', verified, expected, null), /kart oluşturma ve bildirim/);
-  await assert.rejects(client.sync(report(1), 'KAN', verified, expected, {create:true}), /bildirim/);
+  await assert.rejects(client.sync(report(1), 'KAN', verified, expected, null), /creating and notifying/);
+  await assert.rejects(client.sync(report(1), 'KAN', verified, expected, {create:true}), /notifying/);
   assert.equal(jira.issues.length, 0);
   await client.sync(report(1), 'KAN', verified, expected, {create:true, notify:true});
   const update = await client.preview(report(2), 'KAN', verified);
-  await assert.rejects(client.sync(report(2), 'KAN', verified, update, {create:true, notify:true}), /güncelleme/);
+  await assert.rejects(client.sync(report(2), 'KAN', verified, update, {create:true, notify:true}), /updating/);
   const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'alerts.cjs'), 'utf8');
   assert.doesNotMatch(source, /transitions/);
 });
@@ -107,9 +107,9 @@ test('Graph: pages are followed, loops and permission errors stop, same names st
     edges:pages[v.after].map(node => ({node})), pageInfo:{hasNextPage:v.after === null, endCursor:'c1'}}}}));
   assert.deepEqual([...teams.keys()], [teamAri, other], 'two teams with one name, kept by id');
   await assert.rejects(linkedTeams(context, async () => ({data:{atlassianTeamsBySpace:{
-    edges:[], pageInfo:{hasNextPage:true, endCursor:'same'}}}})), /tamamlanamadı/);
+    edges:[], pageInfo:{hasNextPage:true, endCursor:'same'}}}})), /could not be completed/);
   await assert.rejects(linkedTeams(context, async () => { throw {message:'teamsV2 403 Forbidden'}; }), /403/);
-  await assert.rejects(verifyCatalog(context, {review:{teams:[{teamAri}]}}, async () => ({data:{}})), /Eksik/);
+  await assert.rejects(verifyCatalog(context, {review:{teams:[{teamAri}]}}, async () => ({data:{}})), /Incomplete/);
   const rows = impactRows({version:1, findings:[], review:{teams:[
     {team:'Billing', teamAri, services:[]}, {team:'Billing', teamAri:other, services:[]}]}}, new Map([[teamAri, 'Billing']]));
   assert.deepEqual(rows, []);
@@ -119,10 +119,10 @@ test('Graph: pages are followed, loops and permission errors stop, same names st
 
 test('KAN rehearsal repeats the Billing pilot locally', async () => {
   const result = await rehearse();
-  assert.deepEqual(result.steps.map(s => s.outcome), ['onay bekliyor', 'reddedildi: onay yok', 'oluşturuldu KAN-1',
-    'işlem yok', 'güncellendi KAN-1', 'işlem yok']);
+  assert.deepEqual(result.steps.map(s => s.outcome), ['waiting for approval', 'refused: no approval', 'created KAN-1',
+    'no action', 'updated KAN-1', 'no action']);
   assert.equal(result.final.status, 'To Do', 'resolving never moves the workflow');
-  assert.ok(result.final.labels.includes('ag-resolved') && /Çözüldü$/.test(result.final.summary));
+  assert.ok(result.final.labels.includes('ag-resolved') && /Resolved$/.test(result.final.summary));
   assert.equal(result.transitions, 0);
   assert.equal(result.sent, 0);
 });

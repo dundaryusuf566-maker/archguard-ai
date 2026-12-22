@@ -1,13 +1,13 @@
-# 15.0.2 · ArchGuard AI Linux imajı
+# 15.0.2 · ArchGuard AI Linux image
 #
 #   docker build -t archguard-ai:0.13.0-rc.1 .
 #   docker run --rm archguard-ai:0.13.0-rc.1 version
-#   docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" archguard-ai:0.13.0-rc.1 check sözleşme-eski.json sözleşme-yeni.json --consumers src
+#   docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" archguard-ai:0.13.0-rc.1 check old-contract.json new-contract.json --consumers src
 #
-# Altı dilin ayrıştırıcıları imajda kuruludur: Go analiz aracı derlenir, TypeScript için Node
-# paketleri kilit dosyasından, Java için JDK, C#/Rust/API/geçiş ayrıştırıcıları ve kasa
-# bağımlılıkları requirements-*.txt dosyalarındaki sabit sürümlerden kurulur. Temel imajlar sürüm
-# etiketiyle sabitlendi; özet (digest) sabitlemesi henüz yok (bilinen sınır D6).
+# The parsers of every language are in the image: the Go analyzer is compiled, the Node packages for TypeScript
+# come from the lock file, a JDK serves Java, and the C#, Rust, API and migration parsers and the vault
+# dependencies are installed from the pinned versions in requirements-*.txt. Base images are pinned by
+# version tag, not yet by digest (known limitation D6).
 FROM golang:1.27.5-bookworm AS go
 WORKDIR /src
 COPY go-producer/ go-producer/

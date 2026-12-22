@@ -1,6 +1,6 @@
 # ArchGuard AI · Bitbucket and Forge PR validation (12.2)
 
-Turkish original: [docs/PR-Dogrulama.md](../PR-Dogrulama.md) · GitHub and GitLab: [README](../../README.en.md)
+Turkish original: [docs/PR-Dogrulama.md](../PR-Dogrulama.md) · GitHub and GitLab: [README](../../README.md)
 
 This document explains which events trigger the PR check, under which conditions an event is accepted, and how the live trial will be run. Everything here was verified locally. It has not been tried again on live Bitbucket and Forge: the state is **local verification only**.
 

@@ -522,7 +522,7 @@ def main():
     if pr_mode:
         parser.prog += " pr"
         parser.add_argument("--base", required=True, help=tr('PR hedef dalı veya commit'))
-        parser.add_argument("--head", default="HEAD", help="PR kaynak commit'i")
+        parser.add_argument("--head", default="HEAD", help=tr("PR'ın kaynak commit'i"))
         parser.add_argument("--repo", type=Path, default=Path.cwd())
         parser.add_argument("--contracts", action="append", help=tr('Repo köküne göre sözleşme dizini (JSON Schema, Avro, AsyncAPI, Protobuf); birden çok verilebilir, varsayılan: contracts'))
     else:
@@ -531,7 +531,7 @@ def main():
         parser.add_argument("--api-base", type=Path, help=tr('Önceki API dizini'))
     parser.add_argument("--api-root", type=Path, help=tr('Servislere göre API tanımları ve istemcileri'))
     parser.add_argument("--consumers", type=Path, action="append", help=tr('Yerel TypeScript tüketici servislerinin kök dizini'))
-    parser.add_argument("--rust-root", type=Path, action="append", help="Rust servislerinin ana dizini")
+    parser.add_argument("--rust-root", type=Path, action="append", help=tr('Rust servislerinin ana dizini'))
     parser.add_argument("--csharp-root", type=Path, action="append", help=tr('C# servislerinin kök dizini'))
     parser.add_argument("--java-root", type=Path, action="append", help=tr('Java servislerinin kök dizini'))
     parser.add_argument("--python-root", type=Path, action="append", help=tr('Python servislerinin kök dizini'))

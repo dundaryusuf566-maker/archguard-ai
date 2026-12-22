@@ -40,32 +40,32 @@ class RecordTests(unittest.TestCase):
     def test_decision_is_separate_per_channel_and_bound_to_digest(self):
         with patch("builtins.print"):
             rec = self.write()
-            out = rc.decide("Yusuf Dundar", "yayınla", "bekle", "kapsam-dışı", "ilk aday")
+            out = rc.decide("Yusuf Dundar", "release", "wait", "out-of-scope", "ilk aday")
         self.assertEqual((out["decision"]["local"], out["decision"]["cloud"], out["decision"]["github"]),
-                         ("yayınla", "bekle", "kapsam-dışı"))
+                         ("release", "wait", "out-of-scope"))
         self.assertEqual(out["decision"]["recordDigest"], rec["digest"])
         self.assertIn("İmza: Yusuf Dundar", (self.dir / "record.md").read_text(encoding="utf-8"))
 
     def test_incomplete_preflight_only_allows_wait(self):
         self.write(status="yalnızca doğrulanmış yerel kapsam")
-        with self.assertRaisesRegex(ValueError, "bekle"):
-            rc.decide("Yusuf Dundar", "yayınla", "bekle", "bekle")
+        with self.assertRaisesRegex(ValueError, "wait"):
+            rc.decide("Yusuf Dundar", "release", "wait", "wait")
         with patch("builtins.print"):
-            rc.decide("Yusuf Dundar", "bekle", "bekle", "bekle")
+            rc.decide("Yusuf Dundar", "wait", "wait", "wait")
 
     def test_tampered_record_refused(self):
         rec = self.write()
         rec["commit"] = "f" * 40
         (self.dir / "record.json").write_text(json.dumps(rec), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "değiştirilmiş"):
-            rc.decide("Yusuf Dundar", "bekle", "bekle", "bekle")
+            rc.decide("Yusuf Dundar", "wait", "wait", "wait")
         with self.assertRaises(ValueError):
             self.write()
-            rc.decide("  ", "bekle", "bekle", "bekle")
+            rc.decide("  ", "wait", "wait", "wait")
 
     def test_cli_choices_and_features(self):
         with self.assertRaises(SystemExit):
-            rc.main(["decide", "--by", "x", "--local", "belki", "--cloud", "bekle", "--github", "bekle"])
+            rc.main(["decide", "--by", "x", "--local", "belki", "--cloud", "wait", "--github", "wait"])
         steps = {s for _, needed, _ in rc.FEATURES for s in needed}
         self.assertLessEqual(steps, set(rc.STEPS))
         live = {name: state for name, _, state in rc.FEATURES}

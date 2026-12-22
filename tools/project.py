@@ -19,9 +19,11 @@ PYTHON = sys.executable
 NPM = shutil.which("npm.cmd" if WINDOWS else "npm") or "npm"
 
 
-def run(*args, cwd=ROOT, expected=0):
+def run(*args, cwd=ROOT, expected=0, lang=None):
     env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1",
                ARCHGUARD_TEST_PYTHON=PYTHON, GOTOOLCHAIN="local", CGO_ENABLED="0")
+    if lang:
+        env["ARCHGUARD_LANG"] = lang
     print("+", *args, flush=True)
     result = subprocess.run(args, cwd=cwd, env=env)
     if result.returncode != expected:
@@ -64,7 +66,7 @@ def check(strict=False, allow_skip=()):
     try:
         for name, command in steps:
             summary["steps"][name] = "failed"
-            run(*command)
+            run(*command, lang="tr" if name == "python" else None)  # the tests check the Turkish messages
             summary["steps"][name] = "passed"
     finally:
         summary["result"] = "passed" if all(v == "passed" for v in summary["steps"].values()) \

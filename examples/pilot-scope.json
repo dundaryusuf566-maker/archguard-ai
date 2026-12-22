@@ -1,11 +1,11 @@
 {
- "_not": "13.1 pilot kapsamı. 'python pilot.py scope init' bu dosyayı lab-local/pilot/scope.json olarak kopyalar. 'owner' alanına pilot sorumlusunun adını yazın.",
- "phase": "yerel",
- "repository": "archguard-ai-pilot/archguard-ai · ilk turda yalnızca examples/ altındaki yerel örnekler",
- "decision": "ADR-017 §3 · PaymentCompleted v1 zorunlu alanları aynı sürümde korunur",
+ "_not": "Scope of the pilot (13.1). 'python pilot.py scope init' copies this file to lab-local/pilot/scope.json. Write the name of the pilot owner in 'owner'.",
+ "phase": "local",
+ "repository": "archguard-ai-pilot/archguard-ai · in the first round only the local examples under examples/",
+ "decision": "ADR-017 §3 · the required fields of PaymentCompleted v1 are kept within the same version",
  "team": "Faturalama",
  "owner": "",
- "allowed": ["yerel analiz", "önizleme", "prova"],
- "forbidden": ["PR yorumu", "Jira kartı", "bildirim", "Rovo", "Confluence okuma", "Confluence yazma"],
- "end": "Beş senaryo kaydedildi, en az bir başlangıç ölçümü alındı ve yerel kabul kararı yazıldı; ya da 14 gün doldu. Beklenmeyen bir dış yazma girişimi pilotu hemen durdurur."
+ "allowed": ["local analysis", "preview", "rehearsal"],
+ "forbidden": ["PR comment", "Jira card", "notification", "Rovo", "Confluence read", "Confluence write"],
+ "end": "Five scenarios are recorded, at least one baseline is taken and the local acceptance decision is written; or 14 days have passed. An unexpected outside write attempt stops the pilot at once."
 }

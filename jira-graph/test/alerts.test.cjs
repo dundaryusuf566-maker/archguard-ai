@@ -25,7 +25,7 @@ test('pilot demo uses a separate label and only one Billing alert', () => {
   const clean = report(2,true);
   clean.pullRequest = {...demo.pullRequest,build:2};
   const [resolved] = plan(clean,'KAN',new Map(),[issue]);
-  assert.match(resolved.fields.summary,/Çözüldü$/);
+  assert.match(resolved.fields.summary,/Resolved$/);
   assert.ok(resolved.fields.labels.includes('ag-resolved'));
   assert.equal(resolved.fields.status,undefined);
   demo.alerts.teams = [{...billing,team:'Accounting'}];
@@ -87,12 +87,12 @@ test('Jira transport creates one record, reconciles and resolves without changin
   const apply = async r => client.sync(r,'KAN',verified,await preview(r),{create:true,notify:true,update:true});
   assert.deepEqual(await apply(report(1)),['KAN-42']);
   visible = false;
-  await assert.rejects(preview(report(1)),/dizini/);
+  await assert.rejects(preview(report(1)),/index/);
   visible = true;
   assert.deepEqual(await apply(report(1)),[]);
   assert.deepEqual(await apply(report(2,true)),['KAN-42']);
   assert.deepEqual(writes,['POST','PUT']);
-  assert.match(issues[0].fields.summary,/Çözüldü/);
+  assert.match(issues[0].fields.summary,/Resolved/);
 });
 
 test('failed Jira search never creates an issue', async () => {

@@ -6,7 +6,7 @@ const { openAgent } = require('../src/open-agent.cjs');
 test('disabled or unavailable chat never opens', async () => {
   let calls = 0;
   for (const isEnabled of [async () => false, async () => { throw Error(); }]) {
-    assert.match(await openAgent({ isEnabled, open: () => calls++ }), /Sohbet açılmadı/);
+    assert.match(await openAgent({ isEnabled, open: () => calls++ }), /chat was not opened/);
   }
   assert.equal(calls, 0);
 });

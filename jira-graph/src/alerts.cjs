@@ -11,7 +11,7 @@ function identity(report, project) {
   if (project !== 'KAN' || report?.version !== 1 || pr?.repo !== repo ||
       !positive(pr.build) || !(positive(pr.number) || (pr.number === 0 && pr.demo === true)) ||
       !['PASSED', 'FAILED'].includes(report.result) || !Array.isArray(report.findings) ||
-      !Array.isArray(report.alerts?.teams)) throw Error('KAN için geçerli bir pilot PR raporu gerekli.');
+      !Array.isArray(report.alerts?.teams)) throw Error('A valid pilot PR report is needed for KAN.');
   return pr.number === 0 ? 'ag-pilot-demo-86' : 'ag-pilot-pr-' + pr.number;
 }
 
@@ -20,19 +20,19 @@ function issueFields(report, group, id, label) {
   const risk = group.priority >= 80 ? 'P1' : group.priority >= 50 ? 'P2' : 'P3';
   if (!plain(group.team) || group.team.length > 80 || !positive(group.priority) || group.priority > 100 ||
       !Array.isArray(group.services) || !group.services.length || group.risk !== risk) {
-    throw Error('Eksik veya geçersiz takım önceliği.');
+    throw Error('Missing or invalid team priority.');
   }
   const heading = number ? 'PR #' + number : 'TEST 8.6';
-  const summary = '[ArchGuard] ' + heading + ' · ' + group.team + ' · ' + risk + ' · Etki analizi';
+  const summary = '[ArchGuard] ' + heading + ' · ' + group.team + ' · ' + risk + ' · Impact analysis';
   const lines = [group.team + ' · ' + group.priority + '/100 · ' + risk,
-    number ? 'https://bitbucket.org/' + repo + '/pull-requests/' + number : 'Pilot doğrulaması · Gerçek PR değildir.',
-    'Analiz #' + build];
+    number ? 'https://bitbucket.org/' + repo + '/pull-requests/' + number : 'Pilot check · Not a real pull request.',
+    'Analysis #' + build];
   for (const row of group.services) {
     if (!plain(row.service) || !Array.isArray(row.evidence) || !row.evidence.length ||
-        !row.evidence.every(plain)) throw Error('Eksik servis kanıtı.');
+        !row.evidence.every(plain)) throw Error('Missing service evidence.');
     lines.push(row.service + ' · ' + row.evidence.join(' / '));
   }
-  if (lines.join('').length > 12000) throw Error('Uyarı pilot boyut sınırını aşıyor.');
+  if (lines.join('').length > 12000) throw Error('The alert is over the pilot size limit.');
   const description = {type:'doc', version:1, content:lines.map(text =>
     ({type:'paragraph', content:[{type:'text', text}]}))};
   return {summary, description, labels:[marker, label, 'ag-team-' + id, recordKey(number, id),
@@ -51,7 +51,7 @@ function memoryLedger(recent = new Map()) {
   const holders = new Set(), unknown = new Map();
   return {
     acquire(label) {
-      if (holders.has(label)) throw Error('Bu PR başka bir çalışan tarafından işleniyor.');
+      if (holders.has(label)) throw Error('Another worker is processing this PR.');
       holders.add(label);
       return () => holders.delete(label);
     },
@@ -72,10 +72,10 @@ function plan(report, project, verified, issues) {
   const clean = report.result === 'PASSED';
   const groups = report.alerts.teams;
   if (report.pullRequest.number === 0 && (groups.length > 1 ||
-      groups.some(group => group.team !== 'Billing'))) throw Error('Test yalnızca Billing takımı içindir.');
+      groups.some(group => group.team !== 'Billing'))) throw Error('The test is only for the Billing team.');
   if (clean && (groups.length || report.findings.length || report.architecture?.introduced?.length ||
       report.alerts.unassessed?.length || report.alerts.uncatalogued?.length)) {
-    throw Error('Tutarsız temiz rapor. Kayıtlar değiştirilmedi.');
+    throw Error('Inconsistent clean report. No records were changed.');
   }
   const previous = new Map();
   for (const issue of issues) {
@@ -86,16 +86,16 @@ function plan(report, project, verified, issues) {
     if (!/^KAN-\d+$/.test(issue.key) || !labels.includes(label) || !labels.includes(marker) ||
         !summary.startsWith('[ArchGuard] ') || teams.length !== 1 || builds.length !== 1 ||
         !teamPattern.test('ari:cloud:identity::team/' + id) || previous.has(id)) {
-      throw Error('Mevcut Jira kayıtları belirsiz. Elle inceleyin.');
+      throw Error('The existing Jira records are ambiguous. Review them by hand.');
     }
     const last = Number(builds[0].slice(9));
-    if (!positive(last) || last > build) throw Error('Jira kaydı bu analizden daha yeni.');
+    if (!positive(last) || last > build) throw Error('The Jira record is newer than this analysis.');
     previous.set(id, {issue, last});
   }
   const actions = [], seen = new Set();
   for (const group of groups) {
     const id = teamPattern.exec(group.teamAri)?.[1];
-    if (!id || seen.has(id) || !verified.has(group.teamAri)) throw Error('Takım kimliği doğrulanamadı.');
+    if (!id || seen.has(id) || !verified.has(group.teamAri)) throw Error('The team id could not be verified.');
     seen.add(id);
     const prev = previous.get(id);
     const fields = issueFields(report, group, id, label);
@@ -110,7 +110,7 @@ function plan(report, project, verified, issues) {
     labels.push('ag-build-' + build);
     if (!labels.includes('ag-resolved')) labels.push('ag-resolved');
     actions.push({kind:'resolve', key:issue.key, fields:{labels,
-      summary:issue.fields.summary.replace(/ · Etki analizi$/, ' · Çözüldü')}});
+      summary:issue.fields.summary.replace(/ · (?:Impact analysis|Etki analizi)$/, ' · Resolved')}});
   }
   return actions;
 }
@@ -132,13 +132,13 @@ function jiraClient(request, recent = new Map(), beforeWrite = async () => {}, l
     });
     if (!Array.isArray(query.issues) || query.nextPageToken || query.isLast === false ||
         query.issues.length >= 25 || known.some(id => !query.issues.some(issue => Number(issue.id) === id))) {
-      throw Error('Jira dizini henüz güncel değil veya sonuçlar eksik. Tekrar kontrol edin.');
+      throw Error('The Jira index is not up to date yet, or results are missing. Check again.');
     }
     // A create whose answer never came back: find that record before anything else is written.
     for (const key of ledger.unknown(label)) {
       const found = query.issues.find(issue => issue.fields.labels.includes(key));
-      if (!found) throw Error('Önceki kayıt yazımının sonucu bilinmiyor ve kayıt henüz görünmüyor. ' +
-        'Yeniden oluşturulmadı; Jira dizini güncellenince tekrar deneyin.');
+      if (!found) throw Error('The outcome of the earlier create is unknown and the record is not visible yet. ' +
+        'It was not created again; retry when the Jira index is up to date.');
       ledger.remember(label, Number(found.id));
       ledger.settle(label, key);
     }
@@ -149,20 +149,20 @@ function jiraClient(request, recent = new Map(), beforeWrite = async () => {}, l
     const release = ledger.acquire(label);
     try {
       const actions = await preview(report, project, verified);
-      if (JSON.stringify(actions) !== JSON.stringify(expected)) throw Error('Plan değişti. Önizlemeyi yenileyin.');
+      if (JSON.stringify(actions) !== JSON.stringify(expected)) throw Error('The plan changed. Refresh the preview.');
       // 12.3.5: creating a card (which notifies by the project's scheme) and changing one are separate
       // approvals; there is no workflow transition anywhere in this client.
       const missing = new Set();
       for (const action of actions) {
-        if (action.kind === 'create' && !(approvals?.create && approvals?.notify)) missing.add('kart oluşturma ve bildirim');
-        if (action.kind !== 'create' && !approvals?.update) missing.add('kart güncelleme');
+        if (action.kind === 'create' && !(approvals?.create && approvals?.notify)) missing.add('creating and notifying');
+        if (action.kind !== 'create' && !approvals?.update) missing.add('updating');
       }
-      if (missing.size) throw Error('Onay gerekli: ' + [...missing].join(', ') + '.');
+      if (missing.size) throw Error('Approval needed: ' + [...missing].join(', ') + '.');
       let issueType;
       if (actions.some(a => a.kind === 'create')) {
         const info = await api('project/KAN');
         issueType = info.issueTypes?.find(t => !t.subtask && /^(task|görev)$/iu.test(t.name));
-        if (!issueType?.id) throw Error('KAN projesinde Görev iş türü bulunamadı.');
+        if (!issueType?.id) throw Error('The Task work type was not found in the KAN project.');
       }
       const keys = [];
       for (const action of actions) {
@@ -172,7 +172,7 @@ function jiraClient(request, recent = new Map(), beforeWrite = async () => {}, l
           ledger.markUnknown(label, key);
           const result = await api('issue', 'POST', {fields:{...action.fields,
             project:{key:project}, issuetype:{id:issueType.id}}});
-          if (!positive(Number(result.id)) || !/^KAN-\d+$/.test(result.key)) throw Error('Kayıt doğrulanamadı.');
+          if (!positive(Number(result.id)) || !/^KAN-\d+$/.test(result.key)) throw Error('The record could not be verified.');
           ledger.remember(label, Number(result.id));
           ledger.settle(label, key);
           keys.push(result.key);

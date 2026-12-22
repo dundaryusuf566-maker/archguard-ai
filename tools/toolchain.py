@@ -151,7 +151,7 @@ def report(strict=False):
         if version and name == "jdk" and version[0] == 1:
             version = version[1:]
         ok = version is not None and version[:2] >= rule["minimum"]
-        status = "ok" if ok else ("eksik" if version is None else tr('eski'))
+        status = "ok" if ok else ("eksik" if version is None else "eski")  # i18n: data
         if not ok and (rule["required"] or strict):
             failed = True
         rows.append(dict(tool=name, status=status, version=".".join(map(str, version)) if version else None,
@@ -188,7 +188,7 @@ def lines(result):
     yield tr('Ayrıştırıcılar')
     for row in result["parsers"]:
         yield f"  {'✓' if row['installed'] else '–'} {row['parser']:<9} {row['label']}" + (
-            f" · kurulum: {row['hint']}" if row["hint"] else "")
+            tr(" · kurulum: {0}", row["hint"]) if row["hint"] else "")
     yield "  " + (tr('✓ Chrome testi etkin ({0}): {1}', result['browserSource'], result['browser']) if result["browser"]
                   else tr('– Chrome testi kapalı ({0}): Chrome kurun veya ARCHGUARD_BROWSER ile chrome.exe yolunu verin', result['browserSource']))
     yield tr('Sürüm sabitleme')

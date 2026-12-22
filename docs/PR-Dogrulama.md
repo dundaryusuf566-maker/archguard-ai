@@ -29,14 +29,14 @@ Kuyruktaki her iş için sırayla şunlar denetlenir. İlk tutmayan koşulda iş
 | `stale-base` | Raporun hedef commit'i, PR'ın şu anki hedef commit'i değil |
 | `duplicate` / `out-of-order` | Bu PR için aynı ya da daha yeni bir derleme zaten işlendi |
 
-Eksik veya bozuk bir rapor hiçbir zaman "geçti" sayılmaz. Aynı commit için daha önce bir yorum varsa, yorum "⚪ Sonuç doğrulanamadı" olarak güncellenir.
+Eksik veya bozuk bir rapor hiçbir zaman "geçti" sayılmaz. Aynı commit için daha önce bir yorum varsa, yorum "⚪ Result not verified" olarak güncellenir.
 
 ## 3. Raporun bağlanması (12.2.3)
 
 - **Sabit commit'ler:** Analiz iki sabit commit üzerinde çalışır: PR'ın hedef ve kaynak commit'leri. Rapor ikisini de ilk satırında taşır.
 - **Politika kimliği:** Her PR sonucu, kararı veren mimari politikanın kimliğini taşır (`policy`: sürümlü politika için kimlik, sürüm ve özet; eski biçim dosya için dosya adı ve SHA-256). Code Insights raporunun ikinci satırı bu bilgidir. Politika kimliği olmayan, sonucu belirsiz olan, commit kimliği bozuk olan ya da bulgusu olduğu hâlde "geçti" diyen bir rapor `publish_report.py` tarafından yayımlanmaz (çıkış kodu 2).
 - **Güvenilen kod:** PR'ın kendi kopyaları karar vermez. Pipeline'ın denetim adımı şunları hedef dalın commit'inden alır: analiz aracı, Go analiz motoru, npm bağımlılıkları, mimari politika ve servis kataloğu. PR'dan gelen tek şey, iki sabit commit üzerinden okunan incelenen kaynaklardır. `tools/pipeline_sim.py` bunu kötü niyetli bir PR'la sınar. Bu PR hem zorunlu alanı kaldırır, hem `archguard.py`'yi her zaman geçecek biçimde değiştirir, hem politikayı boşaltır, hem de Go motorunu düzenler. Sonuç yine `FAILED` olur ve PR'ın kopyası hiç çalışmaz. Bu sınama bulut ortamında 5/5 geçti.
-- **Denetim hattı değişikliği:** `bitbucket-pipelines.yml` PR'ın kendi dalından okunur; bunu kod içinden engellemek mümkün değildir (bilinen sınır B1). Bu yüzden Forge yorumu, PR'ın denetim hattı dosyasını hedef daldakiyle karşılaştırır. Dosya farklıysa ya da okunamıyorsa sonuç otomatik kabul edilmez ve yorum "⚠️ Denetim hattı değişti" olur.
+- **Denetim hattı değişikliği:** `bitbucket-pipelines.yml` PR'ın kendi dalından okunur; bunu kod içinden engellemek mümkün değildir (bilinen sınır B1). Bu yüzden Forge yorumu, PR'ın denetim hattı dosyasını hedef daldakiyle karşılaştırır. Dosya farklıysa ya da okunamıyorsa sonuç otomatik kabul edilmez ve yorum "⚠️ Check pipeline changed" olur.
 - **Değişikliğin bedeli:** ArchGuard'ın kendisinde yapılan bir değişiklik, ana dala birleşene kadar PR kararında kullanılmaz. Değişiklik kalite adımındaki testlerle sınanır.
 
 ## 4. Yorum provası (12.2.4)
@@ -55,11 +55,11 @@ Prova, sahte bir Bitbucket istemcisiyle 13 olayı sırayla oynatır. Gerçek bil
 | Eski derleme geç geldi (derleme 5) | Atlandı: `out-of-order` |
 | Eski commit için geç olay | Atlandı: `stale-head` |
 | Hedef dal ilerledi, rapor eski hedefe göre | Atlandı: `stale-base` |
-| Düzeltme doğrulandı (derleme 9) | Yorum "🟢 Çözüldü" olarak kapandı |
+| Düzeltme doğrulandı (derleme 9) | Yorum "🟢 Resolved" olarak kapandı |
 | İzin listesi dışındaki derleme / başka depo | Atlandı: `filtered` |
 | PR birleştirildikten sonra olay | Atlandı: `closed` |
-| PR #13 denetim hattı dosyasını değiştiriyor | Yorum "⚠️ Denetim hattı değişti" |
-| PR #14 ilk derleme, ardından eksik rapor | Yorum oluşturuldu, sonra "⚪ Sonuç doğrulanamadı" |
+| PR #13 denetim hattı dosyasını değiştiriyor | Yorum "⚠️ Check pipeline changed" |
+| PR #14 ilk derleme, ardından eksik rapor | Yorum oluşturuldu, sonra "⚪ Result not verified" |
 
 Toplam 39 istek kaydedildi: 33 okuma, 3 yorum oluşturma, 3 yorum güncelleme. Gönderilen istek sayısı 0'dır. Her PR'ın tek yorumu var. Atlanan olayların hiçbiri yazma isteği üretmedi.
 
@@ -90,6 +90,6 @@ Durdurma sorumlusu proje sahibidir. Beklenmeyen bir yazma görülürse sırasıy
 
 **Başarı ölçütü**
 
-Test PR'ında tek yorum oluşur. Yeni commit aynı yorumu günceller. Yinelenen olay yeni yorum üretmez. Düzeltme sonrası yorum "Çözüldü" olur. Bunların dışında hiçbir yazma yapılmaz. Sonuçlar, istek sayıları ve olay kimlikleriyle birlikte bu bölüme eklenir.
+Test PR'ında tek yorum oluşur. Yeni commit aynı yorumu günceller. Yinelenen olay yeni yorum üretmez. Düzeltme sonrası yorum "Resolved" olur. Bunların dışında hiçbir yazma yapılmaz. Sonuçlar, istek sayıları ve olay kimlikleriyle birlikte bu bölüme eklenir.
 
 **Önemli not:** `forge/src` altındaki 12.2 değişiklikleri yalnızca bu bilgisayarda. Sitede kurulu Forge uygulaması hâlâ önceki kodu çalıştırıyor. Yeniden yükleme de bu planın onayına bağlıdır.

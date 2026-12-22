@@ -15,7 +15,7 @@ def window():
     root.title("ArchGuard AI · Confluence")
     frame = ttk.Frame(root, padding=20)
     frame.pack(fill="both", expand=True)
-    ttk.Label(frame, text="Atlassian e-posta adresi").pack(anchor="w")
+    ttk.Label(frame, text=tr('Atlassian e-posta adresi')).pack(anchor="w")
     email = ttk.Entry(frame, width=54)
     email.pack(fill="x", pady=(4, 12))
     email.insert(0, os.getenv("CONFLUENCE_EMAIL", ""))
@@ -79,8 +79,8 @@ def main():
         email = os.getenv("CONFLUENCE_EMAIL")
         token = os.getenv("CONFLUENCE_API_TOKEN")
         if sys.stdin.isatty():
-            email = email or input("Atlassian e-posta adresi: ").strip()
-            token = token or getpass("Confluence API belirteci (gizli): ").strip()
+            email = email or input(tr('Atlassian e-posta adresi: ')).strip()
+            token = token or getpass(tr('Confluence API belirteci (gizli): ')).strip()
         rule, changed = sync_decision(email, token)
         print(f"ADR-017 §{rule['section']} · Confluence v{rule['version']} · "
               + (tr('kopya güncellendi') if changed else tr('kopya zaten güncel')))

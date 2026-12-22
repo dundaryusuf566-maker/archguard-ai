@@ -38,7 +38,7 @@ class GuardTest(unittest.TestCase):
     def test_python_guard_refuses_remote_and_allows_loopback(self):
         result = self.run_python("import socket; socket.create_connection(('api.atlassian.com', 443), timeout=5)")
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("ağ erişimi kapalı", result.stderr)
+        self.assertIn("network access is closed", result.stderr)
         result = self.run_python("import socket\n"
                                  "s = socket.socket(); s.bind(('127.0.0.1', 0)); s.listen(1)\n"
                                  "c = socket.create_connection(s.getsockname(), timeout=5); c.close(); print('ok')")
@@ -50,7 +50,7 @@ class GuardTest(unittest.TestCase):
         result = subprocess.run(["node", "-e", "require('https').get('https://api.bitbucket.org')"], env=self.env,
                                 capture_output=True, text=True, encoding="utf-8", timeout=60)
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("ağ erişimi kapalı", result.stderr)
+        self.assertIn("network access is closed", result.stderr)
         self.assertIn("node api.bitbucket.org", self.log.read_text(encoding="utf-8"))
 
     def test_secret_like_names(self):

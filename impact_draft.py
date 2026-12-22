@@ -13,7 +13,7 @@ Drafts for teams without an owner or without a verified team identity are marked
     python impact_draft.py lab-local/archguard.json [--catalog examples/services.json]
                            [--team-ids lab-local/team-ids.json] [--out lab-local/impact-drafts.json]
 """
-from i18n import tr
+from i18n import N_, tr
 import argparse
 import json
 import sys
@@ -22,7 +22,7 @@ from pathlib import Path
 from ownership import load_catalog, unique_keys
 
 ROOT = Path(__file__).resolve().parent
-STRENGTH = {"doğrudan": 0, "zincirleme": 1, "varsayımsal": 2}  # i18n: data
+STRENGTH = {N_('doğrudan'): 0, N_('zincirleme'): 1, N_('varsayımsal'): 2}  # stored as is; shown with tr()
 NEXT = {
     "contract": tr('Alanı zorunlu tutun ya da sözleşmenin yeni sürümünü yayımlayıp tüketiciyi ona taşıyın.'),
     "zincirleme": tr('Doğrudan tüketicinin düzeltmesini izleyin; bu servisin olay akışını uçtan uca test edin.'),
@@ -108,13 +108,13 @@ def drafts(report, catalog):
         services = sorted(draft["services"].values(), key=lambda r: (STRENGTH[r["kind"]], r["service"]))
         sendable = [s for s in services if s["kind"] != "varsayımsal"]
         if draft["team"] is None:
-            status = tr('katalogda yok') if not draft["catalogued"] else tr('sahipsiz')
+            status = N_('katalogda yok') if not draft["catalogued"] else N_('sahipsiz')
         elif not draft["teamAri"]:
-            status = tr('ekip kimliği doğrulanmadı')
+            status = N_('ekip kimliği doğrulanmadı')
         elif not sendable:
-            status = tr('yalnızca varsayımsal etki')
+            status = N_('yalnızca varsayımsal etki')
         else:
-            status = "gönderilebilir"  # i18n: data
+            status = N_('gönderilebilir')
         result.append(dict(team=draft["team"], teamAri=draft["teamAri"], status=status,
                            sendable=status == "gönderilebilir", services=services,  # i18n: data
                            counts={kind: sum(s["kind"] == kind for s in services) for kind in STRENGTH}))
@@ -125,9 +125,9 @@ def drafts(report, catalog):
 def markdown(document):
     lines = []
     for draft in document["teams"]:
-        lines.append(f"## {draft['team'] or tr('Sahipsiz servisler')} · {draft['status']}")
+        lines.append(f"## {draft['team'] or tr('Sahipsiz servisler')} · {tr(draft['status'])}")
         for service in draft["services"]:
-            lines.append(f"- **{service['service']}** ({service['kind']}, {service['criticality']})")
+            lines.append(f"- **{service['service']}** ({tr(service['kind'])}, {service['criticality']})")
             for item in service["items"]:
                 evidence = tr(' · kanıt {0}', ', '.join(item['evidence'])) if item["evidence"] else tr(' · kod kanıtı yok')
                 lines.append(f"  - {item['reason']} · {' → '.join(item['path'])}{evidence}")

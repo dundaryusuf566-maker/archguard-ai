@@ -76,7 +76,7 @@ The revoked user's next request is refused and written to the audit log with the
 | `needs-reconcile` in the queue | Check whether the external write happened and record it with `python ops_queue.py reconcile`. |
 | Live job does not start, "quota unknown" | `python quota.py status` shows which source is missing. |
 | ADR "last sync failed" | `python adr.py sources` shows the sources; once the connection works, `python sync_adr.py` syncs again. |
-| Output should be in English | Set `ARCHGUARD_LANG=en` (PowerShell: `$env:ARCHGUARD_LANG="en"`). |
+| Output is in Turkish, or should be | English is the default. `ARCHGUARD_LANG=tr` switches to Turkish; remove the variable to go back (PowerShell: `Remove-Item Env:ARCHGUARD_LANG`). |
 
 ## Screenshots
 

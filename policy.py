@@ -96,7 +96,7 @@ def validate_document(document, *, complete=True):
         fail(tr('desteklenmeyen şema {0!r}; beklenen {1}', document.get('schema'), SCHEMA))
     unknown = set(document) - TOP
     if unknown:
-        fail("bilinmeyen alan: " + ", ".join(sorted(unknown)))
+        fail(tr('bilinmeyen alan: ') + ", ".join(sorted(unknown)))
     if not isinstance(document.get("id"), str) or not ID.match(document["id"]):
         fail(tr('kimlik harf veya rakamla başlamalı ve yalnızca harf, rakam, . _ : - içermeli'))
     scope = document.get("scope")
@@ -354,7 +354,7 @@ def preview(scans, current, candidate, catalog=None):
     for group, items in (("introduced", introduced), ("resolved", resolved), ("waived", waived)):
         for violation in items:
             service = violation["consumer"]
-            team = (catalog or {}).get(service, {}).get("team", "Sahipsiz")
+            team = (catalog or {}).get(service, {}).get("team", tr('Sahipsiz'))
             for table, name in ((services, service), (teams, team)):
                 table.setdefault(name, {"introduced": 0, "resolved": 0, "waived": 0})[group] += 1
     return {"current": stamp(current) if is_versioned(current) else None, "candidate": stamp(candidate),
@@ -371,7 +371,7 @@ def preview_lines(result):
         return item["id"] + (tr(' sürüm {0}', item['version']) if "version" in item else "") + f" ({item['digest'][:19]})"
     score = lambda value: tr('ölçülemedi') if value is None else f"{value:g}/100"
     yield tr('Politika önizlemesi · {0} -> {1}', name(result['current']), name(result['candidate']))
-    yield f"Mimari uyum · {score(result['score']['current'])} -> {score(result['score']['candidate'])}"
+    yield tr('Mimari uyum · ') + f"{score(result['score']['current'])} -> {score(result['score']['candidate'])}"
     yield (tr('Yeni {0} · Kapanan {1} · İstisnaya alınan {2} · Değişmeyen {3} · Önemi değişen {4}', len(result['introduced']), len(result['resolved']), len(result['waived']), result['unchanged'], len(result['severityChanges'])))
     for team, counts in result["teams"].items():
         yield tr('Takım {0} · yeni {1} · kapanan {2} · istisna {3}', team, counts['introduced'], counts['resolved'], counts['waived'])
@@ -749,7 +749,7 @@ def main(argv=None):
     combine = commands.add_parser("merge", help=tr('Kuruluş, takım ve depo politikalarını birleştir'))
     combine.add_argument("policies", type=Path, nargs="+")
     combine.add_argument("--out", type=Path)
-    combine.add_argument("--explain", action="append", default=[], metavar="ANAHTAR")
+    combine.add_argument("--explain", action="append", default=[], metavar=tr('ANAHTAR'))
     store = commands.add_parser("store", help=tr('Politika sürüm geçmişi'))
     store.add_argument("root", type=Path)
     store.add_argument("--approvers", default="", help=tr('Virgülle ayrılmış onaylayıcılar (yalnızca bağlanmamış depo)'))

@@ -33,7 +33,7 @@ from pathlib import Path
 
 import identity
 
-VERDICTS = {"false-alarm": tr('Yanlış alarm'), "expected-exception": "Beklenen istisna", "true-issue": tr('Gerçek hata')}
+VERDICTS = {"false-alarm": tr('Yanlış alarm'), "expected-exception": tr('Beklenen istisna'), "true-issue": tr('Gerçek hata')}
 STATUS = {"new": ("▲", tr('YENİ')), "existing": ("●", tr('MEVCUT BORÇ')), "unknown": ("◆", tr("TEMEL YOK"))}
 SEVERITY = {"critical": 4, "error": 3, "high": 3, "warning": 2, "info": 1}
 RISK = {"P1": 3, "P2": 2, "P3": 1}

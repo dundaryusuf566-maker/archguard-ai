@@ -153,7 +153,7 @@ function executiveBody(d){
 
 function executiveDocument(d){
  const css=$("style").textContent;
- return `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+ return `<!doctype html><html lang="${LANG}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
  <title>${T("ArchGuard AI · Yönetici özeti")}</title><style>${css}</style></head><body><main>
  <h1>${T("ArchGuard AI · Yönetici özeti")}</h1>${executiveBody(d)}</main></body></html>`;

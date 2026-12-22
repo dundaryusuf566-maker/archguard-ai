@@ -1,19 +1,19 @@
-# 15.0.2 + Tur 4 · Windows, macOS ve Linux'ta tek adımlı kurulum ve tam test; GitHub Action öz sınaması;
-# Linux imajının amd64 ve arm64 için derlenmesi ve duman testi; Android görüntüleyicinin derlenmesi (Tur 6).
-# Atlanan test başarısız sayılır (check --strict). Hiçbir şey yayımlanmaz ve hiçbir yere yazılmaz.
-# macOS (22 Aralık 2026): GitHub'ın barındırılan macOS makineleri üst üste ayrılamadı ve işler başlamadan iptal
-# oldu. macOS testi ve Action sınaması bu yüzden her gece ve elle tetiklemede çalışır; push ve PR'da Linux ve
-# Windows çalışır. Gece çalışması başarısız olursa Actions sekmesinde kırmızı görünür.
+# 15.0.2 + Tur 4 · One-step install and the full test suite on Windows, macOS and Linux; self-test of the GitHub
+# Action; Linux image build and smoke test for amd64 and arm64; Android viewer build (Tur 6).
+# A skipped test counts as a failure (check --strict). Nothing is published and nothing is written anywhere.
+# macOS (22 December 2026): GitHub's hosted macOS machines repeatedly could not be allocated and jobs were cancelled
+# before they started. The macOS test and the Action test therefore run every night and on manual start; pushes and
+# pull requests run Linux and Windows. A failed nightly run shows red in the Actions tab.
 name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]  # deneme PR'ları (demo/*) yalnızca archguard.yml'yi çalıştırır
+    branches: [main]  # trial pull requests (demo/*) run only archguard.yml
   workflow_dispatch:
   schedule:
-    - cron: "17 1 * * *"  # her gece 04:17 (İstanbul); macOS dahil tam matris
+    - cron: "17 1 * * *"  # every night at 04:17 (Istanbul); full matrix with macOS
 
 permissions:
   contents: read
@@ -49,30 +49,30 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - name: Git kimliği (testlerdeki geçici depolar için)
+      - name: Git identity (temporary repositories in the tests)
         shell: bash
         run: |
           git config --global user.name "ArchGuard CI"
           git config --global user.email "ci@archguard.invalid"
-      - name: Tek adımlı kurulum (macOS, Linux)
+      - name: One-step install (macOS, Linux)
         if: runner.os != 'Windows'
         run: ./install.sh --profile full --apps
-      - name: Tek adımlı kurulum (Windows)
+      - name: One-step install (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./install.ps1 --profile full --apps
-      - name: Katı test
+      - name: Strict tests
         shell: bash
         run: python tools/project.py check --strict
-      - name: UTF-8 olmayan kod sayfası
-        # Türkçe Windows (cp1254) gibi bir kod sayfasında da testler geçmeli; doğrudan çalıştırma UTF-8 kipine güvenmez.
+      - name: Non-UTF-8 code page
+        # Tests must also pass on a code page such as Turkish Windows (cp1254); a direct run does not rely on UTF-8 mode.
         if: runner.os == 'Linux'
         shell: bash
         run: |
           mkdir -p "$RUNNER_TEMP/locale"
           localedef -i tr_TR -f ISO-8859-9 "$RUNNER_TEMP/locale/tr_TR.ISO-8859-9" || test -d "$RUNNER_TEMP/locale/tr_TR.ISO-8859-9"
           LOCPATH="$RUNNER_TEMP/locale" LC_ALL=tr_TR.ISO-8859-9 PYTHONUTF8=0 python tools/strict_tests.py
-      - name: Tek komut
+      - name: One command
         shell: bash
         run: |
           .ci-bin/bin/archguard version
@@ -111,14 +111,14 @@ jobs:
         with:
           args: examples/published.json examples/proposed.json --consumers examples/consumers --producers examples/producers --sarif-out action.sarif
           fail-on-findings: "false"
-      - name: Beklenen sonuç
+      - name: Expected result
         shell: bash
         run: |
           test "${{ steps.archguard.outputs.exit-code }}" = "1"
           test -s action.sarif
 
   android:
-    # Tur 6 · Android görüntüleyici: birim testleri, lint ve hata ayıklama APK'sı. Hiçbir yere yayımlanmaz.
+    # Tur 6 · Android viewer: unit tests, lint and a debug APK. Published nowhere.
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -129,16 +129,16 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - name: Test, lint ve APK
+      - name: Tests, lint and APK
         working-directory: android
         env:
-          # Tur 7: bağımlılıklar gradle.lockfile ile sabit. Kilit dosyası yoksa bu çalıştırma yazar ve yükler.
+          # Tur 7: dependencies are pinned in gradle.lockfile. Without a lock file this run writes one and uploads it.
           LOCKS: ${{ hashFiles('android/app/gradle.lockfile') == '' && '--write-locks' || '' }}
-        # --continue: bir test düşse de lint ve APK çalışır; bütün hatalar tek çalıştırmada görünür.
+        # --continue: lint and the APK still run when a test fails, so one run shows every error.
         run: ./gradlew --no-daemon --continue testDebugUnitTest lintDebug assembleDebug $LOCKS
-      - name: İmzasız sürüm derlemesi (R8)
-        # android-release.yml'nin derlediği yapı, anahtar olmadan: küçültme hatası imza gününde değil burada görünür.
-        # Kilit dosyasında sürüm yapılandırmaları yoksa onları ekler (var olan satırlar korunur).
+      - name: Unsigned release build (R8)
+        # The build android-release.yml makes, without the key: a shrinking error shows here, not on signing day.
+        # Adds the release configurations to the lock file if they are missing (existing lines are kept).
         if: ${{ !cancelled() }}
         working-directory: android
         run: |
@@ -173,9 +173,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: İmajı derle
+      - name: Build the image
         run: docker build -t archguard-ai:ci .
-      - name: Duman testi
+      - name: Smoke test
         run: |
           docker run --rm archguard-ai:ci version
           # The image runs as an unprivileged user; give it the runner's own ids so it can write into the mount.

@@ -1,10 +1,11 @@
 """Message catalogs for the parts of ArchGuard that leave the machine or face new users (15.0.4).
 
-    ARCHGUARD_LANG=en archguard ...      # Turkish is the default
+    ARCHGUARD_LANG=tr archguard ...      # English is the default
 
 Catalogs live in locales/<lang>.json with identical keys and identical {placeholders}; a missing
-key or placeholder fails the tests. ``t(key, **values)`` falls back to Turkish only for an
-unknown language, never for a missing key.
+key or placeholder fails the tests. ``t(key, **values)`` falls back to English only for an
+unknown language, never for a missing key. The messages in the code are written in Turkish (SOURCE) and
+translated by ``tr``; that says nothing about which language is shown.
 """
 import json
 import os
@@ -14,7 +15,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 LANGUAGES = ("tr", "en")
-DEFAULT = "tr"
+DEFAULT = "en"
+SOURCE = "tr"  # the language the messages in the code are written in
 
 
 @lru_cache(maxsize=None)
@@ -78,7 +80,7 @@ def messages(lang):
 def tr(text, *args, lang=None, **values):
     """A Turkish message (the key) in the active language. Positional fields follow str.format."""
     lang = language(lang)
-    if lang != DEFAULT:
+    if lang != SOURCE:
         text = messages(lang).get(text, text)
         if "||" in text:  # "{0} file||{0} files": the first form only when the first argument is 1
             one, many = text.split("||", 1)

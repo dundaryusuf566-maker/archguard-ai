@@ -32,12 +32,12 @@ function readReport(report) {
 }
 
 function comment(state, body, job, list) {
-  const titles = { failed: '🔴 Yüksek risk', passed: '🟢 Denetim geçti', resolved: '🟢 Çözüldü',
-    unknown: '⚪ Sonuç doğrulanamadı', review: '⚠️ Denetim hattı değişti' };
+  const titles = { failed: '🔴 High risk', passed: '🟢 Check passed', resolved: '🟢 Resolved',
+    unknown: '⚪ Result not verified', review: '⚠️ Check pipeline changed' };
   // Indent untrusted report lines as a Markdown code block.
   const text = body.split(/\r\n?|\n/).map(line => '    ' + line).join('\n');
   const url = 'https://bitbucket.org/' + list.repository + '/pipelines/results/' + job.build;
-  return [prefix, '**' + titles[state] + '**', text, '[Denetim #' + job.build + '](' + url + ') · ' +
+  return [prefix, '**' + titles[state] + '**', text, '[Check #' + job.build + '](' + url + ') · ' +
     job.hash.slice(0, 8)].join('\n\n');
 }
 
@@ -65,7 +65,7 @@ async function publishReview(job, client, storage, list = pilot) {
       const pull = await client.pull(pr);
       if (!previous?.id || previous.build >= job.build || pull?.state !== 'OPEN' ||
           !same(pull.source?.commit?.hash, job.hash)) continue;
-      const raw = comment('unknown', 'Rapor eksik ya da bozuk; denetim geçmiş sayılmadı.', job, list);
+      const raw = comment('unknown', 'The report is missing or damaged; the check does not count as passed.', job, list);
       await write(client, storage, pr, previous, raw, { repo: job.repo, build: job.build, failed: previous.failed,
         state: 'unknown' });
       return { action: 'update', reason: 'report-invalid', pr };
@@ -89,8 +89,8 @@ async function publishReview(job, client, storage, list = pilot) {
   let body = report.details;
   if (typeof mine !== 'string' || typeof theirs !== 'string' || mine !== theirs) {
     state = 'review';
-    body = 'Bu PR ' + list.pipelineFile + ' dosyasını değiştiriyor ya da dosya okunamadı. ' +
-      'Raporun sonucu otomatik kabul edilmedi; denetim hattı değişikliğini bir yönetici incelemeli.';
+    body = 'This pull request changes ' + list.pipelineFile + ', or the file could not be read. ' +
+      'The report was not accepted automatically; an administrator must review the pipeline change.';
   }
   const action = await write(client, storage, pr, previous, comment(state, body, job, list),
     { repo: job.repo, build: job.build, failed: state === 'failed' || (state === 'review' && !!previous?.failed),

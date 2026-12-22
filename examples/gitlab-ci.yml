@@ -1,10 +1,10 @@
-# 15.0.1 · ArchGuard birleştirme isteği denetimi (GitLab CI örneği)
+# 15.0.1 · ArchGuard merge request check (GitLab CI example)
 #
-# Bu dosyayı GitLab'da projenin köküne .gitlab-ci.yml olarak koyun. Analiz aracı, politikası ve
-# kataloğu MR'ın hedef commit'inden alınır; MR'daki kopyaları sonuca karar vermez.
-# Code Quality raporu MR ekranında görünür. MR notu yalnızca ARCHGUARD_COMMENT=1 ve
-# ARCHGUARD_GITLAB_TOKEN (api kapsamlı proje erişim belirteci, maskeli ve korumalı) tanımlıysa yazılır.
-# examples/review-targets.json içinde GitLab proje kimliği ve yolu tanımlı olmalı.
+# Put this file at the root of your GitLab project as .gitlab-ci.yml. The analyzer, its policy and the catalog
+# come from the merge request's target commit; the merge request's own copies decide nothing.
+# The Code Quality report appears on the merge request. A note is written only when ARCHGUARD_COMMENT=1 and
+# ARCHGUARD_GITLAB_TOKEN (a project access token with api scope, masked and protected) are set.
+# The GitLab project id and path must be defined in examples/review-targets.json.
 archguard:
   image: python:3.13-bookworm
   rules:

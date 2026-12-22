@@ -81,7 +81,7 @@ def validate_report(report):
         if not isinstance(report.get(key), str) or not HEX40.fullmatch(report[key]):
             raise ValueError(tr('Rapordaki {0} commit kimliği geçersiz', key))
     if not isinstance(report.get("findings"), list):
-        raise ValueError("Rapordaki bulgu listesi eksik")
+        raise ValueError(tr('Rapordaki bulgu listesi eksik'))
     policy = report.get("policy")
     if not isinstance(policy, dict) or not policy.get("id") or not str(policy.get("digest", "")).startswith("sha256:"):
         raise ValueError(tr('Raporda karar veren mimari politika kimliği yok'))

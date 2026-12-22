@@ -19,7 +19,7 @@ function event(build, hash, state = 'FAILED', repo = pilot.repositoryUuid) {
 function report(pr, base, head, result, extra = '') {
   return { title: 'ArchGuard AI · PR #' + pr, result,
     details: 'AG87 ' + base + ' ' + head + '\nPolitika · architecture.json · sha256:0123456789ab\n' +
-      (result === 'FAILED' ? 'Yüksek risk · 1 bulgu · currency kaldırıldı' : 'Sözleşme kontrolünde ihlal bulunmadı.') + extra };
+      (result === 'FAILED' ? 'High risk · 1 finding · currency removed' : 'No violation found in the contract check.') + extra };
 }
 
 function world() {
@@ -63,33 +63,33 @@ async function rehearse() {
   }
   pull(12, A, M);
   state.reports['6:' + A] = report(12, M, A, 'FAILED');
-  await deliver('PR #12 açıldı, ilk derleme', event(6, A));
-  await deliver('aynı olay ikinci kez geldi', event(6, A));
+  await deliver('PR #12 opened, first build', event(6, A));
+  await deliver('the same event arrived twice', event(6, A));
   pull(12, B, M);
   state.reports['7:' + B] = report(12, M, B, 'FAILED');
-  await deliver('yeni commit, sorun sürüyor', event(7, B));
+  await deliver('new commit, the problem remains', event(7, B));
   state.reports['5:' + B] = report(12, M, B, 'PASSED');
-  await deliver('eski derleme geç geldi (sıra değişti)', event(5, B, 'SUCCESSFUL'));
-  await deliver('eski commit için geç olay', event(6, A));
+  await deliver('an older build arrived late (out of order)', event(5, B, 'SUCCESSFUL'));
+  await deliver('late event for an old commit', event(6, A));
   pull(12, B, N);
   state.reports['8:' + B] = report(12, M, B, 'PASSED');
-  await deliver('hedef dal ilerledi, rapor eski hedefe göre', event(8, B, 'SUCCESSFUL'));
+  await deliver('target branch moved on, report is for the old target', event(8, B, 'SUCCESSFUL'));
   pull(12, C, N);
   state.reports['9:' + C] = report(12, N, C, 'PASSED');
-  await deliver('düzeltme commit\'i doğrulandı', event(9, C, 'SUCCESSFUL'));
+  await deliver('fix commit verified', event(9, C, 'SUCCESSFUL'));
   state.reports['10:' + C] = report(12, N, C, 'PASSED');
-  await deliver('izin listesi dışındaki derleme', event(10, C, 'SUCCESSFUL'));
-  await deliver('başka depodan olay', event(9, C, 'SUCCESSFUL', OTHER));
+  await deliver('build outside the allowlist', event(10, C, 'SUCCESSFUL'));
+  await deliver('event from another repository', event(9, C, 'SUCCESSFUL', OTHER));
   pull(12, C, N, 'MERGED');
   state.reports['9:' + C] = report(12, N, C, 'PASSED');
-  await deliver('PR birleştirildikten sonra olay', event(9, C, 'SUCCESSFUL'));
+  await deliver('event after the PR was merged', event(9, C, 'SUCCESSFUL'));
   pull(13, D, M);
   state.reports['5:' + D] = report(13, M, D, 'PASSED');
-  await deliver('PR #13 denetim hattı dosyasını değiştiriyor', event(5, D, 'SUCCESSFUL'));
+  await deliver('PR #13 changes the pipeline file', event(5, D, 'SUCCESSFUL'));
   pull(14, E, M);
   state.reports['6:' + E] = report(14, M, E, 'FAILED');
   await deliver('PR #14 ilk derleme', event(6, E));
-  await deliver('PR #14 raporu eksik', event(7, E));
+  await deliver('PR #14 report is missing', event(7, E));
   const count = method => state.requests.filter(r => r[0] === method).length;
   const finalText = Object.fromEntries(Object.values(state.comments).map(c => [c.pr, c.raw.split('\n\n')[1]]));
   return { version: 1, sent: 0, steps, requests: { total: state.requests.length, GET: count('GET'),
@@ -101,10 +101,10 @@ module.exports = { rehearse };
 if (require.main === module) {
   rehearse().then(result => {
     for (const step of result.steps) console.log(`  ${step.action.padEnd(6)} ${step.reason.padEnd(16)} #${step.build} · ${step.note}`);
-    console.log(`İstek · ${result.requests.total} (GET ${result.requests.GET}, POST ${result.requests.POST}, PUT ${result.requests.PUT}) · gönderilen 0 · yorum ${result.comments}`);
+    console.log(`Requests · ${result.requests.total} (GET ${result.requests.GET}, POST ${result.requests.POST}, PUT ${result.requests.PUT}) · sent 0 · comments ${result.comments}`);
     const out = path.join(__dirname, '..', '..', 'lab-local', 'pr-rehearsal.json');
     fs.mkdirSync(path.dirname(out), { recursive: true });
     fs.writeFileSync(out, JSON.stringify(result, null, 1) + '\n');
-    console.log('Sonuç · ' + path.relative(path.join(__dirname, '..', '..'), out));
+    console.log('Result · ' + path.relative(path.join(__dirname, '..', '..'), out));
   });
 }

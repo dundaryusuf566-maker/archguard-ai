@@ -31,7 +31,7 @@ integrations and GitHub support, bound to the record's digest. It changes nothin
 no push, no deployment.
 """
 __import__("sys").path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))  # i18n is in the project root
-from i18n import tr
+from i18n import N_, tr
 import argparse
 import hashlib
 import json
@@ -49,11 +49,11 @@ import release_package  # noqa: E402
 
 PY = sys.executable
 STEPS = ("package", "verify", "clean", "readiness", "load", "revoke", "incidents", "restore", "rollback")
-LABELS = dict(package=tr('Paket'), verify=tr('Paket doğrulama'), clean="Temiz kurulum (paketten)", readiness=tr('Hazırlık'),
-              load=tr('Ölçek ve süre'), revoke="Yetki iptali", incidents=tr('Kesinti senaryoları'),
+LABELS = dict(package=tr('Paket'), verify=tr('Paket doğrulama'), clean=tr('Temiz kurulum (paketten)'), readiness=tr('Hazırlık'),
+              load=tr('Ölçek ve süre'), revoke=tr('Yetki iptali'), incidents=tr('Kesinti senaryoları'),
               restore=tr('Yedek ve geri yükleme'), rollback=tr('Sürüm geri alma (devir provası)'))
 LOCKS = ("package-lock.json", "forge/package-lock.json", "jira-graph/package-lock.json")
-CHOICES = dict(local=("yayınla", "bekle"), cloud=("bekle", "kapsam-dışı"), github=("bekle", "kapsam-dışı"))  # i18n: data
+CHOICES = dict(local=("release", "wait"), cloud=("wait", "out-of-scope"), github=("wait", "out-of-scope"))
 # What each feature rests on, and whether it was ever exercised live.
 FEATURES = (
     (tr('Sözleşme ve etki analizi (6 dil)'), ("clean", "readiness"), tr('gerekmez')),
@@ -140,10 +140,10 @@ def preflight(steps=STEPS):
     failed = [r["label"] for r in rows if not r["passed"]]
     missing = [LABELS[s] for s in STEPS if s not in {r["step"] for r in rows}]
     result = dict(version=ver, commit=head, at=int(time.time()), steps=rows,
-                  status="tam" if not failed and not missing else "yalnızca doğrulanmış yerel kapsam",  # i18n: data
+                  status=N_('tam') if not failed and not missing else N_('yalnızca doğrulanmış yerel kapsam'),
                   failed=failed, notRun=missing)
     (out / "preflight.json").write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print(tr('Sonuç · {0}', result['status']) + (tr(' · başarısız: {0}', ', '.join(failed)) if failed else "")
+    print(tr('Sonuç · {0}', tr(result['status'])) + (tr(' · başarısız: {0}', ', '.join(failed)) if failed else "")
           + (tr(' · çalışmadı: {0}', ', '.join(missing)) if missing else ""))
     return result
 
@@ -227,7 +227,7 @@ def markdown(rec):
              f"- ZIP SHA-256: `{rec['package']['sha256']}`",
              tr('- İçerik özeti: `{0}`', rec['package']['contentDigest']),
              tr('- Kayıt özeti: `{0}`', rec['digest']), "",
-             tr('## Yayın öncesi doğrulama'), "", tr('Durum: **{0}**', rec['preflight']['status']), ""]
+             tr('## Yayın öncesi doğrulama'), "", tr('Durum: **{0}**', tr(rec['preflight']['status'])), ""]
     lines += [tr('- {0} {1} · {2} sn', '✓' if s['passed'] else '✗', LABELS[s['step']], s['seconds']) for s in rec["preflight"]["steps"]]
     lines += [tr('- – {0} · çalışmadı', name) for name in rec["preflight"]["notRun"]]
     lines += ["", tr('## Özellikler'), "", tr('| Özellik | Yerel | Canlı | Kanıt |'), "|---|---|---|---|"]
@@ -258,8 +258,8 @@ def decide(by, local, cloud, github, note=""):
     body = {k: v for k, v in rec.items() if k not in ("digest", "decision")}
     if sha(json.dumps(body, ensure_ascii=False, sort_keys=True).encode()) != rec["digest"]:
         raise ValueError(tr("Kayıt dosyası değiştirilmiş; 'record' komutunu yeniden çalıştırın"))
-    if local == "yayınla" and rec["preflight"]["status"] != "tam":
-        raise ValueError(tr("Yayın öncesi doğrulama tam değil; yerel araç için yalnızca 'bekle' seçilebilir"))
+    if local == "release" and rec["preflight"]["status"] != "tam":
+        raise ValueError(tr("Yayın öncesi doğrulama tam değil; yerel araç için yalnızca 'wait' seçilebilir"))
     rec["decision"] = dict(local=local, cloud=cloud, github=github, by=by.strip(), note=note, at=int(time.time()),
                            recordDigest=rec["digest"],
                            meaning=tr('Bu karar etiket, push, Forge dağıtımı veya duyuru yapmaz; her biri ayrı onay ister.'))
