@@ -1,6 +1,6 @@
 {
  "version": 1,
- "description": "ArchGuard doğruluk referans veri kümesi. Satırlar kaynak dosyadaki ACC[kimlik] işaretlerinden çözülür.",
+ "description": "ArchGuard accuracy reference dataset. Lines are resolved from the ACC[id] marks in the source files.",
  "lineTolerance": 3,
  "languages": {
   "python": {
@@ -65,7 +65,7 @@
    "label": "positive",
    "target": "urn:acc:OrderPlaced:v1",
    "critical": true,
-   "note": "Aynı dosyadaki sabit konu"
+   "note": "Constant topic in the same file"
   },
   {
    "id": "py-http-literal",
@@ -75,7 +75,7 @@
    "label": "positive",
    "target": "shipping.acc",
    "critical": true,
-   "note": "Sabit URL ile HTTP çağrısı"
+   "note": "HTTP call with a constant URL"
   },
   {
    "id": "py-import-shipping",
@@ -84,7 +84,7 @@
    "service": "orders",
    "label": "positive",
    "target": "acc.shipping",
-   "note": "Başka servisin modülüne bağımlılık"
+   "note": "Dependency on another service's module"
   },
   {
    "id": "py-pub-dynamic",
@@ -93,7 +93,7 @@
    "service": "orders",
    "label": "ambiguous",
    "critical": true,
-   "note": "Çalışma anında belirlenen konu; çözülemedi olarak raporlanmalı"
+   "note": "Topic set at run time; must be reported as unresolved"
   },
   {
    "id": "py-http-dynamic",
@@ -102,7 +102,7 @@
    "service": "orders",
    "label": "ambiguous",
    "critical": true,
-   "note": "Çalışma anında belirlenen URL; çözülemedi olarak raporlanmalı"
+   "note": "URL set at run time; must be reported as unresolved"
   },
   {
    "id": "py-decoy-string",
@@ -111,7 +111,7 @@
    "service": "orders",
    "label": "negative",
    "target": "urn:acc:Decoy:v1",
-   "note": "Metin içindeki çağrı görünümü"
+   "note": "Looks like a call inside a string"
   },
   {
    "id": "py-decoy-comment",
@@ -120,7 +120,7 @@
    "service": "orders",
    "label": "negative",
    "target": "urn:acc:Commented:v1",
-   "note": "Yorum satırındaki çağrı"
+   "note": "Call in a comment"
   },
   {
    "id": "py-decoy-shadow",
@@ -129,7 +129,7 @@
    "service": "orders",
    "label": "negative",
    "target": "urn:acc:Shadowed:v1",
-   "note": "Aynı adlı yerel fonksiyon veya nesne"
+   "note": "Local function or object with the same name"
   },
   {
    "id": "py-sub-decorator",
@@ -139,7 +139,7 @@
    "label": "positive",
    "target": "urn:acc:OrderCreated:v1",
    "critical": true,
-   "note": "Dekoratörle abonelik"
+   "note": "Subscription by decorator"
   },
   {
    "id": "py-sub-call",
@@ -149,7 +149,7 @@
    "label": "positive",
    "target": "urn:acc:OrderPlaced:v1",
    "critical": true,
-   "note": "Çağrıyla abonelik"
+   "note": "Subscription by call"
   },
   {
    "id": "ts-pub-literal",
@@ -169,7 +169,7 @@
    "label": "positive",
    "target": "urn:acc:OrderPlaced:v1",
    "critical": true,
-   "note": "Aynı dosyadaki sabit konu"
+   "note": "Constant topic in the same file"
   },
   {
    "id": "ts-http-literal",
@@ -179,7 +179,7 @@
    "label": "positive",
    "target": "shipping.acc",
    "critical": true,
-   "note": "Sabit URL ile HTTP çağrısı"
+   "note": "HTTP call with a constant URL"
   },
   {
    "id": "ts-import-shipping",
@@ -188,7 +188,7 @@
    "service": "orders",
    "label": "positive",
    "target": "@acc/shipping",
-   "note": "Başka servisin modülüne bağımlılık"
+   "note": "Dependency on another service's module"
   },
   {
    "id": "ts-pub-dynamic",
@@ -197,7 +197,7 @@
    "service": "orders",
    "label": "ambiguous",
    "critical": true,
-   "note": "Çalışma anında belirlenen konu; çözülemedi olarak raporlanmalı"
+   "note": "Topic set at run time; must be reported as unresolved"
   },
   {
    "id": "ts-http-dynamic",
@@ -206,7 +206,7 @@
    "service": "orders",
    "label": "ambiguous",
    "critical": true,
-   "note": "Çalışma anında belirlenen URL; çözülemedi olarak raporlanmalı"
+   "note": "URL set at run time; must be reported as unresolved"
   },
   {
    "id": "ts-decoy-string",
@@ -215,7 +215,7 @@
    "service": "orders",
    "label": "negative",
    "target": "urn:acc:Decoy:v1",
-   "note": "Metin içindeki çağrı görünümü"
+   "note": "Looks like a call inside a string"
   },
   {
    "id": "ts-decoy-comment",
@@ -224,7 +224,7 @@
    "service": "orders",
    "label": "negative",
    "target": "urn:acc:Commented:v1",
-   "note": "Yorum satırındaki çağrı"
+   "note": "Call in a comment"
   },
   {
    "id": "ts-decoy-shadow",
@@ -233,7 +233,7 @@
    "service": "orders",
    "label": "negative",
    "target": "urn:acc:Shadowed:v1",
-   "note": "Aynı adlı yerel fonksiyon veya nesne"
+   "note": "Local function or object with the same name"
   },
   {
    "id": "ts-sub-literal",
@@ -253,7 +253,7 @@
    "label": "positive",
    "target": "urn:acc:OrderPlaced:v1",
    "critical": true,
-   "note": "İkinci konuya abonelik"
+   "note": "Subscription to the second topic"
   },
   {
    "id": "go-pub-literal",
@@ -273,7 +273,7 @@
    "label": "positive",
    "target": "urn:acc:OrderPlaced:v1",
    "critical": true,
-   "note": "Aynı dosyadaki sabit konu"
+   "note": "Constant topic in the same file"
   },
   {
    "id": "go-http-literal",
@@ -283,7 +283,7 @@
    "label": "positive",
    "target": "shipping.acc",
    "critical": true,
-   "note": "Sabit URL ile HTTP çağrısı"
+   "note": "HTTP call with a constant URL"
   },
   {
    "id": "go-import-shipping",
@@ -292,7 +292,7 @@
    "service": "orders",
    "label": "positive",
    "target": "example.com/acc/shipping",
-   "note": "Başka servisin modülüne bağımlılık"
+   "note": "Dependency on another service's module"
   },
   {
    "id": "go-pub-dynamic",
@@ -301,7 +301,7 @@
    "service": "orders",
    "label": "ambiguous",
    "critical": true,
-   "note": "Çalışma anında belirlenen konu; çözülemedi olarak raporlanmalı"
+   "note": "Topic set at run time; must be reported as unresolved"
   },
   {
    "id": "go-http-dynamic",
@@ -310,7 +310,7 @@
    "service": "orders",
    "label": "ambiguous",
    "critical": true,
-   "note": "Çalışma anında belirlenen URL; çözülemedi olarak raporlanmalı"
+   "note": "URL set at run time; must be reported as unresolved"
   },
   {
    "id": "go-decoy-string",
@@ -319,7 +319,7 @@
    "service": "orders",
    "label": "negative",
    "target": "urn:acc:Decoy:v1",
-   "note": "Metin içindeki çağrı görünümü"
+   "note": "Looks like a call inside a string"
   },
   {
    "id": "go-decoy-comment",
@@ -328,7 +328,7 @@
    "service": "orders",
    "label": "negative",
    "target": "urn:acc:Commented:v1",
-   "note": "Yorum satırındaki çağrı"
+   "note": "Call in a comment"
   },
   {
    "id": "go-decoy-shadow",
@@ -337,7 +337,7 @@
    "service": "orders",
    "label": "negative",
    "target": "urn:acc:Shadowed:v1",
-   "note": "Aynı adlı yerel fonksiyon veya nesne"
+   "note": "Local function or object with the same name"
   },
   {
    "id": "go-sub-literal",
@@ -357,7 +357,7 @@
    "label": "positive",
    "target": "urn:acc:OrderPlaced:v1",
    "critical": true,
-   "note": "İkinci konuya abonelik"
+   "note": "Subscription to the second topic"
   },
   {
    "id": "java-pub-literal",
@@ -377,7 +377,7 @@
    "label": "positive",
    "target": "urn:acc:OrderPlaced:v1",
    "critical": true,
-   "note": "Aynı dosyadaki sabit konu"
+   "note": "Constant topic in the same file"
   },
   {
    "id": "java-http-literal",
@@ -387,7 +387,7 @@
    "label": "positive",
    "target": "shipping.acc",
    "critical": true,
-   "note": "Sabit URL ile HTTP çağrısı"
+   "note": "HTTP call with a constant URL"
   },
   {
    "id": "java-import-shipping",
@@ -396,7 +396,7 @@
    "service": "orders",
    "label": "positive",
    "target": "acc.shipping.Rates",
-   "note": "Başka servisin modülüne bağımlılık"
+   "note": "Dependency on another service's module"
   },
   {
    "id": "java-pub-dynamic",
@@ -405,7 +405,7 @@
    "service": "orders",
    "label": "ambiguous",
    "critical": true,
-   "note": "Çalışma anında belirlenen konu; çözülemedi olarak raporlanmalı"
+   "note": "Topic set at run time; must be reported as unresolved"
   },
   {
    "id": "java-http-dynamic",
@@ -414,7 +414,7 @@
    "service": "orders",
    "label": "ambiguous",
    "critical": true,
-   "note": "Çalışma anında belirlenen URL; çözülemedi olarak raporlanmalı"
+   "note": "URL set at run time; must be reported as unresolved"
   },
   {
    "id": "java-decoy-string",
@@ -423,7 +423,7 @@
    "service": "orders",
    "label": "negative",
    "target": "urn:acc:Decoy:v1",
-   "note": "Metin içindeki çağrı görünümü"
+   "note": "Looks like a call inside a string"
   },
   {
    "id": "java-decoy-comment",
@@ -432,7 +432,7 @@
    "service": "orders",
    "label": "negative",
    "target": "urn:acc:Commented:v1",
-   "note": "Yorum satırındaki çağrı"
+   "note": "Call in a comment"
   },
   {
    "id": "java-decoy-shadow",
@@ -441,7 +441,7 @@
    "service": "orders",
    "label": "negative",
    "target": "urn:acc:Shadowed:v1",
-   "note": "Aynı adlı yerel fonksiyon veya nesne"
+   "note": "Local function or object with the same name"
   },
   {
    "id": "java-sub-literal",
@@ -461,7 +461,7 @@
    "label": "positive",
    "target": "urn:acc:OrderPlaced:v1",
    "critical": true,
-   "note": "İkinci konuya abonelik"
+   "note": "Subscription to the second topic"
   },
   {
    "id": "cs-pub-literal",
@@ -471,7 +471,7 @@
    "label": "positive",
    "target": "rabbitmq:[\"acc\",\"order.shipped\"]",
    "critical": true,
-   "note": "RabbitMQ yayını, sabit metin yönlendirme anahtarı"
+   "note": "RabbitMQ publish with a literal routing key"
   },
   {
    "id": "cs-pub-constant",
@@ -481,7 +481,7 @@
    "label": "positive",
    "target": "rabbitmq:[\"acc\",\"order.created\"]",
    "critical": true,
-   "note": "Sınıf sabiti yönlendirme anahtarı"
+   "note": "Routing key from a class constant"
   },
   {
    "id": "cs-pub-masstransit",
@@ -491,7 +491,7 @@
    "label": "positive",
    "target": "urn:acc:OrderPlaced:v1",
    "critical": true,
-   "note": "MassTransit ileti türü ve konu eşlemesi"
+   "note": "MassTransit message type and topic mapping"
   },
   {
    "id": "cs-http-literal",
@@ -501,7 +501,7 @@
    "label": "positive",
    "target": "shipping.acc",
    "critical": true,
-   "note": "Sabit URL ile HTTP çağrısı"
+   "note": "HTTP call with a constant URL"
   },
   {
    "id": "cs-import-shipping",
@@ -510,7 +510,7 @@
    "service": "orders",
    "label": "positive",
    "target": "Acc.Shipping",
-   "note": "Başka servisin modülüne bağımlılık"
+   "note": "Dependency on another service's module"
   },
   {
    "id": "cs-pub-dynamic",
@@ -519,7 +519,7 @@
    "service": "orders",
    "label": "ambiguous",
    "critical": true,
-   "note": "Çalışma anında belirlenen konu; çözülemedi olarak raporlanmalı"
+   "note": "Topic set at run time; must be reported as unresolved"
   },
   {
    "id": "cs-http-dynamic",
@@ -528,7 +528,7 @@
    "service": "orders",
    "label": "ambiguous",
    "critical": true,
-   "note": "Çalışma anında belirlenen URL; çözülemedi olarak raporlanmalı"
+   "note": "URL set at run time; must be reported as unresolved"
   },
   {
    "id": "cs-decoy-string",
@@ -537,7 +537,7 @@
    "service": "orders",
    "label": "negative",
    "target": "urn:acc:Decoy:v1",
-   "note": "Metin içindeki çağrı görünümü"
+   "note": "Looks like a call inside a string"
   },
   {
    "id": "cs-decoy-comment",
@@ -546,7 +546,7 @@
    "service": "orders",
    "label": "negative",
    "target": "urn:acc:Commented:v1",
-   "note": "Yorum satırındaki çağrı"
+   "note": "Call in a comment"
   },
   {
    "id": "cs-sub-rabbit",
@@ -556,7 +556,7 @@
    "label": "positive",
    "target": "rabbitmq:[\"acc\",\"order.shipped\"]",
    "critical": true,
-   "note": "Kuyruk bağlaması üzerinden abonelik"
+   "note": "Subscription through a queue binding"
   },
   {
    "id": "cs-sub-direct",
@@ -565,7 +565,7 @@
    "service": "shipping",
    "label": "positive",
    "target": "rabbitmq:[\"\",\"shipping\"]",
-   "note": "Varsayılan exchange ile doğrudan kuyruk"
+   "note": "Direct queue on the default exchange"
   },
   {
    "id": "cs-sub-masstransit",
@@ -575,7 +575,7 @@
    "label": "positive",
    "target": "urn:acc:OrderPlaced:v1",
    "critical": true,
-   "note": "IConsumer<T> aboneliği"
+   "note": "IConsumer<T> subscription"
   },
   {
    "id": "rust-pub-literal",
@@ -595,7 +595,7 @@
    "label": "positive",
    "target": "urn:acc:OrderPlaced:v1",
    "critical": true,
-   "note": "Aynı dosyadaki sabit konu"
+   "note": "Constant topic in the same file"
   },
   {
    "id": "rust-http-literal",
@@ -605,7 +605,7 @@
    "label": "positive",
    "target": "shipping.acc",
    "critical": true,
-   "note": "Sabit URL ile HTTP çağrısı"
+   "note": "HTTP call with a constant URL"
   },
   {
    "id": "rust-import-shipping",
@@ -614,7 +614,7 @@
    "service": "orders",
    "label": "positive",
    "target": "acc_shipping::rates",
-   "note": "Başka servisin modülüne bağımlılık"
+   "note": "Dependency on another service's module"
   },
   {
    "id": "rust-pub-dynamic",
@@ -623,7 +623,7 @@
    "service": "orders",
    "label": "ambiguous",
    "critical": true,
-   "note": "Çalışma anında belirlenen konu; çözülemedi olarak raporlanmalı"
+   "note": "Topic set at run time; must be reported as unresolved"
   },
   {
    "id": "rust-http-dynamic",
@@ -632,7 +632,7 @@
    "service": "orders",
    "label": "ambiguous",
    "critical": true,
-   "note": "Çalışma anında belirlenen URL; çözülemedi olarak raporlanmalı"
+   "note": "URL set at run time; must be reported as unresolved"
   },
   {
    "id": "rust-decoy-string",
@@ -641,7 +641,7 @@
    "service": "orders",
    "label": "negative",
    "target": "urn:acc:Decoy:v1",
-   "note": "Metin içindeki çağrı görünümü"
+   "note": "Looks like a call inside a string"
   },
   {
    "id": "rust-decoy-comment",
@@ -650,7 +650,7 @@
    "service": "orders",
    "label": "negative",
    "target": "urn:acc:Commented:v1",
-   "note": "Yorum satırındaki çağrı"
+   "note": "Call in a comment"
   },
   {
    "id": "rust-decoy-shadow",
@@ -659,7 +659,7 @@
    "service": "orders",
    "label": "negative",
    "target": "urn:acc:Shadowed:v1",
-   "note": "Aynı adlı yerel fonksiyon veya nesne"
+   "note": "Local function or object with the same name"
   },
   {
    "id": "rust-sub-literal",
@@ -679,7 +679,7 @@
    "label": "positive",
    "target": "urn:acc:OrderPlaced:v1",
    "critical": true,
-   "note": "İkinci konuya abonelik"
+   "note": "Subscription to the second topic"
   },
   {
    "id": "py-pub-reassigned",
@@ -688,7 +688,7 @@
    "service": "orders",
    "label": "ambiguous",
    "critical": true,
-   "note": "Yeniden atanan değişken; tek bir değere çözülmemeli, çözülemedi olarak raporlanmalı"
+   "note": "Reassigned variable; must not resolve to one value and must be reported as unresolved"
   },
   {
    "id": "py-pub-imported-constant",
@@ -697,7 +697,7 @@
    "service": "orders",
    "label": "ambiguous",
    "critical": true,
-   "note": "Başka modülden gelen sabit henüz çözülmüyor; çözülemedi olarak raporlanmalı"
+   "note": "A constant from another module is not resolved yet; must be reported as unresolved"
   },
   {
    "id": "py-import-topics",
@@ -706,7 +706,7 @@
    "service": "orders",
    "label": "positive",
    "target": "acc.topics",
-   "note": "Fonksiyon içi içe aktarma"
+   "note": "Import inside a function"
   },
   {
    "id": "ts-pub-let",
@@ -715,7 +715,7 @@
    "service": "orders",
    "label": "ambiguous",
    "critical": true,
-   "note": "Yeniden atanan değişken; tek bir değere çözülmemeli, çözülemedi olarak raporlanmalı"
+   "note": "Reassigned variable; must not resolve to one value and must be reported as unresolved"
   },
   {
    "id": "go-pub-var",
@@ -724,7 +724,7 @@
    "service": "orders",
    "label": "ambiguous",
    "critical": true,
-   "note": "Yeniden atanan değişken; tek bir değere çözülmemeli, çözülemedi olarak raporlanmalı"
+   "note": "Reassigned variable; must not resolve to one value and must be reported as unresolved"
   },
   {
    "id": "py-custom-emit",
@@ -732,7 +732,7 @@
    "kind": "event-publish",
    "service": "orders",
    "label": "positive",
-   "note": "Yapılandırılmış şirket SDK'sı, adla içe aktarılan fonksiyon",
+   "note": "Configured company SDK, function imported by name",
    "target": "urn:acc:OrderShipped:v1",
    "critical": true
   },
@@ -742,7 +742,7 @@
    "kind": "event-publish",
    "service": "orders",
    "label": "positive",
-   "note": "Modül takma adı ve topic anahtar sözcüğü",
+   "note": "Module alias and topic keyword",
    "target": "urn:acc:OrderPacked:v1",
    "critical": true
   },
@@ -752,7 +752,7 @@
    "kind": "event-publish",
    "service": "orders",
    "label": "positive",
-   "note": "Yapılandırılmış istemci sınıfının örneği",
+   "note": "Instance of a configured client class",
    "target": "urn:acc:OrderBilled:v1",
    "critical": true
   },
@@ -762,7 +762,7 @@
    "kind": "event-publish",
    "service": "orders",
    "label": "ambiguous",
-   "note": "İstemci çağrısında dinamik konu",
+   "note": "Dynamic topic in a client call",
    "critical": true
   },
   {
@@ -771,7 +771,7 @@
    "kind": "event-publish",
    "service": "orders",
    "label": "negative",
-   "note": "Aynı adlı metot, istemci değil",
+   "note": "Method with the same name, not a client",
    "target": "urn:acc:NotAClient:v1"
   },
   {
@@ -790,7 +790,7 @@
    "kind": "event-subscribe",
    "service": "shipping",
    "label": "positive",
-   "note": "Konu listesinin ikinci öğesi",
+   "note": "Second item of the topic list",
    "target": "urn:acc:OrderPacked:v1",
    "critical": true
   },
@@ -800,7 +800,7 @@
    "kind": "event-subscribe",
    "service": "shipping",
    "label": "positive",
-   "note": "Yapılandırılmış dekoratör",
+   "note": "Configured decorator",
    "target": "urn:acc:OrderShipped:v1",
    "critical": true
   },
@@ -810,7 +810,7 @@
    "kind": "event-publish",
    "service": "orders",
    "label": "positive",
-   "note": "Yapılandırılmış şirket SDK'sı",
+   "note": "Configured company SDK",
    "target": "urn:acc:OrderShipped:v1",
    "critical": true
   },
@@ -820,7 +820,7 @@
    "kind": "event-publish",
    "service": "orders",
    "label": "positive",
-   "note": "Nesne içindeki topic özelliği, ad alanı içe aktarma",
+   "note": "Topic property in an object, namespace import",
    "target": "urn:acc:OrderBilled:v1",
    "critical": true
   },
@@ -830,7 +830,7 @@
    "kind": "event-publish",
    "service": "orders",
    "label": "ambiguous",
-   "note": "Nesne içinde dinamik konu",
+   "note": "Dynamic topic in an object",
    "critical": true
   },
   {
@@ -839,7 +839,7 @@
    "kind": "event-publish",
    "service": "orders",
    "label": "negative",
-   "note": "Yerel nesnenin aynı adlı metodu",
+   "note": "Method with the same name on a local object",
    "target": "urn:acc:NotAClient:v1"
   },
   {
@@ -848,7 +848,7 @@
    "kind": "event-subscribe",
    "service": "shipping",
    "label": "positive",
-   "note": "Varsayılan içe aktarmanın metodu",
+   "note": "Method of a default import",
    "target": "urn:acc:OrderShipped:v1",
    "critical": true
   },
@@ -858,7 +858,7 @@
    "kind": "event-subscribe",
    "service": "shipping",
    "label": "positive",
-   "note": "Nesne içindeki topic ile abonelik",
+   "note": "Subscription with a topic in an object",
    "target": "urn:acc:OrderBilled:v1",
    "critical": true
   },
@@ -868,7 +868,7 @@
    "kind": "event-publish",
    "service": "orders",
    "label": "positive",
-   "note": "Yapılandırılmış Go paketi, takma adlı",
+   "note": "Configured Go package, aliased",
    "target": "urn:acc:OrderShipped:v1",
    "critical": true
   },
@@ -887,7 +887,7 @@
    "kind": "event-subscribe",
    "service": "shipping",
    "label": "positive",
-   "note": "Yapılandırılmış Go paketi, varsayılan ad",
+   "note": "Configured Go package, default name",
    "target": "urn:acc:OrderShipped:v1",
    "critical": true
   },
@@ -909,7 +909,7 @@
    "label": "positive",
    "target": "urn:acc:OrderPlaced:v1",
    "critical": true,
-   "note": "Dosya düzeyindeki const val konu"
+   "note": "File-level const val topic"
   },
   {
    "language": "kotlin",
@@ -919,7 +919,7 @@
    "label": "positive",
    "target": "shipping.acc",
    "critical": true,
-   "note": "Sabit URL ile HTTP çağrısı"
+   "note": "HTTP call with a constant URL"
   },
   {
    "language": "kotlin",
@@ -928,7 +928,7 @@
    "service": "orders",
    "label": "positive",
    "target": "shipping.acc",
-   "note": "Şablonlu URL; ana makine sabit kısımdan"
+   "note": "Templated URL; host from the constant part"
   },
   {
    "language": "kotlin",
@@ -937,7 +937,7 @@
    "service": "orders",
    "label": "positive",
    "target": "billing",
-   "note": "@FeignClient(name) keşif adı"
+   "note": "@FeignClient(name) discovery name"
   },
   {
    "language": "kotlin",
@@ -946,7 +946,7 @@
    "service": "orders",
    "label": "positive",
    "target": "acc.shipping.Rates",
-   "note": "Başka servisin modülüne bağımlılık"
+   "note": "Dependency on another service's module"
   },
   {
    "language": "kotlin",
@@ -955,7 +955,7 @@
    "service": "orders",
    "label": "ambiguous",
    "critical": true,
-   "note": "Parametreden gelen konu; çözülemedi olarak raporlanmalı"
+   "note": "Topic from a parameter; must be reported as unresolved"
   },
   {
    "language": "kotlin",
@@ -964,7 +964,7 @@
    "service": "orders",
    "label": "ambiguous",
    "critical": true,
-   "note": "Şablonla kurulan konu; çözülemedi olarak raporlanmalı"
+   "note": "Topic built from a template; must be reported as unresolved"
   },
   {
    "language": "kotlin",
@@ -973,7 +973,7 @@
    "service": "orders",
    "label": "ambiguous",
    "critical": true,
-   "note": "Parametreden gelen URL; çözülemedi olarak raporlanmalı"
+   "note": "URL from a parameter; must be reported as unresolved"
   },
   {
    "language": "kotlin",
@@ -982,7 +982,7 @@
    "service": "orders",
    "label": "negative",
    "target": "urn:acc:Decoy:v1",
-   "note": "Ham metin içindeki çağrı görünümü"
+   "note": "Looks like a call inside a raw string"
   },
   {
    "language": "kotlin",
@@ -991,7 +991,7 @@
    "service": "orders",
    "label": "negative",
    "target": "urn:acc:Commented:v1",
-   "note": "Yorum satırındaki çağrı"
+   "note": "Call in a comment"
   },
   {
    "language": "kotlin",
@@ -1000,7 +1000,7 @@
    "service": "orders",
    "label": "negative",
    "target": "urn:acc:Nested:v1",
-   "note": "İç içe blok yorumdaki çağrı"
+   "note": "Call in a nested block comment"
   },
   {
    "language": "kotlin",
@@ -1009,7 +1009,7 @@
    "service": "orders",
    "label": "negative",
    "target": "urn:acc:Shadowed:v1",
-   "note": "Aynı adlı yerel nesne"
+   "note": "Local object with the same name"
   },
   {
    "language": "kotlin",
@@ -1019,7 +1019,7 @@
    "label": "positive",
    "target": "urn:acc:OrderCreated:v1",
    "critical": true,
-   "note": "Dizi içinde sabit metin abonelik"
+   "note": "Subscription with a literal in an array"
   },
   {
    "language": "kotlin",
@@ -1029,7 +1029,7 @@
    "label": "positive",
    "target": "urn:acc:OrderPlaced:v1",
    "critical": true,
-   "note": "object içindeki const val ile abonelik"
+   "note": "Subscription with a const val inside an object"
   }
  ],
  "api": {
@@ -1052,7 +1052,7 @@
     "change": "optional-add",
     "breaking": false,
     "critical": false,
-    "note": "İsteğe bağlı yeni alan geriye uyumludur"
+    "note": "A new optional field is backward compatible"
    },
    {
     "id": "api-proto-rename",
@@ -1061,7 +1061,7 @@
     "change": "rename",
     "breaking": true,
     "critical": true,
-    "note": "Ad değişikliği JSON ve üretilen kodu bozar"
+    "note": "A rename breaks JSON and generated code"
    },
    {
     "id": "api-proto-type",
@@ -1070,7 +1070,7 @@
     "change": "type-change",
     "breaking": true,
     "critical": true,
-    "note": "Alan türü değişti"
+    "note": "Field type changed"
    },
    {
     "id": "api-openapi-remove",
@@ -1079,7 +1079,7 @@
     "change": "remove",
     "breaking": true,
     "critical": true,
-    "note": "Yanıt alanı silindi"
+    "note": "Response field removed"
    },
    {
     "id": "api-openapi-add",
@@ -1088,7 +1088,7 @@
     "change": "optional-add",
     "breaking": false,
     "critical": false,
-    "note": "İsteğe bağlı yanıt alanı ve sorgu parametresi"
+    "note": "Optional response field and query parameter"
    },
    {
     "id": "api-openapi-rename",
@@ -1097,7 +1097,7 @@
     "change": "rename",
     "breaking": true,
     "critical": true,
-    "note": "Yanıt alanının adı değişti"
+    "note": "Response field renamed"
    },
    {
     "id": "api-openapi-required",
@@ -1106,7 +1106,7 @@
     "change": "now-required",
     "breaking": true,
     "critical": true,
-    "note": "İsteğe bağlı parametre zorunlu oldu"
+    "note": "Optional parameter became required"
    },
    {
     "id": "api-graphql-remove",
@@ -1124,7 +1124,7 @@
     "change": "optional-add",
     "breaking": false,
     "critical": false,
-    "note": "Boş olabilir yeni alan geriye uyumludur"
+    "note": "A new nullable field is backward compatible"
    },
    {
     "id": "api-graphql-rename",
@@ -1133,7 +1133,7 @@
     "change": "rename",
     "breaking": true,
     "critical": true,
-    "note": "Alanın adı değişti"
+    "note": "Field renamed"
    }
   ]
  },

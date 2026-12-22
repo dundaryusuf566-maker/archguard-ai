@@ -12,7 +12,7 @@ python pilot.py scope owner "Ad Soyad"
 
 python pilot.py baseline start currency
 # Dosyaları elle incele: hangi servisler etkileniyor, önce hangi ekibe haber verilmeli?
-python pilot.py baseline answer currency --services billing,invoice --team Faturalama --note "..."
+python pilot.py baseline answer currency --services billing,invoice --team Billing --note "..."
 
 python pilot.py run
 python pilot.py compare

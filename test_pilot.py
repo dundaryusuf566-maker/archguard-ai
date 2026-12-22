@@ -69,7 +69,7 @@ class PilotTests(unittest.TestCase):
         pilot.SCOPE.write_text(json.dumps(self.scope()), encoding="utf-8")
         with patch("builtins.print"):
             pilot.baseline_start("currency")
-            pilot.baseline_answer("currency", "billing,invoice", "Faturalama", "")
+            pilot.baseline_answer("currency", "billing,invoice", "Billing", "")
             code = pilot.run(list(pilot.SCENARIOS))
         rows = pilot.state()["runs"][-1]["rows"]
         broken = [r for r in rows if r["actual"].get("exit") not in (0, 1) and r["scenario"] != "outage"]
@@ -112,7 +112,7 @@ class PilotTests(unittest.TestCase):
             data = pilot.state()
             data["runs"].append(dict(at=int(time.time()) + 1, rows=[dict(scenario="currency")]))
             pilot.save(data)
-            pilot.baseline_answer("currency", "billing", "Faturalama", "")
+            pilot.baseline_answer("currency", "billing", "Billing", "")
             self.assertTrue(pilot.state()["baseline"]["currency"]["primed"])
             self.assertEqual(pilot.main(["scope", "owner", "Ad Soyad"]), 2)  # no scope yet
             pilot.main(["scope", "init"])

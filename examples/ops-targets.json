@@ -1,24 +1,24 @@
 {
  "version": 1,
  "rationale": [
-  "Pilot ihtiyacı: PR sonucu, Bitbucket hattı başladıktan birkaç dakika içinde yorum olarak görünmeli. Analiz adımı bu sürenin küçük bir parçası olmalı; 400 servisli bir çalışma alanında soğuk tarama 30 saniyeyi geçmemeli.",
-  "Sıcak tarama aynı commit'in önbellekten okunmasıdır; soğuk taramadan belirgin biçimde hızlı olmalı, yoksa önbellek işe yaramıyor demektir.",
-  "Bellek: Bitbucket'ın varsayılan 1x adımı 4 GB verir ve aynı adımda Go ve Node araçları da çalışır. Analiz 512 MiB altında kalmalı.",
-  "İlk ölçüm (bulut geliştirme ortamı, Linux, 3 tekrar) aşağıda. Windows'ta Git süreç başlatması daha yavaş olduğundan hedefler bu ölçümün yaklaşık 10 katı pay bırakır. Windows'taki ilk ölçüm gelince hedefler yeniden değerlendirilecek."
+  "Pilot need: the pull request result should appear as a comment within a few minutes of the Bitbucket pipeline starting. The analysis step should be a small part of that; a cold scan of a workspace with 400 services should stay under 30 seconds.",
+  "A warm scan reads the same commit from the cache; it must be clearly faster than a cold scan, or the cache does not help.",
+  "Memory: Bitbucket's default 1x step has 4 GB, and the Go and Node tools run in the same step. The analysis should stay under 512 MiB.",
+  "The first measurement (cloud development environment, Linux, 3 runs) is below. Git starts more slowly on Windows, so the targets leave about 10 times this measurement. They will be reviewed after the first Windows measurement."
  ],
  "firstMeasurement": {
-  "where": "bulut geliştirme ortamı · Linux · Python 3.13 · 20 Aralık 2026",
+  "where": "cloud development environment · Linux · Python 3.13 · 20 December 2026",
   "small": {"coldP95Ms": 327, "warmP95Ms": 215},
   "medium": {"coldP95Ms": 465, "warmP95Ms": 235},
   "large": {"coldP95Ms": 1199, "warmP95Ms": 295},
-  "memory": "tracemalloc ile 29–33 MiB (yalnızca Python ayırması)"
+  "memory": "29–33 MiB with tracemalloc (Python allocations only)"
  },
  "windowsMeasurement": {
-  "where": "Windows 11 · Python 3.13 · 5 tekrar · psutil RSS · 20 Aralık 2026",
+  "where": "Windows 11 · Python 3.13 · 5 runs · psutil RSS · 20 December 2026",
   "small": {"coldP95Ms": 843, "warmP95Ms": 513, "peakMiB": 40.2},
   "medium": {"coldP95Ms": 3079, "warmP95Ms": 547, "peakMiB": 41.9},
   "large": {"coldP95Ms": 10161, "warmP95Ms": 623, "peakMiB": 43.9},
-  "review": "Hedefler değiştirilmedi. Soğuk taramada ortanca ile P95 arasında büyük fark var (büyük: 4,1 sn ortanca, 10,2 sn P95); ilk çalıştırmalar disk ve Git önbelleği ısınmadan yavaş. Büyük boyutta soğuk P95 hedefin üçte biri, bellek hedefin onda birinin altında. Sıcak tarama soğuktan 6–16 kat hızlı; önbellek işe yarıyor."
+  "review": "The targets were not changed. In a cold scan the median and P95 differ widely (large: 4.1 s median, 10.2 s P95); the first runs are slow before the disk and Git caches warm up. At the large size, cold P95 is a third of the target and memory is under a tenth of it. A warm scan is 6–16 times faster than a cold one; the cache works."
  },
  "sizes": {
   "small": {"coldP95Ms": 5000, "warmP95Ms": 3000, "peakMiB": 512},

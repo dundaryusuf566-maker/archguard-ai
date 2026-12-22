@@ -1,5 +1,7 @@
 # Aşama 8.7 · Yerel PR simülasyonu
 
+English: [docs/en/Automation-Guide.md](../docs/en/Automation-Guide.md)
+
 Canlı gönderim kapalı. Aşağıdaki testler geçici bir Git deposu oluşturur.
 Go, TypeScript ve Python analizleri gerçek dosyalar üzerinde çalışır.
 Bitbucket rapor servisi, Forge yorum istemcisi ve Jira yanıtları simüle edilir.

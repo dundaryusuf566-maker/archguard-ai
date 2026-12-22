@@ -171,7 +171,7 @@ kaydından gelir. Katalogda olmayan servis `Sahipsiz` olarak sayılır. API kök
 
 ```json
 "exceptions": [{"id": "EX-1", "rule": "AG-LAYER", "consumer": "payments", "provider": "invoice",
-                "owner": "Ödemeler", "expires": "2027-03-31", "reason": "Fatura API geçişi sürüyor",
+                "owner": "Payments", "expires": "2027-03-31", "reason": "Fatura API geçişi sürüyor",
                 "ticket": "KAN-42"}]
 ```
 
@@ -483,8 +483,8 @@ Sıralama dosyadaki sırayı izler. Her adım bir Git sürüm grubunu temsil ede
 | Sürüm | Uyum | Uyumsuz bağlantı | Döngüdeki servis |
 |---|---:|---:|---:|
 | Başlangıç | 100 | 0 | 0 |
-| Raporlama çağrısı | 40 | 3 | 3 |
-| Faturalama entegrasyonu | 33,33 | 4 | 3 |
+| Reporting call | 40 | 3 | 3 |
+| Billing integration | 33,33 | 4 | 3 |
 | Hedef | 80 | 1 | 0 |
 
 - **Uyum** tüm çözümlenen bağlantılar içindeki kurala uygun bağlantı yüzdesidir. Bağlantı yoksa puan hesaplanmaz. Döngü sayacında her servis bir kez sayılır. Sahiplik, takımı bilinen servislerin toplam servis sayısına oranıdır.

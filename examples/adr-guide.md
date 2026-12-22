@@ -1,5 +1,7 @@
 # Mimari karar denetimi
 
+English: [docs/en/ADR-Guide.md](../docs/en/ADR-Guide.md)
+
 Varsayılan PR ve dosya analizi [ADR-017](ADR-017.md) kopyasını kullanır.
 Bu kopya Confluence ile kendiliğinden eşitlenmez.
 

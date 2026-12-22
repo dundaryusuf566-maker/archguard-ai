@@ -15,13 +15,14 @@ Start with the [README](../../README.md). Every guide here has a Turkish origina
 | [PR validation](PR-Validation.md) · [Incident guide](Incident-Guide.md) · [Support](Support.md) | Operations |
 | [Ownership](Ownership.md) · [Contract repair](Contract-Repair.md) | Review order; restoring required fields |
 | [Production readiness](Production-Readiness.md) · [Scale testing](Scale-Testing.md) · [Pilot](Pilot-Guide.md) | Verification |
+| [Jira project page](../../jira-graph/README.md) · [ADR check](ADR-Guide.md) · [Rovo agent](Rovo-Guide.md) · [Automation](Automation-Guide.md) | Atlassian apps |
+| [Dashboard](Dashboard-Guide.md) | Every view of the local dashboard |
 | [Release decision](Release-Decision.md) · [Staged rollout](Staged-Rollout.md) · [Demo](Demo-PR.md) · [Demo video](Demo-Video.md) | Release |
 
 ## Still in Turkish only
 
 Said plainly, so nobody is surprised:
 
-- **Dashboard guide:** `examples/dashboard-guide.md`. The dashboard itself opens in English and can be switched to Turkish.
-- **Retention categories** in `examples/retention.json`: configuration labels you can edit; shown as written.
-- **Atlassian guides** (`jira-graph/README.md`, `examples/rovo-guide.md`, `examples/adr-guide.md`, `examples/automation-guide.md`): translated together with the live Jira/Confluence/Rovo trial. The screens they describe are in English.
 - **History:** `CHANGELOG.md`, `docs/Yol-Haritasi.md` (roadmap) and `examples/quality-audit.md` (an early quality report) are records of what happened; they are not rewritten.
+- **Measurement notes:** the notes in `examples/real-repos.json` were frozen with the expected lists before each run. The results are in [English](Real-Repository-Measurement.md).
+- **The sample decision** `examples/ADR-017.md` and the drafts in `examples/adr-eval.json`: the draft check reads Turkish sentences (known limitation C1).

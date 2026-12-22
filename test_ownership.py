@@ -20,7 +20,7 @@ class OwnershipTest(unittest.TestCase):
                   "pullRequest":{"repo":"archguard-ai-pilot/archguard-ai","number":3,"build":22},
                   "alerts":{"teams":[{"team":"wrong"}]}, "architecture":{"after":{}, "introduced":[]},
                   "result":"FAILED"}
-        self.assertEqual(prepare(report,self.catalog)["alerts"]["teams"][0]["team"],"Faturalama")
+        self.assertEqual(prepare(report,self.catalog)["alerts"]["teams"][0]["team"],"Billing")
         with self.assertRaises(ValueError):
             prepare(dict(report, result="PASSED"), self.catalog)
     def test_alert_priorities_and_architecture(self):
@@ -60,13 +60,13 @@ class OwnershipTest(unittest.TestCase):
         findings = [finding({"billing": 3, "invoice": 2}), finding({"billing": 1, "ledger": 3})]
         plan = review_plan(findings, self.catalog)
         self.assertEqual(plan, review_plan(findings[::-1], self.catalog))
-        self.assertEqual(plan["sources"], [{"service": "payments", "team": "Ödemeler"}])
+        self.assertEqual(plan["sources"], [{"service": "payments", "team": "Payments"}])
         billing, accounting = plan["teams"]
-        self.assertEqual((billing["team"], billing["priority"]), ("Faturalama", 100))
+        self.assertEqual((billing["team"], billing["priority"]), ("Billing", 100))
         self.assertEqual([s["score"] for s in billing["services"]], [100, 55])
         self.assertEqual(accounting["services"][0]["points"], {"distance": 25, "criticality": 40})
         text = summary(findings, plan)
-        self.assertEqual(text.count("Faturalama"), 1)
+        self.assertEqual(text.count("Billing"), 1)
         self.assertIn("olası 3. derece, 25+40=65", text)
         self.assertNotIn("refunds", text)
 

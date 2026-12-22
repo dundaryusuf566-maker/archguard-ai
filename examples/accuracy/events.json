@@ -2,7 +2,7 @@
   "version": 1,
   "sdks": [
     {"id": "acme-python", "language": "python", "module": "acme.bus", "publish": ["emit"], "subscribe": ["on"],
-     "topicKeyword": "topic", "note": "Şirket içi olay kütüphanesi (örnek)"},
+     "topicKeyword": "topic", "note": "In-house event library (example)"},
     {"id": "confluent-producer", "language": "python", "client": "confluent_kafka.Producer", "publish": ["produce"],
      "topicKeyword": "topic"},
     {"id": "confluent-consumer", "language": "python", "client": "confluent_kafka.Consumer", "subscribe": ["subscribe"],

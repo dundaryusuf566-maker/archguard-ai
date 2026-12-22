@@ -26,7 +26,7 @@ const page = (nodes, next = null) => ({data: {atlassianTeamsBySpace: {
 
 test('curated query sends only current project ARI and cursor, deduplicates by ID', async () => {
   let calls = 0;
-  const team = {id: ari, displayName: 'Faturalama'};
+  const team = {id: ari, displayName: 'Billing'};
   const teams = await linkedTeams(context, async (query, variables) => {
     assert.match(query, /atlassianTeamsBySpace/);
     assert.match(query, /first: 25,/);
@@ -36,7 +36,7 @@ test('curated query sends only current project ARI and cursor, deduplicates by I
     return ++calls === 1 ? page([team], 'next') : page([team]);
   });
   assert.equal(calls, 2);
-  assert.deepEqual([...teams], [[ari, 'Faturalama']]);
+  assert.deepEqual([...teams], [[ari, 'Billing']]);
 });
 
 test('page limit errors are explicit and do not leak raw server messages', async () => {

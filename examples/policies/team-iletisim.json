@@ -3,10 +3,10 @@
   "id": "team-iletisim",
   "scope": {
     "level": "team",
-    "name": "İletişim"
+    "name": "Communications"
   },
   "defaults": {
-    "owner": "İletişim",
+    "owner": "Communications",
     "severity": "warning"
   },
   "rules": [
@@ -16,7 +16,7 @@
       "from": "notifications",
       "to": "ledger",
       "enforcement": "advisory",
-      "rationale": "Bildirimler muhasebe kayıtlarını doğrudan okumamalı; raporlama özetini kullanmalı."
+      "rationale": "Notifications must not read accounting records directly; use the reporting summary."
     }
   ]
 }

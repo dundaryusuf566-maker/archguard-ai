@@ -1,5 +1,5 @@
 {
- "_not": "15.0.1: PR yorumu yalnızca bu depolarda yazılır. Kimlik ve ad birlikte eşleşmeli. GitHub kimliği 20 Aralık 2026'da GitHub API'den okundu. GitLab projesi henüz yok; id null iken GitLab olayları reddedilir.",
+ "_not": "15.0.1: pull request comments are written only in these repositories. Id and name must match together. The GitHub id was read from the GitHub API on 20 December 2026. There is no GitLab project yet; GitLab events are refused while id is null.",
  "github": {"repository": "dundaryusuf566-maker/archguard-ai", "id": 1504541106},
  "gitlab": {"repository": null, "id": null}
 }

@@ -3,7 +3,7 @@
  "phase": "local",
  "repository": "archguard-ai-pilot/archguard-ai · in the first round only the local examples under examples/",
  "decision": "ADR-017 §3 · the required fields of PaymentCompleted v1 are kept within the same version",
- "team": "Faturalama",
+ "team": "Billing",
  "owner": "",
  "allowed": ["local analysis", "preview", "rehearsal"],
  "forbidden": ["PR comment", "Jira card", "notification", "Rovo", "Confluence read", "Confluence write"],

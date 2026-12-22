@@ -1,4 +1,4 @@
 [
-  {"label": "Raporlama çağrısı", "refs": {"accounting": "loop"}},
-  {"label": "Faturalama entegrasyonu", "refs": {"accounting": "billing"}}
+  {"label": "Reporting call", "refs": {"accounting": "loop"}},
+  {"label": "Billing integration", "refs": {"accounting": "billing"}}
 ]

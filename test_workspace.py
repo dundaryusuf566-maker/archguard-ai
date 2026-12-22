@@ -40,7 +40,7 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(item["producers"][0]["repository"], "checkout")
         self.assertEqual(item["consumers"][0]["file"], "accounting/python/invoice/consumer.py")
         self.assertEqual(report["workspace"]["crossRepositoryEdges"], 4)
-        self.assertEqual(report["workspace"]["services"]["reporting"]["team"], "Veri")
+        self.assertEqual(report["workspace"]["services"]["reporting"]["team"], "Data")
         self.assertNotIn(str(self.root), json.dumps(report))
         self.assertEqual(report["workspace"]["cache"], dict(misses=4, reused=4, hits=0))
         client = self.root / "analytics/ts/viewer/listener.ts"
@@ -152,7 +152,7 @@ class WorkspaceConfigTest(unittest.TestCase):
         policy = {"layers": {"frontend": "web", "ledger": "accounting"}, "allows": {"web": [], "accounting": []},
                   "forbidden": []}
         catalog = {"frontend": {"team": "Web", "criticality": "standard"},
-                   "ledger": {"team": "Muhasebe", "criticality": "critical"}}
+                   "ledger": {"team": "Accounting", "criticality": "critical"}}
         with contextlib.redirect_stdout(io.StringIO()):
             report = analyze(manifest, policy, catalog)
         self.assertEqual(report["result"], "FAILED")

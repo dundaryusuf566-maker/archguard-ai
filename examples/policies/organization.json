@@ -5,7 +5,7 @@
     "level": "organization",
     "name": "ArchGuard Pilot"
   },
-  "title": "Pilot kuruluş mimari politikası",
+  "title": "Pilot organization architecture policy",
   "defaults": {
     "owner": "Platform Mimarisi"
   },
@@ -45,21 +45,21 @@
       "to": "billing",
       "severity": "error",
       "enforcement": "mandatory",
-      "rationale": "Bildirim servisi faturalama verisini olaylar üzerinden almalı; doğrudan bağlantı iki teslim akışını birbirine kilitler.",
-      "owner": "İletişim"
+      "rationale": "The notification service must get billing data through events; a direct link ties the two delivery flows together.",
+      "owner": "Communications"
     }
   ],
   "checks": {
     "layer": {
-      "rationale": "Servisler yalnızca kendi katmanına izin verilen katmanlara bağımlı olabilir.",
+      "rationale": "Services may depend only on the layers allowed for their own layer.",
       "severity": "error"
     },
     "cycle": {
-      "rationale": "Döngüler bağımsız dağıtımı engeller.",
+      "rationale": "Cycles prevent independent deployment.",
       "severity": "error"
     },
     "unmapped": {
-      "rationale": "Katmanı bilinmeyen servis denetlenemez; kapsam eksikliği sessizce geçmemeli.",
+      "rationale": "A service without a layer cannot be checked; missing coverage must not pass silently.",
       "severity": "warning"
     }
   },

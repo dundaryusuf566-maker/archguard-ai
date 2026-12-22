@@ -57,9 +57,9 @@ class CurrencyChainTest(unittest.TestCase):
             finding = next(f for f in packet["findings"] if f["type"] == "contract")
             self.assertEqual(finding["status"], "new")
             chain = {c["service"]: (c["degree"], c["path"], c["team"]) for c in finding["impact"]}
-            self.assertEqual(chain["billing"], (1, ["payments", "billing"], "Faturalama"))
+            self.assertEqual(chain["billing"], (1, ["payments", "billing"], "Billing"))
             self.assertEqual(chain["notifications"],
-                             (4, ["payments", "billing", "invoice", "ledger", "notifications"], "İletişim"))
+                             (4, ["payments", "billing", "invoice", "ledger", "notifications"], "Communications"))
             consumer = next(e for e in finding["evidence"] if e["role"] == "tüketici")
             self.assertEqual((consumer["file"], consumer["state"]), ("examples/consumers/billing/invoice-handler.ts", "ok"))
             self.assertIn("currency", consumer["excerpt"])

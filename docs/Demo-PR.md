@@ -10,7 +10,7 @@ python archguard.py examples/published.json examples/proposed.json --consumers e
 
 **2. ArchGuard ne diyor.** Sonuç başarısız: ADR-017 §3'e göre yayımlanmış bir sürümün zorunlu alanı aynı sürümde kaldırılamaz. `billing` servisi `currency` alanını doğrudan okuyor (`examples/consumers/billing/invoice-handler.ts:4`). Zincirleme olarak `invoice`, `reporting`, `ledger` ve `notifications` etkilenebilir.
 
-**3. Kime haber verilir.** Öncelik sırası yakınlık ve kritikliğe göre: önce Faturalama (billing doğrudan, kritik), sonra Muhasebe, Veri ve İletişim. Sahibi katalogda olmayan bir servis hiçbir ekibe gönderilmez, incelenecekler listesine düşer.
+**3. Kime haber verilir.** Öncelik sırası yakınlık ve kritikliğe göre: önce Billing (billing doğrudan, kritik), sonra Accounting, Data ve Communications. Sahibi katalogda olmayan bir servis hiçbir ekibe gönderilmez, incelenecekler listesine düşer.
 
 **4. Ne önerilir.** Alanı geri ekle ya da `v2` olarak yeni sürüm yayımla. Düzeltme önizlemesi ve kanıt satırları inceleme sayfasında: `python tools/project.py demo`.
 

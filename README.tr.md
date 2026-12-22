@@ -91,7 +91,7 @@ Linux ve macOS üzerinde gerekirse `python` yerine `python3` kullanın. Komutlar
 
 ```powershell
 python review.py lab-local/payment.json --repo . --catalog examples/services.json --html-out lab-local/Review.html --markdown-out lab-local/review.md
-python review.py feedback add --store lab-local/feedback.jsonl --finding C-fe955679b5 --verdict true-issue --reason "Faturalama currency alanını okuyor" --reviewer ayse --review-by 2027-01-31
+python review.py feedback add --store lab-local/feedback.jsonl --finding C-fe955679b5 --verdict true-issue --reason "Billing currency alanını okuyor" --reviewer ayse --review-by 2027-01-31
 ```
 
 İnceleme paketi yeni ihlalleri mevcut borçtan ayırır ve önerilen inceleme sırasını gösterir. Her bulgudan sabit commit'teki kanıt satırına, karar belgesine, etkilenen ekiplere ve düzeltme önerisine ulaşılır. [Ayrıntılar](examples/architecture-guide.md#geliştirici-incelemesi)

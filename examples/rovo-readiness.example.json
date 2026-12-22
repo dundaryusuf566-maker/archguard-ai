@@ -1,5 +1,5 @@
 {
- "_not": "Örnek şablon. lab-local/rovo-readiness.json olarak kopyalayın; yalnızca doğrulanmış bilgileri true yapın.",
+ "_not": "Example template. Copy it to lab-local/rovo-readiness.json; set only verified details to true.",
  "site": "archguard-ai-lab.atlassian.net",
  "rovoEnabled": null,
  "creditsChecked": null,

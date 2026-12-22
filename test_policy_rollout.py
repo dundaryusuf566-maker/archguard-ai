@@ -41,7 +41,7 @@ def without_forbid():
 
 def exception(**fields):
     return dict({"id": "EX-1", "rule": "AG-LAYER", "consumer": "payments", "provider": "invoice",
-                 "owner": "Ödemeler", "expires": "2027-03-31", "reason": "Fatura API geçişi sürüyor"}, **fields)
+                 "owner": "Payments", "expires": "2027-03-31", "reason": "Fatura API geçişi sürüyor"}, **fields)
 
 
 def findings(result):
@@ -59,13 +59,13 @@ class PreviewTest(unittest.TestCase):
         self.assertEqual([(v["rule"], v["ruleId"]) for v in result["introduced"]], [("forbidden", FORBID)])
         self.assertEqual(result["resolved"], [])
         self.assertEqual(result["unchanged"], 1)
-        self.assertEqual(result["teams"], {"İletişim": {"introduced": 1, "resolved": 0, "waived": 0}})
+        self.assertEqual(result["teams"], {"Communications": {"introduced": 1, "resolved": 0, "waived": 0}})
         self.assertEqual(result["services"]["notifications"]["introduced"], 1)
         self.assertEqual(result["candidate"]["digest"], policy.content_digest(ORG))
         self.assertEqual(result["score"], {"current": 66.67, "candidate": 33.33})
         reverse = policy.preview(SCANS, ORG, without_forbid(), CATALOG)
         self.assertEqual([v["ruleId"] for v in reverse["resolved"]], [FORBID])
-        self.assertTrue(any("Takım İletişim" in line for line in policy.preview_lines(result)))
+        self.assertTrue(any("Takım Communications" in line for line in policy.preview_lines(result)))
 
     def test_severity_change_and_waiver_are_reported_separately(self):
         candidate = copy.deepcopy(ORG)
@@ -74,7 +74,7 @@ class PreviewTest(unittest.TestCase):
         result = policy.preview(SCANS, ORG, candidate, CATALOG)
         self.assertEqual([(v["consumer"], v["exception"]["id"]) for v in result["waived"]], [("payments", "EX-1")])
         self.assertEqual(result["resolved"], [])
-        self.assertEqual(result["teams"]["Ödemeler"]["waived"], 1)
+        self.assertEqual(result["teams"]["Payments"]["waived"], 1)
         candidate["exceptions"] = []
         changed = policy.preview(SCANS, ORG, candidate)["severityChanges"]
         self.assertEqual([(c["before"]["severity"], c["after"]["severity"]) for c in changed], [("error", "critical")])
@@ -106,7 +106,7 @@ class PreviewTest(unittest.TestCase):
             candidate["rules"].append({"id": "AG-FORBID-invoice-reporting", "type": "forbidden",
                                        "from": "invoice", "to": "reporting", "rationale": "Örnek aday kural"})
             candidate["exceptions"] = [exception(id="EX-HTTP", consumer="invoice", provider="reporting",
-                                                 owner="Faturalama")]
+                                                 owner="Billing")]
             path = Path(tmp, "candidate.json")
             path.write_text(json.dumps(candidate, ensure_ascii=False), encoding="utf-8")
             if shutil.which("git") is None:

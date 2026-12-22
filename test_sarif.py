@@ -58,7 +58,7 @@ class SarifTests(unittest.TestCase):
         for result in run["results"]:
             self.assertEqual(run["tool"]["driver"]["rules"][result["ruleIndex"]]["id"], result["ruleId"])
         rule = next(r for r in run["tool"]["driver"]["rules"] if r["id"] == "AG-LAYER")
-        self.assertIn("katman", rule["fullDescription"]["text"])
+        self.assertIn("layers allowed", rule["fullDescription"]["text"])
 
     def test_fingerprints_are_stable_and_clean_report_is_empty(self):
         first, again = sarif.convert(self.layers, ROOT), sarif.convert(self.layers, ROOT)

@@ -8,6 +8,7 @@
 
 # Belgeler
 + README.md
++ README.en.md
 + README.tr.md
 + docs/en/*.md
 + .mailmap

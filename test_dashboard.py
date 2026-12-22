@@ -429,7 +429,7 @@ for(const [edges,expected] of cases){
                 for i, (source, target, kind) in enumerate([("billing", "ledger", "import"),
                     ("ledger", "billing", "import"), ("reporting", "billing", "import")], 1)])],
                 json.loads((examples / "architecture.json").read_bytes()))),
-            alerts=dict(teams=[dict(team="Faturalama", priority=100, risk="P1",
+            alerts=dict(teams=[dict(team="Billing", priority=100, risk="P1",
                 services=[dict(service="billing", score=100, evidence=["invoice.ts"])])]))
         with mock.patch.dict("os.environ", {"ARCHGUARD_LANG": "en"}):
             build([report], self.output, architecture=examples / "architecture.json",

@@ -97,7 +97,7 @@ See the [policy guide](docs/en/Policy-Guide.md): layers, rules, severities, scop
 | Browser dashboard and HTML impact map (language list and light/dark theme in the header) | ✓ | ✓ |
 | HTML pages of the review, accuracy, health, scale and readiness reports | ✓ | ✓ |
 | Forge comment, Jira page and Rovo agent | no | ✓ |
-| Atlassian guides, roadmap and change history | ✓ | not yet |
+| Roadmap and change history | ✓ | not yet |
 
 Messages live in `locales/en.messages.json` (2,054 messages, Python and browser pages together). The tests fail if a message in the code has no English, if placeholders differ, or if Turkish text in Python, in the browser scripts or in HTML written by Python is left outside the catalog (regular expressions and stored values are skipped on purpose and marked in the code). A browser test opens every dashboard page and the impact map in English and fails on Turkish text. A page shows the language it was built in (`ARCHGUARD_LANG`); the header list switches the dashboard and impact map between Turkish and English in the browser. Texts that came from the analysis itself (finding descriptions inside the report) stay in the language of the run. Your own data (service, team and contract names, labels in your examples) is never translated.
 

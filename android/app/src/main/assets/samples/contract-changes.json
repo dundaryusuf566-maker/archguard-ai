@@ -230,12 +230,12 @@
     "sources": [
       {
         "service": "payments",
-        "team": "Ödemeler"
+        "team": "Payments"
       }
     ],
     "teams": [
       {
-        "team": "Faturalama",
+        "team": "Billing",
         "priority": 100,
         "services": [
           {
@@ -261,7 +261,7 @@
         ]
       },
       {
-        "team": "Muhasebe",
+        "team": "Accounting",
         "priority": 65,
         "services": [
           {
@@ -277,7 +277,7 @@
         ]
       },
       {
-        "team": "Veri",
+        "team": "Data",
         "priority": 35,
         "services": [
           {
@@ -293,7 +293,7 @@
         ]
       },
       {
-        "team": "İletişim",
+        "team": "Communications",
         "priority": 15,
         "services": [
           {
@@ -318,12 +318,12 @@
     "sources": [
       {
         "service": "payments",
-        "team": "Ödemeler"
+        "team": "Payments"
       }
     ],
     "teams": [
       {
-        "team": "Faturalama",
+        "team": "Billing",
         "priority": 100,
         "services": [
           {
@@ -358,7 +358,7 @@
         "risk": "P1"
       },
       {
-        "team": "Muhasebe",
+        "team": "Accounting",
         "priority": 65,
         "services": [
           {
@@ -379,7 +379,7 @@
         "risk": "P2"
       },
       {
-        "team": "Veri",
+        "team": "Data",
         "priority": 35,
         "services": [
           {
@@ -400,7 +400,7 @@
         "risk": "P3"
       },
       {
-        "team": "İletişim",
+        "team": "Communications",
         "priority": 15,
         "services": [
           {

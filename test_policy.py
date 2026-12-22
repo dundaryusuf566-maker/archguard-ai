@@ -78,7 +78,7 @@ class SchemaTest(unittest.TestCase):
         result = erosion.inspect(scan(*EDGES), ORG)
         by_rule = {v["rule"]: v for v in result["violations"]}
         self.assertEqual(by_rule["forbidden"]["ruleId"], "AG-FORBID-notifications-billing")
-        self.assertEqual(by_rule["forbidden"]["owner"], "İletişim")
+        self.assertEqual(by_rule["forbidden"]["owner"], "Communications")
         self.assertIn("rationale", by_rule["forbidden"])
         self.assertEqual(by_rule["layer"]["ruleId"], "AG-LAYER")
         self.assertEqual(by_rule["unmapped"]["severity"], "warning")

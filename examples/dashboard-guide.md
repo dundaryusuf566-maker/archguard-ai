@@ -1,5 +1,7 @@
 # ArchGuard AI yerel paneli
 
+English: [docs/en/Dashboard-Guide.md](../docs/en/Dashboard-Guide.md)
+
 Proje kökünden çalıştırın. Bağımlılık ve takım görünümleri için analiz sırasında hem `--architecture` hem `--catalog` kullanın.
 
 ```powershell
@@ -65,7 +67,7 @@ Bunlar tasarım varsayımlarıdır. Puana yeni bileşenin ek bağımlılıkları
 
 ## Yönetici özeti
 
-Genel bakıştan **Yönetici özeti** düğmesini veya aynı adlı sekmeyi açın. Örnek `drift.json` raporunda bağımlılık uyumu 100'den 28,57'ye düşer. Beş uyumsuz bağlantı yedi mimari ihlal üretir. Faturalama ve Muhasebe P1 önceliğindedir.
+Genel bakıştan **Yönetici özeti** düğmesini veya aynı adlı sekmeyi açın. Örnek `drift.json` raporunda bağımlılık uyumu 100'den 28,57'ye düşer. Beş uyumsuz bağlantı yedi mimari ihlal üretir. Billing ve Accounting P1 önceliğindedir.
 
 - **Mimari sağlık eğilimi** aynı PR'ın önceki ve sonraki durumunu gösterir. Açık ve yerel geçmişte saklanan raporlarda önceki sürümün tam commit kimliği ve mimari anlık görüntüsü eşleşirse zincir geriye doğru uzatılır. Belirsiz eşleşmede, döngüde veya eksik veride durur. Örnek raporlarla gerçek raporlar birbirine bağlanmaz. Kayıt tarihi analiz tarihi olarak kullanılmaz.
 - **Teknik borç göstergeleri** bulguları, uyumsuz bağlantıları ve inceleme gerektiren alanları ayrı sayar. Aynı bağlantı birden fazla bulgu üretebilir. Ortak veritabanı kullanımı tek başına ihlal sayılmaz.

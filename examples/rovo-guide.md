@@ -1,5 +1,7 @@
 # ArchGuard ADR ajanı
 
+English: [docs/en/Rovo-Guide.md](../docs/en/Rovo-Guide.md)
+
 Jira uygulamasına Confluence izni eklenmedi. GET eylemi veri yazmaz.
 Bitbucket pilot sayacı Rovo tüketimini ölçmez. Canlı denemeden önce Rovo
 erişimini, kredi durumunu ve geliştirme dağıtımını doğrulayın.

@@ -1,95 +1,55 @@
-# ArchGuard AI · Jira proje ekipleri
+# ArchGuard AI · Jira project page
 
-Bu ayrı Forge uygulaması, Bitbucket pilotunun izinlerini değiştirmeden
-Jira proje sayfasında bir ArchGuard raporunu incelemek içindir.
-Uygulama `ArchGuard AI Graph` olarak kayıtlıdır. Manifestteki kimlik Jira
-geliştirme uygulamasına aittir.
+Türkçe: [README.tr.md](README.tr.md)
 
-## Yerel kontrol
+This separate Forge app shows an ArchGuard report on a Jira project page, without changing the permissions of the Bitbucket pilot. It is registered as `ArchGuard AI Graph`; the id in the manifest belongs to this Jira app.
 
-Bu dizinde `npm ci`, `npm test` ve `npm run build` çalıştırın.
-Derlenen `static/app.js` dosyası Git'e dahil edilmez. Forge Bridge,
-Jira içinde çalışır. Bir tarayıcıda doğrudan `static/index.html` açmak
-Graph bağlantısı sağlamaz.
+| Forge module | Use |
+|---|---|
+| `jira:projectPage` | Impact report by team and service, team link check, Jira alert preview |
+| `rovo:agent` · `archguard-adr` | Drafts an architecture rule from a decision the user provides |
+| `action` · `draft-adr` | Read-only action the agent calls; returns a draft with an exact quote |
+| `function` | Handler of the action |
 
-## Test sitesinde doğrulama
+## Try it
 
-1. Kayıtlı uygulamada değişiklikleri `forge lint` ile doğrulayın.
-   Bitbucket uygulamasının kimliğini kullanmayın.
-2. Yalnızca onaylanmış Jira test sitesinde geliştirme ortamını kullanın.
-   Kuruluş yöneticisinin `read:graph:project:jira` ve
-   `read:graph:team:atlassian` kapsamlarını incelemesi gerekir.
-3. Jira projesinde katkıda bulunan takımları bağlayın. Teams profilindeki
-   takım kimliğini kullanın. Katalog sahibini kurum içinde ayrıca doğrulayın.
-4. [Servis kataloğunda](../examples/services.json) ilgili servisin `team` ve
-   `criticality` alanlarının yanına isteğe bağlı `teamAri` ekleyin.
-   Değer, listedeki tam `ari:cloud:identity::team/<uuid>` kimliğidir.
-   Aynı adlı ekipler isim üzerinden birleştirilmez. Örnek katalogda gerçek
-   ekip kimlikleri bulunmaz.
-5. [Analizi](../examples/ownership.md) yeni katalog ile yeniden çalıştırın.
-   JSON raporunu Jira sayfasında seçin veya yapıştırın ve **Verify the catalog
-   teams** düğmesine basın. Katalog kimliği görülebilen bir
-   ekip kimliği ile eşleştiğinde **Linked to the project** görünür. Bu, servis
-   sahipliğinin bağımsız teyidi değildir. Eşleşme bulunmaması da ekibin
-   var olmadığı anlamına gelmez.
+1. Install the app on a Jira Cloud site and open **ArchGuard AI** in a project.
+2. Under **Impact report**, choose an ArchGuard JSON report. A sample: [storefront.json](../android/app/src/main/assets/samples/storefront.json).
+3. The page lists the affected services with team, review priority and impact path. The file is processed in the browser.
 
-## Veri sınırı
+Writing Jira issues is limited to the pilot project (KAN) and the pilot repository; elsewhere the alerts are a local preview.
 
-Servisler, dosya yolları ve etki zincirleri rapordan gelir. Rapor tarayıcıda
-kalır. Katalog kontrolünde her benzersiz takım kimliği için bir
-`spacesByAtlassianTeam` sorgusu çalışır. En fazla beş takım ve takım başına
-25 alan denetlenir. Açık projenin tam kimliği aranır. İsteğe bağlı
-`atlassianTeamsBySpace` sorgusu proje kimliği ve sayfalama imlecini gönderir
-(en fazla beş sayfa). Bu sorgu test sitesinde teamsV2 403 hatası verdi.
-Katalog kontrolü ekip dizininin okunmasını gerektirmez. Yarım kalan
-sonuçlar kullanılmaz. Uygulama Graph'a servis veya bağımlılık yazmaz.
-Katalog kontrolü Jira kaydı oluşturmaz ve ekip verisini Bitbucket'a aktarmaz.
+## Local check
 
-## Jira etki uyarıları
+In this folder run `npm ci`, `npm test` and `npm run build`. The built `static/app.js` is not in Git. Forge Bridge works only inside Jira; opening `static/index.html` in a browser gives no Graph connection.
 
-Yerel raporlar uyarı önizlemesi içerir. Pilot PR için yalnızca güvenilir
-Bitbucket derlemesinden indirilen JSON dosyasını kullanın. Kaynak commit'i
-PR ile karşılaştırın. Ekip kimliklerini herkese açık kataloğa yazmadan
-eklemek için proje kökünde şu komutu çalıştırın.
+## Checking the team links
+
+1. Link the contributing teams to the Jira project. The app needs `read:graph:project:jira` and `read:graph:team:atlassian`; an organization admin should review them.
+2. In the [service catalog](../examples/services.json), add the optional `teamAri` next to `team` and `criticality`: the full `ari:cloud:identity::team/<uuid>` id. Teams with the same name are never merged by name. The sample catalog holds no real team id.
+3. Run the [analysis](../docs/en/Ownership.md) again with that catalog, choose the report on the page and press **Verify the catalog teams**. A match shows **Linked to the project**. This does not prove service ownership, and a missing match does not mean the team does not exist.
+
+## Data boundary
+
+Services, file paths and impact chains come from the report, and the report stays in the browser. The catalog check sends one `spacesByAtlassianTeam` query per team id: at most five teams and 25 spaces per team. The optional `atlassianTeamsBySpace` query sends the project id and a page cursor (at most five pages); on the test site it returned a teamsV2 403 error. Incomplete results are not used. The app writes nothing to the Graph.
+
+## Jira impact alerts
+
+Local reports include an alert preview. For a pilot pull request, use only the JSON file from the trusted Bitbucket build and compare its source commit with the pull request. To add team ids without writing them to the public catalog:
 
 ```powershell
 python prepare_alerts.py archguard.json lab-local/services.json lab-local/jira-report.json
 ```
 
-Her takımın en yüksek servis puanı önceliği belirler. Pilot eşikleri
-80 ve üzeri P1, 50–79 P2, diğerleri P3 olarak seçildi. Mimari ihlallerde
-bağımlılığı kuran servis doğrudan etkilenmiş sayılır. Kimliksiz takımlar
-önizlemede kalır. Puan başlık ve etikette yer alır. Jira öncelik alanını
-ve iş akışı durumunu değiştirmez.
+The highest service score of a team sets its priority: 80 and above P1, 50–79 P2, otherwise P3. The score appears in the title and a label; the Jira priority field and the workflow status do not change. Teams without an id stay in the preview.
 
-Yazma özelliği Jira okuma ve yazma kapsamları verilmiş kurulumu gerektirir.
-KAN projesinde raporu açın ve Jira değişikliklerini önizleyin. Ekip kimlikleri
-proje bağlantısıyla doğrulanır. Seçilen raporun takım, servis ve kanıt özeti
-onayla Jira'ya gönderilir. Uyarı kullanıcı hesabının izinleriyle oluşturulur.
-Tüm işlemler için ortak onay alınır. Yeni veya değiştirilmiş PR'lar rapor
-yüklenmeden otomatik gönderim başlatmaz.
+In the KAN project, open the report and preview the changes. After approval, the team, service and evidence summary is written to Jira with the user's own permissions. Matching uses the pilot repository, the pull request number and the team id. An older analysis is refused, and the same analysis is not applied twice. A fully passing analysis updates the title and labels of earlier alerts; a partial improvement closes nothing. Use comments for team notes. Do not send the same pull request from several tabs at once.
 
-Eşleştirme pilot deposu, PR numarası ve takım kimliğine dayanır. Eski analiz
-reddedilir, aynı analiz tekrar uygulanmaz. Tamamen geçen analiz önceki
-uyarıların başlık ve etiketini günceller. Kısmi iyileşme eski uyarıları
-kapatmaz. ArchGuard başlık, açıklama ve kendi etiketlerini yönetir. Ekip
-notları için yorumları kullanın. Aynı PR'ı eşzamanlı birden çok sekmeden
-göndermeyin. Jira arama indeksindeki gecikme ve bağımsız oturumlar arasında
-atomik tekillik garantisi yoktur. Kesinti halinde kayıtları kontrol edip
-önizlemeyi yenileyin.
+**Tried on 15 December 2026** (development version 3.0.0, KAN-1, Billing sample): the first report created one record, previewing it again proposed nothing, and the second analysis marked it resolved with the `ag-resolved` label. The workflow status did not change. This did not cover a real Bitbucket trigger or simultaneous sending.
 
-### Geliştirme doğrulaması
+## Catalog, impact drafts and repeated records
 
-15 Aralık 2026 tarihinde 3.0.0 geliştirme sürümünde KAN-1 üzerinde
-Billing örneği doğrulandı. İlk örnek rapor bir kayıt oluşturdu. Aynı rapor
-ikinci kez önizlendiğinde işlem önerilmedi. İkinci analiz başlığa
-“Çözüldü” (yeni sürümde “Resolved”) ve etiketlere `ag-resolved` ekledi. İş akışı durumu değişmedi.
-Deneme etiketi `ag-pilot-demo-86` gerçek PR etiketlerinden ayrıdır.
-Bu test gerçek Bitbucket tetikleyicisini veya eşzamanlı gönderimi kapsamaz.
-
-## 12.3 · Katalog, etki taslağı ve tekrarlanan kayıt
-
-**Katalog.** Her serviste benzersiz `id`, `repository`, `team` ve `criticality` bulunur. Henüz sahibi olmayan servis `"team": null` ile yazılır. Sahipsiz servis incelenecekler listesine girer ve hiçbir ekibe uyarı gönderilmez. Gerçek ekip kimlikleri paylaşılan kataloğa yazılmaz. Bu kimlikler yerel bir dosyada tutulur:
+**Catalog.** Every service has a unique `id`, `repository`, `team` and `criticality`. A service without an owner has `"team": null`; it goes on the review list and no team is alerted. Real team ids live in a local file:
 
 ```powershell
 # lab-local/team-ids.json → {"services": {"billing": "ari:cloud:identity::team/<uuid>"}}
@@ -97,29 +57,21 @@ python catalog.py check --team-ids lab-local/team-ids.json
 python prepare_alerts.py archguard.json examples/services.json lab-local/jira-report.json --team-ids lab-local/team-ids.json
 ```
 
-`catalog.py check`, paylaşılan örnek katalogda bir ekip kimliği bulursa hata verir. Aynı adı taşıyan iki ekip kimlikleriyle ayrı tutulur ve isimden birleştirilmez.
+`catalog.py check` fails if it finds a team id in the shared sample catalog.
 
-**Graph.** Proje ve takım sorgularında sayfalar sırayla izlenir. Tekrar eden imleç, sayfa sınırı ve izin hatası (`teamsV2 403`) açık bir hatayla durur. Eksik bir yanıt sahipliği doğrulanmış saymaz. Uygulama Graph'a hiçbir şey yazmaz. Kodda `mutation` bulunmadığı testle denetlenir, ve hiçbir akış ilişkilerin Graph'ta var olduğunu varsaymaz.
+**Graph.** Pages are followed in order. A repeated cursor, the page limit and a permission error (`teamsV2 403`) stop with a clear error. A test checks that the code holds no `mutation`.
 
-**Etki taslağı.** `python impact_draft.py archguard.json --team-ids lab-local/team-ids.json` her ekip için tek bir taslak üretir. Taslaktaki her servis, kanıtına göre üç sınıftan birine girer:
-- **doğrudan:** Servisin kodu değişen alanı okuyor ya da yasaklı bağımlılığı kendisi kuruyor.
-- **zincirleme:** Servise olaylar üzerinden ulaşılıyor ve zincirin her halkası kodda bulundu.
-- **varsayımsal:** Zincirin bir halkasının kod kanıtı yok. Bu sınıf yalnızca listelenir, ekibe gönderilmez.
+**Impact drafts.** `python impact_draft.py archguard.json --team-ids lab-local/team-ids.json` writes one draft per team. Each service falls into one of three classes:
+- **direct:** the code of the service reads the changed field, or makes the forbidden dependency itself.
+- **chained:** the service is reached through events, and every link of the chain was found in code.
+- **hypothetical:** one link has no code evidence. It is listed only, not sent to a team.
 
-Aynı döngü farklı servislerden başlayarak bulunduysa tek kez sayılır. Her kalem kuralı, nedeni, yolu, kanıtı ve önerilen sonraki adımı içerir. Taslak yalnızca ekip kimliği bağlı ve kanıtlı etkisi olan ekipler için "gönderilebilir" olur.
+A cycle found from several services counts once. A draft is sendable only for a team with a linked id and proven impact.
 
-**Tekrarlanan kayıt.** Her Jira kaydı depo, PR ve ekipten türetilen kararlı bir etiket taşır: `ag-rec-<PR>-<ekip>`. Aynı PR'ı yazan çalışanlar ortak bir kayıt defterini paylaşır. Bu defter üç işe yarar:
-- Aynı anda yalnızca bir çalışan yazar.
-- Oluşturulan kayıt kimlikleri saklanır. Böylece gecikmiş arama dizini bir kaydı gizleyemez.
-- Yanıtı gelmeyen bir oluşturma isteği unutulmaz. Kayıt, kararlı etiketiyle bulunana kadar yeniden oluşturulmaz.
+**Repeated records.** Every Jira record carries a stable label from the repository, pull request and team: `ag-rec-<PR>-<team>`. Workers for the same pull request share a ledger: only one writes at a time, created record ids are kept so a lagging search index cannot hide them, and a create whose answer was lost is not repeated until the record is found by its label.
 
-Otomasyon tek kilit dosyasıyla çalışır. Yarım kalan oluşturmayı, bir sonraki çalıştırmada aynı PR için uzlaştırır. Başka bir PR, bir kişi kontrol edene kadar bekler.
+**Approvals.** Creating a card sends notifications by the project's scheme, so it needs its own approval (`create` and `notify`). Updating a card (`update`) is a separate one. In automation they come from `approvals` in `automation.json`; on the Jira page, pressing the apply button after the preview is the approval. The client has no workflow transition call.
 
-**Onaylar.** Kart oluşturmak, projenin bildirim şemasına göre bildirim gönderir; bu yüzden ayrı bir onay gerekir (`create` ve `notify`). Kart güncellemek (`update`) de ayrı bir onaydır. Otomasyonda bu onaylar `automation.json` içindeki `approvals` alanından okunur. Jira sayfasında, önizlenen listeden sonra uygulama düğmesine basmak onay sayılır. İstemcide iş akışı geçişi yapan bir çağrı yoktur.
+`node jira-graph/test/kan-rehearsal.cjs` repeats the Billing trial locally, sends nothing, and writes `lab-local/kan-rehearsal.json`.
 
-`node jira-graph/test/kan-rehearsal.cjs` 15 Aralık'taki Billing denemesini yerelde tekrarlar ve sonucu `lab-local/kan-rehearsal.json` dosyasına yazar. Prova şu adımlardan geçer: onaysız gönderim reddedilir, kart oluşturulur, aynı rapor işlem üretmez, düzeltilmiş analiz kartı "Resolved" yapar ve `ag-resolved` etiketini ekler. Bu süreçte iş akışı durumu değişmez, geçiş çağrısı yapılmaz ve hiçbir şey gönderilmez.
-
-Atlassian belgeleri [hazır sorgular](https://developer.atlassian.com/platform/teamwork-graph/curated-queries/),
-[izinler](https://developer.atlassian.com/platform/teamwork-graph/scopes/) ve
-[kurulum kısıtları](https://developer.atlassian.com/platform/teamwork-graph/limitations-and-considerations/)
-hakkında ayrıntı verir.
+Atlassian documentation: [curated queries](https://developer.atlassian.com/platform/teamwork-graph/curated-queries/), [permissions](https://developer.atlassian.com/platform/teamwork-graph/scopes/), [limitations](https://developer.atlassian.com/platform/teamwork-graph/limitations-and-considerations/).

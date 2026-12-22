@@ -149,20 +149,20 @@ def budget(folder, check):
 def wrong_team(folder, check):
     report = {"findings": [{"contract": "urn:archguard:PaymentCompleted:v1", "field": "currency", "producers": [],
                             "impact": {"degree": {"billing": 1, "invoice": 2}}}]}
-    catalog = {"billing": {"team": "Ödemeler", "criticality": "critical"},       # wrong owner  # i18n: data
-               "invoice": {"team": "Faturalama", "criticality": "important"}}
+    catalog = {"billing": {"team": "Payments", "criticality": "critical"},       # wrong owner  # i18n: data
+               "invoice": {"team": "Billing", "criticality": "important"}}
     before = ownership.alert_plan(report, catalog)
     sent = {row["service"]: group["team"] for group in before["teams"] for row in group["services"]}
-    check(tr('hatalı katalog: billing uyarısı Ödemeler ekibine gidiyordu'), sent.get("billing") == "Ödemeler")
+    check(tr('hatalı katalog: billing uyarısı Payments ekibine gidiyordu'), sent.get("billing") == "Payments")
     held = dict(catalog, billing=dict(catalog["billing"], team=None))  # first response: hold the owner
     during = ownership.alert_plan(report, held)
     sent = {row["service"]: group["team"] for group in during["teams"] for row in group["services"]}
     check(tr('sahiplik askıya alınınca billing hiçbir ekibe gönderilmedi, incelemeye düştü'),
-          "billing" not in sent and "billing" in during["unowned"] and sent.get("invoice") == "Faturalama")
-    fixed = dict(catalog, billing=dict(catalog["billing"], team="Faturalama"))
+          "billing" not in sent and "billing" in during["unowned"] and sent.get("invoice") == "Billing")
+    fixed = dict(catalog, billing=dict(catalog["billing"], team="Billing"))
     after = ownership.alert_plan(report, fixed)
     groups = {group["team"]: [row["service"] for row in group["services"]] for group in after["teams"]}
-    check(tr('katalog düzeltilince iki servis tek Faturalama taslağında'), groups == {"Faturalama": ["billing", "invoice"]})
+    check(tr('katalog düzeltilince iki servis tek Billing taslağında'), groups == {"Billing": ["billing", "invoice"]})
 
 
 def alarms(check):

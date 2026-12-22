@@ -4,7 +4,7 @@
     python pilot.py scope check
     python pilot.py scope owner "Ad Soyad"
     python pilot.py baseline start currency            # shows the change only, starts the clock
-    python pilot.py baseline answer currency --services billing,invoice --team Faturalama [--note ...]
+    python pilot.py baseline answer currency --services billing,invoice --team Billing [--note ...]
     python pilot.py run [currency clean layer missing-team outage]
     python pilot.py compare                            # your answer next to the tool's
     python pilot.py member add NAME | member done NAME --setup ok|failed --explained "..."
@@ -81,7 +81,7 @@ SCENARIOS = {
         args=BASE + ["--catalog", EX + "services.json"],
         expect=dict(exit=1, findings={f"{CONTRACT}#currency"}, violations=set(),
                     impact={"billing", "invoice", "reporting", "ledger", "notifications"},
-                    direct={"billing"}, teams={"billing": "Faturalama"}, unowned=set()),
+                    direct={"billing"}, teams={"billing": "Billing"}, unowned=set()),
         brief=tr('PaymentCompleted v1 sözleşmesinde bir değişiklik var: examples/published.json (yayımlanmış) ve examples/proposed.json (önerilen). Üreticiler examples/producers, tüketiciler examples/consumers altında; servis sahipleri examples/services.json dosyasında. Bu değişiklikten hangi servisler etkilenir ve önce hangi ekibe haber verilmeli?')),
     "clean": dict(
         title=tr('temiz PR'),
@@ -95,7 +95,7 @@ SCENARIOS = {
                     violations={"layer billing>ledger", "layer ledger>payments", "cycle billing>ledger>billing",
                                 "cycle ledger>billing>ledger"},
                     impact={"billing", "ledger"}, direct={"billing", "ledger"},
-                    teams={"billing": "Faturalama", "ledger": "Muhasebe"}, unowned=set()),
+                    teams={"billing": "Billing", "ledger": "Accounting"}, unowned=set()),
         brief=tr('examples/multilang altındaki Go ve TypeScript servislerini examples/architecture.json katman politikasına göre inceleyin. Hangi servisler kuralı ihlal ediyor ve hangi ekipler sorumlu?')),
     "missing-team": dict(
         title=tr('eksik ekip'),
@@ -255,11 +255,11 @@ def _show(value):
 
 def _explain(name, actual):
     if name == "currency":
-        return (tr("Neden: currency zorunlu alanı kaldırıldı (ADR-017 §3). Etki: billing alanı doğrudan okuyor; invoice, reporting, ledger ve notifications zincirleme. Önce Faturalama'ya haber verilir."))
+        return (tr("Neden: currency zorunlu alanı kaldırıldı (ADR-017 §3). Etki: billing alanı doğrudan okuyor; invoice, reporting, ledger ve notifications zincirleme. Önce Billing'e haber verilir."))
     if name == "clean":
         return tr('Neden: sözleşme ve mimari değişmedi. Etki yok; bildirim yok.')
     if name == "layer":
-        return (tr('Neden: billing → ledger HTTP çağrısı ve ledger → payments içe aktarması katman kuralını, billing ↔ ledger döngüsü döngü kuralını ihlal ediyor. Sorumlular: Faturalama, Muhasebe.'))
+        return (tr('Neden: billing → ledger HTTP çağrısı ve ledger → payments içe aktarması katman kuralını, billing ↔ ledger döngüsü döngü kuralını ihlal ediyor. Sorumlular: Billing, Accounting.'))
     if name == "missing-team":
         return (tr("Neden: currency kaybı; ancak billing'in sahibi katalogda yok. billing hiçbir ekibe gönderilmedi, incelenecekler listesine düştü."))
     return ""

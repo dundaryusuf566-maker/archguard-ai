@@ -14,13 +14,13 @@ python pilot.py scope owner "First Last"
 
 python pilot.py baseline start currency
 # Review the files by hand: which services are affected, which team must be told first?
-python pilot.py baseline answer currency --services billing,invoice --team Faturalama --note "..."
+python pilot.py baseline answer currency --services billing,invoice --team Billing --note "..."
 
 python pilot.py run
 python pilot.py compare
 ```
 
-`baseline start layer` takes a measurement for the layer-violation scenario too. (`Faturalama` is the sample team name for Billing in `examples/services.json`.)
+`baseline start layer` takes a measurement for the layer-violation scenario too.
 
 ## Second member (when available)
 

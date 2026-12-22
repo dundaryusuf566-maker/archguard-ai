@@ -7,13 +7,13 @@ from ownership import alert_plan, review_plan
 
 TOPIC = "urn:acc:PaymentCompleted:v1"
 CATALOG = {
-    "payments": {"team": "Ödemeler", "criticality": "critical"},
-    "billing": {"team": "Faturalama", "criticality": "critical"},
-    "invoice": {"team": "Faturalama", "criticality": "important"},
-    "ledger": {"team": "Muhasebe", "criticality": "critical"},
-    "reporting": {"team": "Veri", "criticality": "standard"},
-    "audit": {"team": "Veri", "criticality": "important"},
-    "legacy-payments": {"team": "Eski Ödemeler", "criticality": "standard"},
+    "payments": {"team": "Payments", "criticality": "critical"},
+    "billing": {"team": "Billing", "criticality": "critical"},
+    "invoice": {"team": "Billing", "criticality": "important"},
+    "ledger": {"team": "Accounting", "criticality": "critical"},
+    "reporting": {"team": "Data", "criticality": "standard"},
+    "audit": {"team": "Data", "criticality": "important"},
+    "legacy-payments": {"team": "Old Payments", "criticality": "standard"},
 }
 
 
@@ -90,7 +90,7 @@ class ImpactChainTest(unittest.TestCase):
         plan = alert_plan({"findings": [item]}, CATALOG)
         self.assertEqual(wrong_team(plan, CATALOG), [])
         teams = {group["team"]: [row["service"] for row in group["services"]] for group in plan["teams"]}
-        self.assertEqual(teams, {"Faturalama": ["billing"], "Muhasebe": ["ledger"], "Veri": ["reporting"]})
+        self.assertEqual(teams, {"Billing": ["billing"], "Accounting": ["ledger"], "Data": ["reporting"]})
         # The check itself must catch a misrouted recommendation.
         plan["teams"][0]["services"].append(dict(plan["teams"][-1]["services"][0]))
         self.assertTrue(wrong_team(plan, CATALOG))
