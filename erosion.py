@@ -1,6 +1,7 @@
 """Directed service dependencies and shared database resources."""
 from i18n import N_, tr
 from collections import Counter, defaultdict, deque
+import re
 
 import policy as policies
 from blast_radius import event_graph
@@ -46,6 +47,8 @@ def resolve(scans, policy, sites):
     modules = sorted(policy.get("modules", {}), key=len, reverse=True)
     for scan in scans:
         for ref in scan.get("references", []):
+            if test_code(ref.get("file", "")):
+                continue
             kind, consumer, target = ref["kind"], ref["service"], ref["target"]
             location = {k: ref[k] for k in ("service", "file", "line", "repository") if k in ref}
             if not target:
@@ -86,7 +89,10 @@ def resolve(scans, policy, sites):
             else:
                 continue
             if consumer != provider:
-                sites[consumer, provider, kind, target].append({"caller": location})
+                hit = {"caller": location}
+                if isinstance(ref.get("config"), dict):  # the configuration line that made the link (config_links)
+                    hit["config"] = {k: ref["config"][k] for k in ("file", "line") if k in ref["config"]}
+                sites[consumer, provider, kind, target].append(hit)
     databases = [{"resource": name, "services": sorted(users),
                   "evidence": [s for service in sorted(users) for s in users[service]]}
                  for name, users in sorted(resources.items())]
@@ -127,9 +133,20 @@ def inspect(scans, policy):
     return result
 
 
+TEST_DIRS = {"test", "tests", "__tests__", "testdata", "e2e", "spec", "specs", "integration-tests", "integrationtests"}
+TEST_FILE = re.compile(r"(?:_test\.go|\.(?:test|spec)\.[cm]?[jt]sx?|^test_.*\.py|_test\.py|(?:Test|Tests|IT)\.(?:java|kt|cs))$")
+
+
+def test_code(path):
+    """A file of a test suite (src/test/..., tests/, *_test.go, *.spec.ts, test_*.py, *Tests.cs): a topic it
+    publishes or a service it calls is a fixture, not a link between deployed services (Tur 6b)."""
+    parts = str(path).replace("\\", "/").split("/")
+    return bool(set(p.lower() for p in parts[:-1]) & TEST_DIRS) or bool(TEST_FILE.search(parts[-1]))
+
+
 def _inspect(scans, policy):
-    publishers = [p for scan in scans for p in scan["publications"]]
-    listeners = [s for scan in scans for s in scan["subscriptions"]]
+    publishers = [p for scan in scans for p in scan["publications"] if not test_code(p.get("file", ""))]
+    listeners = [s for scan in scans for s in scan["subscriptions"] if not test_code(s.get("file", ""))]
     graph = event_graph(publishers, listeners)
     adjacency = defaultdict(set)
     sites = defaultdict(list)

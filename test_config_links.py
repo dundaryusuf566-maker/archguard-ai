@@ -133,6 +133,107 @@ class ConfigLinkTests(unittest.TestCase):
 
 
 
+class DeclaredServiceTest(unittest.TestCase):
+    """Tur 6b: a service the policy names but whose code is not scanned (a third-party daemon, C++ code)."""
+
+    def test_policy_service_without_code_is_a_link_target_by_exact_name_only(self):
+        if config_links.yaml_module() is None:
+            self.skipTest("PyYAML yok: python tools/project.py api")
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp).resolve()
+            write(base, "src/cart/app.py", 'import os\nFLAGS = os.getenv("FLAGD_HOST")\nRATES = os.getenv("CURRENCY_ADDR")\n')
+            write(base, "src/currency/server.cpp", "int main() { return 0; }\n")
+            write(base, "compose.yaml", """
+                services:
+                  cart:
+                    build: src/cart
+                    environment:
+                      FLAGD_HOST: flagd
+                      CURRENCY_ADDR: currency:7001
+                  flagd: {image: ghcr.io/open-feature/flagd}
+                """)
+            # C++ code makes currency a service even without a scanner for the language; flagd has no code.
+            plain = config_links.analyze([base / "src"], [base])
+            self.assertEqual({r["provider"] for r in plain["references"]}, {"currency"})
+            declared = config_links.analyze([base / "src"], [base], services=["cart", "currency", "flagd"])
+            self.assertEqual({r["provider"] for r in declared["references"]}, {"flagd", "currency"})
+            # Exact names only: "flag" is not a suffix match for a service that has no code.
+            only = config_links.analyze([base / "src"], [base], services=["cart", "flag"])
+            self.assertEqual({r["provider"] for r in only["references"]}, {"currency"})
+
+
+class PullRequestConfigTest(unittest.TestCase):
+    """Tur 6b: --config-root in PR mode reads the configuration of both revisions from Git objects."""
+
+    def setUp(self):
+        if config_links.yaml_module() is None:
+            self.skipTest("PyYAML yok: python tools/project.py api")
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.repo = Path(tmp.name).resolve()
+        self.git("init", "-b", "main")
+        write(self.repo, "src/frontend/app.py", 'import os\nCART = os.getenv("CART_URL")\nLEDGER = os.getenv("LEDGER_URL")\n')
+        write(self.repo, "src/cart/app.py", "def handler():\n    return 1\n")
+        write(self.repo, "src/ledger/app.py", "def handler():\n    return 1\n")
+        write(self.repo, "compose.yaml", """
+            services:
+              frontend:
+                build: src/frontend
+                environment:
+                  CART_URL: http://cart:8080
+              cart: {build: src/cart}
+              ledger: {build: src/ledger}
+            """)
+        self.policy = self.repo / "policy.json"
+        self.policy.write_text(json.dumps({"layers": {"frontend": "web", "cart": "domain", "ledger": "accounting"},
+                                           "allows": {"web": ["domain"], "domain": [], "accounting": []},
+                                           "forbidden": []}), encoding="utf-8")
+        self.commit()
+        self.git("checkout", "-b", "feature")
+        # The pull request changes no code: only the deployment now points LEDGER_URL at the ledger service.
+        compose = self.repo / "compose.yaml"
+        compose.write_text(compose.read_text(encoding="utf-8").replace(
+            "CART_URL: http://cart:8080", "CART_URL: http://cart:8080\n      LEDGER_URL: http://ledger:9090"),
+            encoding="utf-8")
+        self.commit()
+
+    def git(self, *args):
+        subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                        "-c", "commit.gpgsign=false", *args], cwd=self.repo, capture_output=True, check=True)
+
+    def commit(self):
+        self.git("add", "-A")
+        self.git("commit", "-m", "fixture")
+
+    def analyze(self, *options):
+        out = self.repo.parent / (self.repo.name + "-report.json")
+        run = subprocess.run([sys.executable, str(ROOT / "archguard.py"), "pr", "--base", "main",
+                              "--python-root", "src", "--architecture", str(self.policy), "--json-out", str(out),
+                              *options], cwd=self.repo, capture_output=True, text=True, encoding="utf-8", timeout=300)
+        self.addCleanup(out.unlink, missing_ok=True)
+        return run, (json.loads(out.read_text(encoding="utf-8")) if out.is_file() else None)
+
+    def test_a_link_added_only_in_configuration_fails_the_pull_request(self):
+        run, report = self.analyze("--config-root", ".")
+        self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+        introduced = report["architecture"]["introduced"]
+        self.assertEqual([(v["consumer"], v["provider"], v["rule"]) for v in introduced],
+                         [("frontend", "ledger", "layer")])
+        evidence, = introduced[0]["evidence"]
+        # Two-sided evidence, both repository-relative: the line that reads the variable, the line that sets it.
+        self.assertEqual(evidence["caller"], {"service": "frontend", "file": "src/frontend/app.py", "line": 3})
+        self.assertEqual(evidence["config"]["file"], "compose.yaml")
+        self.assertEqual(evidence["config"]["line"], 6)
+        self.assertIn("frontend", report["configLinks"]["aliases"].values())
+        before = {(e["consumer"], e["provider"]) for e in report["architecture"]["before"]["edges"]}
+        self.assertEqual(before, {("frontend", "cart")})
+
+    def test_without_configuration_the_link_stays_unseen(self):
+        run, report = self.analyze()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual(report["architecture"]["introduced"], [])
+
+
 class RedactTest(unittest.TestCase):
     def test_credentials_and_query_never_reach_the_report(self):
         import config_links

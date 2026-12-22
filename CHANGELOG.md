@@ -2,6 +2,15 @@
 
 ## Yayımlanmamış · 0.13.0-rc.1 sonrası
 
+### Tur 6b · Dinamik konular, PR kipinde yapılandırma ve yeni ayrılmış ölçüm
+
+- **Kafka ve RabbitMQ istemcileri** (`broker_links.py`): `--config-root` ile yaygın istemci kütüphanelerinin yayımla/abone ol çağrıları her dilde tanınıyor. Konu adı dizeden, aynı servisin herhangi bir dosyasındaki sabitten, ortam değişkeninden (önce dağıtım yapılandırması, sonra koddaki varsayılan) ya da Spring yer tutucusundan çözülüyor. Çözülemeyen ad tahmin edilmiyor, nedeniyle raporlanıyor.
+- **PR ve çalışma alanı kipi:** `archguard.py pr --config-root` iki sürümün yapılandırmasını Git nesnelerinden okuyor (checkout yok); çalışma alanı bildiriminde depo başına `"config"` kökü. Yalnızca yapılandırmayı değiştiren bir PR'ın açtığı yasak bağ artık yakalanıyor.
+- **İki taraflı kanıt:** yapılandırmadan gelen bağın ihlal kanıtında yapılandırma satırı da var (`evidence[].config`).
+- **Test kodu bağ sayılmıyor** (`src/test`, `tests/`, `*_test.go`, `*.spec.ts`, `test_*.py`, `*Tests.cs`); microservice-kafka'daki 4 sahte bağ kapandı.
+- **Servis tanıma:** C++, Elixir, Scala vb. kod da klasörü servis yapar; gizli klasörler taranmaz; politikada adı geçen ama kodu olmayan servis tam adıyla bağ hedefi olur.
+- **Ölçüm:** iki yeni ayrılmış depo (opentelemetry-demo, retail-store-sample-app), doğru listeler araç çalışmadan önce ayrı commit'le donduruldu. İlk çalıştırma: 36 bağın 20'si (%55,6), isabet %83,3 (ham 19/36; iki düzeltme `examples/real-repos.json` içinde gerekçeli). Düzeltmelerden sonra 22/36. Yedi geliştirme deposunda 75 bağın 69'u (%92,0). `real_repo_eval.py --role` eklendi. Ayrıntı: `docs/Gercek-Depo-Olcumu.md`; sınırlar K1a, K2, Y1, Y2 güncellendi.
+
 ### Tur 6 · Android görüntüleyici
 
 - **ArchGuard Görüntüleyici** (`android/`, Kotlin ve Jetpack Compose, Android 8.0+): ArchGuard JSON raporlarını salt okunur gösterir. Dosya seçiciden, paylaşım menüsünden veya "Birlikte aç" ile rapor açılır; iki örnek rapor gömülüdür. Ekranlar: telefondaki raporlar, genel bakış, sözleşme bulguları (etki yolu ve kaynak satırlarıyla), mimari ihlaller, takım öncelikleri. Türkçe ve İngilizce, açık ve koyu tema, TalkBack etiketleri, sistem yazı boyutu.

@@ -1,4 +1,63 @@
-# Gerçek depo ölçümü · Tur 1 (21 Aralık 2026)
+# Gerçek depo ölçümü · Tur 1 ve Tur 6b
+
+## Tur 6b · Konu adları, PR kipi ve yeni ayrılmış ölçüm (22 Aralık 2026)
+
+### Ayrılmış ölçüm (ilk ve ayarsız çalıştırma)
+
+İki yeni depo seçildi. Doğru bağ listeleri belgelerinden yazıldı ve araç bu depolarda hiç çalıştırılmadan, ayrı bir commit ile donduruldu (`5863d3b`). Sonra tek çalıştırma yapıldı:
+
+| Depo | Doğru bağ | Bulunan | Oran | İsabet |
+|---|---:|---:|---:|---:|
+| open-telemetry/opentelemetry-demo | 31 | 17 | %54,8 | %81,0 |
+| aws-containers/retail-store-sample-app | 5 | 3 | %60,0 | %100 |
+| **Toplam** | **36** | **20** | **%55,6** | **%83,3** |
+
+İlk çalıştırmanın ham sonucu 19/36 idi. Açıkça yapılan iki düzeltme:
+- opentelemetry-demo'da checkout → accounting bağı, ölçüm kuralının tersi yönde yazılmıştı. Olay bağında tüketici aboneyi, sağlayıcı yayımcıyı gösterir; geliştirme depolarında da böyle. Doğru listede accounting → checkout olarak düzeltildi.
+- Dondururken metne yazılan dışlama kuralı (ör. Kotlin ve Ruby servislerinin, load-generator'ın bağları sayılmaz) ölçüme uygulanmıyordu; `ignore` alanıyla uygulandı.
+
+Ayrıntı ve gerekçeler `examples/real-repos.json` dosyasında (`firstRun`, `corrections`).
+
+**Kaçanlar:**
+- flagd'ye 9 bağ: depoda kodu olmayan üçüncü taraf bir servis, dış bağımlılık sayılıyor. Politikada adıyla tanımlanırsa bağ sayılır.
+- currency'ye 2 bağ: C++ kodu servis sayılmıyordu; ilk çalıştırmadan sonra düzeltildi.
+- agent → frontend, load-generator → frontend-proxy, react-native-app → frontend-proxy: değişken genişletmeli `.env` değerleri ve mobil uygulamanın derleme anı yapılandırması.
+- retail-store'da ui → cart ve checkout → orders: adresler Helm şablonunda, Spring'in ortam değişkeni adı dönüşümüyle okunuyor; ayrıca ana makine adı çoğul (`carts`).
+
+**Beklenmeyen 4 bağ:**
+- 3'ü Compose `depends_on`; bu çoğu zaman yalnızca başlatma sırasıdır.
+- Biri (load-generator → agent) kodda ve `.env`'de gerçek, ama çizimde yok.
+
+İlk çalıştırmadan sonraki düzeltmelerle (C++ ve diğer dillerdeki klasörler servis sayılıyor) ayrılmış depolarda 22/36 (%61,1) bulunuyor. Bu sayı artık ayrılmış değil.
+
+### Geliştirme depoları
+
+İki yeni geliştirme deposu eklendi: ewolff/microservice-kafka (Spring Kafka) ve thangchung/go-coffeeshop (Go, RabbitMQ). Yedi geliştirme deposunda 75 bağın 69'u bulunuyor (%92,0), beklenmeyen bağ yok.
+- robot-shop'taki RabbitMQ kaçağı (dispatch → payment) kapandı.
+- microservice-kafka'da test kodundaki yayımlar 4 sahte bağ üretiyordu; test kodu artık bağ sayılmıyor.
+- go-coffeeshop'un 4 olay bağı hâlâ kaçıyor: konu, şirket içi bir sarmalayıcıya işlevsel seçeneklerle (`ExchangeName("...")`) veriliyor (bilinen sınır K1a).
+
+### Ne eklendi
+
+- **Kafka ve RabbitMQ istemcileri** (`broker_links.py`, `--config-root` ile):
+  - Kafka: confluent-kafka (Python, Go, .NET), kafka-python, aiokafka, kafkajs, sarama, kafka-go, Java istemcisi, Spring Kafka.
+  - RabbitMQ: pika, aio-pika, amqplib, amqp091-go, RabbitMQ.Client, Spring AMQP.
+  - İstemci nesnesinin nerede tutulduğuna bakılmaz.
+  - RabbitMQ'da exchange ve yönlendirme anahtarı, kuyruk ve bağlama (bind) C# tarayıcısıyla aynı kimlikle eşleşir; değişkene bildirilen kuyruk adı (`q.Name`) da izlenir.
+- **Konu adı çözümleme:** sırasıyla
+  - dize;
+  - aynı servisin herhangi bir dosyasındaki tek değerli sabit (Python, Go, TypeScript/JavaScript, Java, C#, Rust);
+  - ortam değişkeni: önce dağıtım yapılandırması, sonra koddaki varsayılan; değişkene atanmış okumalar dahil;
+  - Spring yer tutucusu (`application*.yml` / `.properties`).
+
+  Çözülemeyen ad `dynamic-topic`, `config-value-missing` ya da `ambiguous-constant` nedeniyle raporlanır.
+- **PR kipi:** `--config-root` artık `archguard.py pr` ile de çalışıyor. İki sürümün kaynak ve yapılandırma dosyaları Git nesnelerinden kopyalanır; hiçbir şey checkout edilmez ya da çalıştırılmaz. Yalnızca dağıtım yapılandırmasını değiştiren bir PR'ın açtığı yasak bağ yakalanır.
+- **Çalışma alanı kipi:** her depoya `"config"` kökü verilebilir (`"."` bütün depo). Bir deponun yapılandırması başka depodaki servise bağ kurabilir.
+- **İki taraflı kanıt:** yapılandırmadan gelen bağın ihlal kanıtı artık kod satırının yanında yapılandırma satırını da taşıyor (`evidence[].config`).
+- **Test kodu bağ sayılmıyor:** `src/test`, `tests/`, `*_test.go`, `*.spec.ts`, `test_*.py`, `*Tests.cs` vb.
+- **Diller ve servisler:** C++, Elixir, Scala gibi dillerdeki kod da klasörü servis yapar. Gizli klasörler (`.yarn`, `.github`) taranmaz. Politikada adı geçen, ama depoda kodu olmayan servis tam adıyla bağ hedefi olur.
+
+## Tur 1 (21 Aralık 2026)
 
 ArchGuard'ın yazılmadığı beş açık kaynak mikroservis deposunda, belgelenmiş servis bağlarının ne kadarını bulduğu ölçüldü. Depolar yalnızca okundu; hiçbirine yazılmadı. Ölçüm `python tools/real_repo_eval.py` ile tekrarlanır. Depolar, sabit commit'leri, lisansları ve doğru bağ listeleri `examples/real-repos.json` dosyasında; her listenin kaynağı da orada yazılı.
 
@@ -59,4 +118,4 @@ Bulunamayan hiçbir şey tahmin edilmez:
   - Yük üreticilerinin hedefi komut satırından ya da kabuk betiğinden geliyor.
   - robot-shop'ta payment ile dispatch arasındaki bağ bir RabbitMQ kuyruğu adı üzerinden kuruluyor. C# entegrasyon olayları dışındaki kuyruk ve konu adları henüz yapılandırmadan çözülmüyor.
 - **Çözülemeyen başvurular azalmadı.** Göreli yollarla yapılan HTTP çağrıları hâlâ "çözülemeyen başvuru" olarak raporlanıyor. Örnek: `GetAsync("api/catalog/items")`; temel adres başka bir projede kaydediliyor. Bunlar artık bağın kendisini gizlemiyor, çünkü bağ kayıt satırından bulunuyor.
-- **PR ve çalışma alanı kipi bu yeteneği henüz kullanmıyor.** `--config-root` şimdilik dosya kipinde çalışıyor (bilinen sınır Y2).
+- **PR ve çalışma alanı kipi bu yeteneği henüz kullanmıyordu.** `--config-root` yalnızca dosya kipinde çalışıyordu. Tur 6b'de kapandı (yukarıda).

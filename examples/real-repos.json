@@ -357,6 +357,79 @@
    }
   },
   {
+   "name": "microservice-kafka",
+   "url": "https://github.com/ewolff/microservice-kafka.git",
+   "commit": "103de22da497c631708f0541a0cad0e662d04aa5",
+   "license": "Apache-2.0",
+   "roots": {
+    "--java-root": "microservice-kafka"
+   },
+   "config": [
+    "microservice-kafka",
+    "docker"
+   ],
+   "source": "README: Order KafkaTemplate ile 'order' konusuna yazar; Shipment ve Invoicing @KafkaListener ile okur. Doğru bağlar araç çalıştırılmadan önce yazıldı (Tur 6b, konu adları için geliştirme deposu).",
+   "role": "geliştirme",
+   "truth": [
+    [
+     "microservice-kafka-shipping",
+     "microservice-kafka-order"
+    ],
+    [
+     "microservice-kafka-invoicing",
+     "microservice-kafka-order"
+    ]
+   ]
+  },
+  {
+   "name": "go-coffeeshop",
+   "url": "https://github.com/thangchung/go-coffeeshop.git",
+   "commit": "22d33190a0cf81630878e47bafae2de7c0abb783",
+   "license": "MIT",
+   "roots": {
+    "--producers": "cmd"
+   },
+   "config": [
+    "."
+   ],
+   "source": "docs/coffeeshop.svg (koreografi sagası çizimi): web → grpc-gateway (cmd/proxy), grpc-gateway → product ve counter, counter → product (gRPC); BaristaOrdered/KitchenOrdered olaylarını counter yayımlar, barista ve kitchen okur; BaristaOrderUpdated/KitchenOrderUpdated olaylarını barista ve kitchen yayımlar, counter okur. Servis adları cmd/ altındaki klasörler. Doğru bağlar araç çalıştırılmadan önce yazıldı (Tur 6b, RabbitMQ için geliştirme deposu).",
+   "role": "geliştirme",
+   "truth": [
+    [
+     "web",
+     "proxy"
+    ],
+    [
+     "proxy",
+     "product"
+    ],
+    [
+     "proxy",
+     "counter"
+    ],
+    [
+     "counter",
+     "product"
+    ],
+    [
+     "barista",
+     "counter"
+    ],
+    [
+     "kitchen",
+     "counter"
+    ],
+    [
+     "counter",
+     "barista"
+    ],
+    [
+     "counter",
+     "kitchen"
+    ]
+   ]
+  },
+  {
    "name": "opentelemetry-demo",
    "url": "https://github.com/open-telemetry/opentelemetry-demo.git",
    "commit": "281ff623a645a1dec9c7938d686b71f105255d8e",
@@ -373,7 +446,7 @@
     "."
    ],
    "source": "opentelemetry.io/docs/demo/architecture (mermaid servis çizimi, 22 Aralık 2026). Kural: tüketicinin kodu desteklenen bir dilde (Go, TypeScript/JavaScript, Python, Java, C#, Rust) olan servis→servis okları alındı. Kafka kuyruğu üzerinden checkout → accounting tek bağ sayıldı. Dışarıda: email ve fraud-detection (Ruby, Kotlin) çıkışlı oklar, checkout → fraud-detection (tüketici Kotlin), frontend-proxy (Envoy yapılandırması, kod değil) çıkışlı oklar, Internet, Valkey/PostgreSQL gibi altyapı.",
-   "role": "ayrılmış",
+   "role": "ayrılmış (ilk çalıştırması kayıtlı; sonraki düzeltmelerden sonra geliştirme sayılır)",
    "frozen": "2026-12-22, ArchGuard b4c9512 (Tur 6 sonrası), bu depolarda araç çalıştırılmadan önce",
    "truth": [
     [
@@ -433,8 +506,8 @@
      "email"
     ],
     [
-     "checkout",
-     "accounting"
+     "accounting",
+     "checkout"
     ],
     [
      "checkout",
@@ -500,7 +573,26 @@
      "react-native-app",
      "frontend-proxy"
     ]
-   ]
+   ],
+   "ignore": {
+    "consumers": [
+     "email",
+     "fraud-detection",
+     "frontend-proxy"
+    ]
+   },
+   "corrections": [
+    "22 Aralık 2026, ilk çalıştırmadan sonra: checkout → accounting yönü ölçüm kuralına göre accounting → checkout olarak düzeltildi (olay bağında tüketici aboneyi, sağlayıcı yayımcıyı gösterir; geliştirme depolarında da böyle, ör. robot-shop dispatch → payment). Bağın kendisi değişmedi.",
+    "22 Aralık 2026: dondururken yazılan dışlama kuralı (email, fraud-detection ve frontend-proxy çıkışlı oklar sayılmaz) ölçüme 'ignore' alanıyla uygulandı; önceden yalnızca metinde vardı. fraud-detection → checkout bağı araçça bulundu ve çizimde var, ama bu kural yüzünden sayılmadı."
+   ],
+   "firstRun": {
+    "date": "2026-12-22",
+    "truth": 31,
+    "found": 17,
+    "recall": 54.8,
+    "precision": 81.0,
+    "note": "Araç bu depoya göre ayarlanmadan ilk çalıştırma. Ham sonuç 16/31 (%51,6) ve isabet %72,7 idi; checkout → accounting bağı doğru listede ölçüm kuralının tersi yönde yazılmıştı ve dondururken yazılan dışlama kuralı ('ignore') henüz uygulanmıyordu, ikisi düzeltilince 17/31. Kaçanlar: flagd'ye 9 bağ (depoda kodu olmayan üçüncü taraf servis, dış bağımlılık sayıldı), currency'ye 2 bağ (C++ kodu servis sayılmıyordu), agent → frontend, load-generator → frontend-proxy, react-native-app → frontend-proxy. Beklenmeyen 4 bağın 3'ü Compose depends_on (başlatma sırası; çalışma anı çağrısı olmayabilir), biri (load-generator → agent) kodda ve .env'de gerçek ama çizimde yok."
+   }
   },
   {
    "name": "retail-store-sample-app",
@@ -519,7 +611,7 @@
     "."
    ],
    "source": "README'deki mimari çizim (docs/images/architecture.png). Orders → SQS/RabbitMQ okunun tüketici servisi yok, bağ sayılmadı. Çizimde olmayan recommendations ve load-generator klasörlerinin bağları sayılmadı.",
-   "role": "ayrılmış",
+   "role": "ayrılmış (ilk çalıştırması kayıtlı; sonraki düzeltmelerden sonra geliştirme sayılır)",
    "frozen": "2026-12-22, ArchGuard b4c9512 (Tur 6 sonrası), bu depolarda araç çalıştırılmadan önce",
    "truth": [
     [
@@ -542,7 +634,24 @@
      "checkout",
      "orders"
     ]
-   ]
+   ],
+   "ignore": {
+    "services": [
+     "recommendations",
+     "load-generator"
+    ]
+   },
+   "corrections": [
+    "22 Aralık 2026: dondururken yazılan dışlama kuralı (recommendations ve load-generator bağları sayılmaz) ölçüme 'ignore' alanıyla uygulandı; önceden yalnızca metinde vardı."
+   ],
+   "firstRun": {
+    "date": "2026-12-22",
+    "truth": 5,
+    "found": 3,
+    "recall": 60.0,
+    "precision": 100.0,
+    "note": "Araç bu depoya göre ayarlanmadan ilk çalıştırma. Ham isabet %75 idi: load-generator → ui bağı gerçek ama dondururken sayılmayacağı yazılmıştı. Kaçanlar: ui → cart (adres Helm şablonunda ve Spring 'relaxed binding' adıyla; çoğul ana makine adı 'carts'), checkout → orders (değer Helm şablonunda ve compose.override.yaml'da)."
+   }
   }
  ]
 }

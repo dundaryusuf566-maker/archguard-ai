@@ -31,7 +31,10 @@ from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-CODE = {".go", ".py", ".java", ".kt", ".cs", ".ts", ".tsx", ".js", ".mjs", ".cjs", ".rs", ".php", ".rb"}
+# Source code of any common language: it makes a folder a service, even when ArchGuard has no scanner for the
+# language (C++, Elixir, Scala): its environment variables and service names are still read.
+CODE = {".go", ".py", ".java", ".kt", ".cs", ".ts", ".tsx", ".js", ".mjs", ".cjs", ".rs", ".php", ".rb",
+        ".cpp", ".cc", ".c", ".h", ".hpp", ".ex", ".exs", ".scala", ".swift", ".dart", ".fs", ".clj"}
 CONFIG = {".yml", ".yaml", ".json", ".properties", ".env", ".conf", ".template", ".toml", ".sh"}
 SKIP_DIRS = {".git", "node_modules", "bin", "obj", "target", "build", "dist", "vendor", "__pycache__", ".venv",
              "test", "tests", "e2e"}
@@ -51,6 +54,20 @@ ASPIRE = re.compile(r"""AddProject\s*<\s*Projects\.(\w+)\s*>\s*\(\s*"([a-z0-9][a
 SPRING_NAME = re.compile(r"^\s*spring\.application\.name\s*[=:]\s*(\S+)", re.M)
 
 
+COPY_EXTRA = {".csproj", ".jsx", ".tsx", ".mts", ".cts"}
+
+
+def wanted(relative):
+    """A file a revision copy must hold so that the scanners and this module see what they would see in a
+    checkout (PR and workspace mode): source code, the configuration formats above, Dockerfiles and .env files."""
+    parts = Path(relative).parts
+    if not parts or set(parts[:-1]) & SKIP_DIRS:
+        return False
+    name = parts[-1].lower()
+    return (Path(name).suffix in CODE | CONFIG | COPY_EXTRA or name == "dockerfile" or name.endswith(".dockerfile")
+            or name == ".env" or name.endswith(".env"))
+
+
 def norm(text):
     return re.sub(r"[^a-z0-9]", "", text.lower())
 
@@ -68,7 +85,9 @@ def yaml_module():
 
 def walk(folder):
     for path in sorted(Path(folder).rglob("*")):
-        if path.is_file() and not (set(path.relative_to(folder).parts[:-1]) & SKIP_DIRS):
+        folders = path.relative_to(folder).parts[:-1]
+        # Hidden folders hold tooling, not services (.yarn/releases, .github, .devcontainer).
+        if path.is_file() and not (set(folders) & SKIP_DIRS) and not any(f.startswith(".") for f in folders):
             yield path
 
 
@@ -82,14 +101,19 @@ def lines(path):
 class Index:
     """Known services, the names they answer to, and the configuration values per service."""
 
-    def __init__(self, roots):
+    def __init__(self, roots, declared=()):
         self.services = {}  # service -> folder; a folder with no source code (manifests, data) is not a service
+        # Services the architecture policy names that have no scanned source here: a third-party daemon deployed
+        # with the system (a feature-flag service) or code in a language ArchGuard does not read. They answer
+        # to their exact name only.
+        self.codeless = set()
         for root in roots:
             for child in sorted(Path(root).iterdir()) if Path(root).is_dir() else []:
                 if child.is_dir() and not child.name.startswith(".") and any(
                         path.suffix in CODE for path in walk(child)):
                     self.services.setdefault(child.name, child)
         self.aliases = {}  # host -> (service, evidence)
+        self.codeless = {name for name in declared if name not in self.services}
         self.env = defaultdict(dict)  # service -> {VAR: (value, evidence)}
         self.declared = []  # (service, other name, evidence): Compose depends_on
         self.configmaps = {}  # ConfigMap name -> {key: (value, evidence)}
@@ -123,6 +147,9 @@ class Index:
         exact = [s for s in self.services if norm(s) == key]
         if exact:
             return exact[0]
+        codeless = sorted(s for s in self.codeless if norm(s) == key)
+        if codeless:
+            return codeless[0]
         # "customers-service" names the folder "spring-petclinic-customers-service"; the reverse
         # ("redis-cart" for a folder "cart") would be a guess, so it is not made.
         suffix = [s for s in self.services if len(key) >= 4 and norm(s).endswith(key)]
@@ -130,7 +157,7 @@ class Index:
 
     def alias(self, host, service, evidence):
         host = host.lower()
-        if service in self.services and host not in self.aliases:
+        if (service in self.services or service in self.codeless) and host not in self.aliases:
             self.aliases[host] = (service, evidence)
 
     def resolve_host(self, host):
@@ -284,18 +311,21 @@ def read_document(index, document, path, text):
             index.alias(str(spring), service, evidence(f"name: {spring}"))
 
 
-def analyze(roots, config_roots, scans=()):
+def analyze(roots, config_roots, scans=(), locate=None, services=()):
     """Return a scan in the same shape as the language scanners. HTTP references the language
     scanners already found on a line are completed in place (target host and provider) instead of
-    being reported twice."""
-    index = Index(roots)
+    being reported twice. locate(ref) gives the file of a scanner's reference when its "file" is not a
+    path on this disk (workspace mode keeps repository-relative names). services: the names the architecture
+    policy declares; one without source code here is still a link target under its exact name."""
+    locate = locate or (lambda ref: Path(ref["file"]))
+    index = Index(roots, services)
     scan = {key: [] for key in ("publications", "subscriptions", "references", "unresolved", "external", "notes")}
     read_configuration(index, list(config_roots) or list(roots), scan["notes"])
     known = defaultdict(list)
     for other in scans:
         for ref in other.get("references", []):
             if ref.get("kind") == "http":
-                known[str(Path(ref["file"]).resolve()), ref.get("line")].append(ref)
+                known[str(Path(locate(ref)).resolve()), ref.get("line")].append(ref)
     seen = set()
     declared = set()
     files = []
@@ -347,6 +377,17 @@ def analyze(roots, config_roots, scans=()):
                         scan["publications"].append(dict(site, topic=event, via="integration-event"))
                 for event in EVENT_SUB.findall(line):
                     scan["subscriptions"].append(dict(site, topic=event, via="integration-event"))
+    # Kafka and RabbitMQ client calls whose topic is a constant, an environment variable or a property (broker_links).
+    import broker_links
+    texts = [(service, path, "\n".join(lines(path))) for service, path in files]
+    brokers = broker_links.analyze(index, texts, lambda service, variable: index.env[service].get(variable)
+                                   or index.shared_env.get(variable))
+    already = {(str(Path(locate(site)).resolve()), site.get("line"), site.get("topic"))
+               for other in scans for key in ("publications", "subscriptions") for site in other.get(key, [])}
+    for key in ("publications", "subscriptions", "unresolved"):
+        for site in brokers[key]:
+            if key == "unresolved" or (str(Path(site["file"]).resolve()), site["line"], site["topic"]) not in already:
+                scan[key].append(site)
     for service, other, where in index.declared:
         provider = index.resolve_host(other)
         if provider and provider != service:

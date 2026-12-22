@@ -117,3 +117,53 @@ class WorkspaceTests(unittest.TestCase):
             self.assertEqual(item["consumers"][0]["repository"], "accounting")
             self.assertEqual(len(item["impact"]["edges"]), 1)
         self.assertFalse(self.cache.exists())
+
+
+class WorkspaceConfigTest(unittest.TestCase):
+    """Tur 6b: a "config" root per repository; configuration in one repository links services of two."""
+
+    def test_link_set_in_configuration_crosses_repositories(self):
+        import config_links
+        if config_links.yaml_module() is None:
+            self.skipTest("PyYAML yok: python tools/project.py api")
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        root = Path(folder.name)
+        web, books = root / "web", root / "books"
+        for repo in (web, books):
+            repo.mkdir()
+            git(repo, "init", "-b", "main")
+        (web / "python/frontend").mkdir(parents=True)
+        (web / "python/frontend/app.py").write_text('import os\nLEDGER = os.getenv("LEDGER_URL")\n', encoding="utf-8")
+        (web / "deploy").mkdir()
+        compose = web / "deploy/compose.yaml"
+        compose.write_text("services:\n  frontend:\n    environment:\n      MODE: demo\n", encoding="utf-8")
+        commit(web)
+        compose.write_text("services:\n  frontend:\n    environment:\n      LEDGER_URL: http://ledger:9090\n",
+                           encoding="utf-8")
+        commit(web)
+        (books / "python/ledger").mkdir(parents=True)
+        (books / "python/ledger/app.py").write_text("def handler():\n    return 1\n", encoding="utf-8")
+        commit(books)
+        manifest = root / "workspace.json"
+        manifest.write_text(json.dumps({"repositories": [
+            {"id": "web", "path": "web", "base": "HEAD~1", "roots": {"python": "python", "config": "deploy"}},
+            {"id": "books", "path": "books", "roots": {"python": "python"}}]}), encoding="utf-8")
+        policy = {"layers": {"frontend": "web", "ledger": "accounting"}, "allows": {"web": [], "accounting": []},
+                  "forbidden": []}
+        catalog = {"frontend": {"team": "Web", "criticality": "standard"},
+                   "ledger": {"team": "Muhasebe", "criticality": "critical"}}
+        with contextlib.redirect_stdout(io.StringIO()):
+            report = analyze(manifest, policy, catalog)
+        self.assertEqual(report["result"], "FAILED")
+        violation, = report["architecture"]["introduced"]
+        self.assertEqual((violation["consumer"], violation["provider"], violation["rule"]), ("frontend", "ledger", "layer"))
+        evidence, = violation["evidence"]
+        self.assertEqual(evidence["caller"]["file"], "web/python/frontend/app.py")
+        self.assertEqual(evidence["config"]["file"], "web/deploy/compose.yaml")
+        self.assertNotIn(str(root), json.dumps(report))
+        row = json.loads(manifest.read_text(encoding="utf-8"))
+        row["repositories"][0]["roots"]["config"] = "../elsewhere"
+        manifest.write_text(json.dumps(row), encoding="utf-8")
+        with self.assertRaises(ValueError):
+            analyze(manifest, policy, catalog)

@@ -219,23 +219,79 @@ def copy_sources(repo, revision, root, directory, suffix):
     return location
 
 
-def revision_scan(repo, revision, consumers, producers, event_id="", fields=(), *, python_root=None, java_root=None, csharp_root=None, rust_root=None):
-    # Only copy source blobs. Do not check out or run either revision.
+def copy_tree(repo, revision, root, directories):
+    """Copy every file of a revision under the given repository-relative folders ("." is the whole
+    repository) that the scanners and config_links read (config_links.wanted). Each file once, so folders
+    may overlap. Nothing is checked out or run."""
+    import config_links
+    specs = []
+    for directory in directories:
+        directory = Path(directory)
+        if directory.anchor or ".." in directory.parts:
+            raise ValueError(tr('PR kaynak dizini depo köküne göre belirtilmeli'))
+        specs.append(":(top,literal)" + directory.as_posix() if directory.parts else ":(top)")
+        (root / directory).mkdir(parents=True, exist_ok=True)
+    entries = git(repo, "ls-tree", "-rz", revision, "--", *specs)
+    files, seen = [], set()
+    for entry in entries.split(b"\0"):
+        if not entry:
+            continue
+        metadata, name = entry.split(b"\t", 1)
+        path = name.decode("utf-8")
+        mode, kind, oid = metadata.split()
+        if kind != b"blob" or path in seen or not config_links.wanted(path):
+            continue
+        parts = path.split("/")
+        if (mode not in (b"100644", b"100755") or ":" in path or "\\" in path
+                or any(p in ("", ".", "..") for p in parts)):
+            raise ValueError(tr('Geçersiz kaynak dosyası: {0}', path))
+        seen.add(path)
+        files.append((oid, root.joinpath(*parts)))
+    read_blobs(repo, files)
+
+
+def relative_sites(scan, root):
+    """Repository-relative file names in a scan made on a temporary copy, the configuration evidence included."""
+    for key in ("publications", "subscriptions", "hits", "references", "endpoints", "unresolved", "unparsed",
+                "external"):
+        for site in scan.get(key, []):
+            site["file"] = Path(site["file"]).relative_to(root).as_posix()
+            if isinstance(site.get("config"), dict) and site["config"].get("file"):
+                site["config"] = dict(site["config"], file=Path(site["config"]["file"]).relative_to(root).as_posix())
+
+
+def declared_services(policy):
+    """The services an architecture policy names (its layer map), legacy or versioned."""
+    return sorted(erosion.policies.to_engine(policy).get("layers", {}))
+
+
+def revision_scan(repo, revision, consumers, producers, event_id="", fields=(), *, python_root=None, java_root=None,
+                  csharp_root=None, rust_root=None, config_roots=None, services=()):
+    """Scan one revision from copied blobs only; nothing is checked out or run. With config_roots (PR mode
+    --config-root), the source folders are copied whole (config_links.wanted) together with the
+    configuration folders, and the links that only deployment configuration reveals are added as one more scan."""
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder)
         roots = []
-        for directory, suffix in ((consumers, ".ts"), (producers, ".go"), (python_root, ".py"),
-                                  (java_root, ".java"), (csharp_root, (".cs", ".csproj")), (rust_root, ".rs")):
-            if directory is None:
-                roots.append(None)
-                continue
-            roots.append(copy_sources(repo, revision, root, directory, suffix))
+        languages = ((consumers, ".ts"), (producers, ".go"), (python_root, ".py"),
+                     (java_root, ".java"), (csharp_root, (".cs", ".csproj")), (rust_root, ".rs"))
+        if config_roots:
+            copy_tree(repo, revision, root, [d for d, _ in languages if d is not None] + list(config_roots))
+            roots = [root / d if d is not None else None for d, _ in languages]
+        else:
+            for directory, suffix in languages:
+                if directory is None:
+                    roots.append(None)
+                    continue
+                roots.append(copy_sources(repo, revision, root, directory, suffix))
         scans = scan_services(roots[0], roots[1], event_id, fields, python_root=roots[2],
                               java_root=roots[3], csharp_root=roots[4], rust_root=roots[5])
+        if config_roots:
+            import config_links
+            sources = list(dict.fromkeys(r for r in roots if r is not None))
+            scans.append(config_links.analyze(sources, [root / c for c in config_roots], scans, services=services))
         for scan in scans:
-            for key in ("publications", "subscriptions", "hits", "references", "endpoints", "unresolved", "unparsed"):
-                for site in scan.get(key, []):
-                    site["file"] = Path(site["file"]).relative_to(root).as_posix()
+            relative_sites(scan, root)
         return scans
 
 
@@ -266,7 +322,8 @@ def check_architecture(args, report):
         repo = git(args.repo, "rev-parse", "--absolute-git-dir").decode().strip()
 
         def snapshot(revision):
-            scans = revision_scan(repo, revision, args.consumers, args.producers, **extra_roots(args))
+            scans = revision_scan(repo, revision, args.consumers, args.producers, **extra_roots(args),
+                                  config_roots=args.config_root or None, services=declared_services(policy))
             inv = None
             if args.api_root:
                 with tempfile.TemporaryDirectory() as tmp:
@@ -276,12 +333,15 @@ def check_architecture(args, report):
 
         before, old = snapshot(report["ancestor"])
         after, new = snapshot(report["head"])
+        linked = next((scan for scan in after if "aliases" in scan), None)
+        if linked:
+            report["configLinks"] = {k: linked[k] for k in ("external", "notes", "aliases")}
     else:
         after = scan_services(args.consumers, args.producers, **extra_roots(args))
         if args.config_root:
             import config_links
             roots = [r for r in (args.consumers, args.producers, *extra_roots(args).values()) if r]
-            linked = config_links.analyze(roots, args.config_root, after)
+            linked = config_links.analyze(roots, args.config_root, after, services=declared_services(policy))
             report["configLinks"] = {k: linked[k] for k in ("external", "notes", "aliases")}
             after.append(linked)
         if args.api_root:
@@ -399,7 +459,7 @@ def main():
     parser.add_argument("--producers", "--go-root", type=Path, help=tr('Go üretici ve tüketici servislerinin kök dizini'))
     parser.add_argument("--catalog", type=Path, help=tr('Servis sahipliği ve kritiklik kataloğu'))
     parser.add_argument("--config-root", action="append", type=Path, default=[],
-                        help=tr('Dağıtım yapılandırması (Kubernetes, Compose, .env, application.yml, Aspire); ortam değişkeni ve servis adıyla kurulan bağlantıları çözer. Birden çok verilebilir.'))
+                        help=tr("Dağıtım yapılandırması (Kubernetes, Compose, .env, application.yml, Aspire); ortam değişkeni ve servis adıyla kurulan bağlantıları çözer. Birden çok verilebilir. PR kipinde depo köküne göre yazılır, iki sürümün yapılandırması Git'ten okunur ('.' bütün depo)."))
     parser.add_argument("--allow-unparsed", action="store_true",
                         help=tr('Ayrıştırılamayan kaynak dosyalarını yalnızca uyarı say (varsayılan: başarısız)'))
     parser.add_argument("--require-coverage", action="store_true",

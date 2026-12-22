@@ -1,6 +1,6 @@
 """Measure ArchGuard on public repositories it was not written for (Tur 1).
 
-    python tools/real_repo_eval.py [--only NAME] [--cache lab-local/real-repos]
+    python tools/real_repo_eval.py [--only NAME] [--role geliştirme|ayrılmış] [--cache lab-local/real-repos]
 
 Each repository in examples/real-repos.json is cloned at its pinned commit (read-only; nothing is
 written back), analysed twice - with the syntax scanners only, and with deployment configuration
@@ -39,10 +39,14 @@ def fetch(entry, cache):
 
 
 def policy_for(folder, entry, path):
+    """Every folder with source code under a root is a service (config_links.CODE); folders with only
+    configuration (a collector, a database, a third-party daemon) are left to the analysis as external."""
+    import config_links
     services = set()
     for root in set(entry["roots"].values()):
         base = folder / root
-        services.update(d.name for d in base.iterdir() if d.is_dir() and not d.name.startswith("."))
+        services.update(d.name for d in base.iterdir() if d.is_dir() and not d.name.startswith(".")
+                        and any(p.suffix in config_links.CODE for p in config_links.walk(d)))
     path.write_text(json.dumps({"layers": {s: "app" for s in sorted(services)}, "allows": {"app": ["app"]},
                                 "forbidden": []}), encoding="utf-8")
 
@@ -64,14 +68,19 @@ def analyse(folder, entry, with_config, work):
     if run.returncode not in (0, 1) or not out.is_file():
         raise RuntimeError(tr('{0}: analiz çalışmadı: {1}', entry['name'], (run.stderr or run.stdout)[-400:]))
     after = json.loads(out.read_text(encoding="utf-8"))["architecture"]["after"]
+    ignore = entry.get("ignore", {})
+    skipped = lambda pair: (pair[0] in ignore.get("consumers", ()) or  # noqa: E731
+                            bool(set(pair) & set(ignore.get("services", ()))))
     runtime = {(e["consumer"], e["provider"]) for e in after["edges"] if e["kind"] not in BUILD}
+    ignored = sorted(map(list, {pair for pair in runtime if skipped(pair)}))
+    runtime -= {tuple(pair) for pair in ignored}
     build = {(e["consumer"], e["provider"]) for e in after["edges"] if e["kind"] in BUILD}
     truth = {tuple(pair) for pair in entry["truth"]}
     found = runtime & truth
     return dict(seconds=seconds, runtimeLinks=len(runtime), buildLinks=len(build),
                 truePositives=len(found), recall=round(100 * len(found) / len(truth), 1),
                 precision=round(100 * len(found) / len(runtime), 1) if runtime else None,
-                missed=sorted(map(list, truth - runtime)), unexpected=sorted(map(list, runtime - truth)),
+                missed=sorted(map(list, truth - runtime)), unexpected=sorted(map(list, runtime - truth)), ignored=ignored,
                 unresolved=len(after["unresolvedReferences"]), unresolvedByKind=after["coverage"]["unresolvedByKind"],
                 unparsed=len(after["unparsed"]))
 
@@ -79,6 +88,7 @@ def analyse(folder, entry, with_config, work):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--only")
+    parser.add_argument("--role", help=tr("Yalnızca rolü bu metinle başlayan depolar (geliştirme, ayrılmış)"))
     parser.add_argument("--cache", type=Path, default=ROOT / "lab-local" / "real-repos")
     args = parser.parse_args(argv)
     entries = json.loads(CONFIG.read_text(encoding="utf-8"))["repositories"]
@@ -87,6 +97,8 @@ def main(argv=None):
         work = Path(tmp)
         for entry in entries:
             if args.only and entry["name"] != args.only:
+                continue
+            if args.role and not entry.get("role", "").startswith(args.role):
                 continue
             folder = fetch(entry, args.cache)
             policy_for(folder, entry, work / "policy.json")

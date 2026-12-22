@@ -130,8 +130,10 @@ def repositories(manifest, *, confined=False):
             raise ValueError(tr('{0}: servis eşlemesi geçersiz', name))
         roots = {}
         for kind, folder in cfg["roots"].items():
-            if (kind not in set(LANG) | {"contracts", "api"} or not isinstance(folder, str)
-                    or not Path(folder).parts or Path(folder).anchor or ".." in Path(folder).parts
+            # "config" (Tur 6b): deployment configuration read by config_links; "." is the whole repository.
+            whole = kind == "config" and folder == "."
+            if (kind not in set(LANG) | {"contracts", "api", "config"} or not isinstance(folder, str)
+                    or (not Path(folder).parts and not whole) or Path(folder).anchor or ".." in Path(folder).parts
                     or ":" in folder or "\\" in folder):
                 raise ValueError(tr('{0}: kaynak yolu geçersiz', name))
             roots[kind] = Path(folder)
@@ -149,6 +151,8 @@ def repositories(manifest, *, confined=False):
 
 
 def tree_id(repo, commit, directory):
+    if not directory.parts:  # the whole repository
+        return ag.git(repo, "rev-parse", "--verify", commit + "^{tree}").decode().strip()
     entries = ag.git(repo, "ls-tree", "-z", commit, "--", ":(top,literal)" + directory.as_posix())
     if not entries:
         return None
@@ -166,6 +170,7 @@ class Snapshot:
         self.api = None
         self.scans = []
         self.trees = set()
+        self.configs = []  # (repository, cfg, commit, folder): deployment configuration (config_links)
         for name, cfg in repos.items():
             repo, commit = cfg["repo"], cfg[revision]
             for kind, directory in cfg["roots"].items():
@@ -181,6 +186,8 @@ class Snapshot:
                         self.contracts[key] = (name + "/" + path, schema)
                 elif kind == "api":
                     self.add_api(name, cfg, commit, directory)
+                elif kind == "config":
+                    self.configs.append((name, cfg, commit, directory))
                 else:
                     suffix = {"go": ".go", "python": ".py", "typescript": ".ts",
                               "java": ".java", "rust": ".rs", "csharp": ".cs"}[kind]
@@ -257,7 +264,44 @@ class Snapshot:
                             if site.get(field):
                                 site[field] = cfg["aliases"].get(site[field], site[field])
                 scans.append(scan)
+        if self.configs:
+            scans.append(self.configured(scans))
         return scans
+
+    def configured(self, scans):
+        """Links that only deployment configuration reveals, across every repository (config_links). Not cached:
+        it also completes the HTTP references of the cached language scans in place."""
+        import config_links
+        folders = {}
+        for name, cfg, commit, kind, directory, tree in self.sources:
+            folders.setdefault((name, commit), (cfg, []))[1].append(directory)
+        roots = [Path(name) / d for (name, _), (_, dirs) in folders.items() for d in dirs]
+        configs = [Path(name) / d for name, _, _, d in self.configs]
+        for name, cfg, commit, directory in self.configs:
+            folders.setdefault((name, commit), (cfg, []))[1].append(directory)
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            for (name, commit), (cfg, dirs) in folders.items():
+                ag.copy_tree(cfg["repo"], commit, base / name, dirs)
+            linked = config_links.analyze(list(dict.fromkeys(base / r for r in roots)), [base / c for c in configs],
+                                          scans, locate=lambda ref: base / ref["file"],
+                                          services=ag.declared_services(self.policy))
+            ag.relative_sites(linked, base)
+        local = {}  # (repository, folder name) -> canonical service name
+        for canonical, (repository, folder) in self.services.items():
+            local[repository, folder] = canonical
+        for category in SITES + ("external",):
+            for site in linked.get(category, []):
+                repository = site["file"].split("/", 1)[0]
+                site["repository"] = repository
+                site["service"] = local.get((repository, site["service"]), site["service"])
+                if site.get("config", {}).get("file"):
+                    site["config"]["repository"] = site["config"]["file"].split("/", 1)[0]
+                if site.get("provider"):
+                    owners = [canonical for (_, folder), canonical in local.items() if folder == site["provider"]]
+                    if len(set(owners)) == 1:
+                        site["provider"] = owners[0]
+        return linked
 
     def inspect(self, event="", fields=()):
         self.scans = self.scan(event, fields)
