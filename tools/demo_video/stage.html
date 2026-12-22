@@ -188,7 +188,7 @@ const run = {
 title(t,c){appear($("#s-title .mark"),p(t,.1,.8),30);appear($("#s-title h1"),p(t,.5,.8));appear($("#s-title .tag"),p(t,1.1,.8));
   document.querySelectorAll("#s-title .chip").forEach((e,i)=>appear(e,p(t,1.8+i*.12,.5),14))},
 system(t,c){appear($("#s-system .h"),p(t,.1));appear($("#c0"),p(t,.6));appear($("#tp"),p(t,1.4));
-  const wire=(id,k)=>{const w=$(id),L=w.getTotalLength();w.style.strokeDasharray=L;w.style.strokeDashoffset=L*(1-k)};
+  const wire=(id,k)=>{const w=$(id),L=w.getTotalLength();w.dataset.m??=w.getAttribute("marker-end");w.style.strokeDasharray=L;w.style.strokeDashoffset=L*(1-k);w.setAttribute("marker-end",k>.97?w.dataset.m:"none");w.style.opacity=k>0?1:0};
   ["#c1","#c2","#c3"].forEach((s,i)=>appear($(s),p(t,2.4+i*.4)));
   wire("#w0",p(t,c[1]+.2,1));[1,2,3].forEach(i=>wire("#w"+i,p(t,c[1]+1.6+i*.35,.9)));
   [1,2,3].forEach(i=>{const e=$("#c"+i);e.style.borderColor=p(t,c[1]+1.9+i*.35,.4)>.5?"#55d6ae":"#2a3550"});

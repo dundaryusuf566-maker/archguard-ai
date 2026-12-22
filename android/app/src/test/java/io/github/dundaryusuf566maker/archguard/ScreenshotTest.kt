@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -87,6 +88,8 @@ class ScreenshotTest {
         list.performScrollToNode(hasText("totalAmount", substring = true))
         shoot("$prefix-3-findings")
 
+        // The section chips scrolled out of the lazy list (and out of the semantics tree): bring them back first.
+        list.performScrollToIndex(1)
         compose.onNode(hasText(context.getString(R.string.section_teams)) and hasClickAction()).performClick()
         list.performScrollToNode(hasText("Growth", substring = true))
         assertTrue(compose.onAllNodesWithText("Finance", substring = true).fetchSemanticsNodes().isNotEmpty())

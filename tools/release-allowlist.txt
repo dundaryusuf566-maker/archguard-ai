@@ -39,6 +39,7 @@
 + tools/history-exemptions.txt
 + tools/license-policy.json
 + tools/schemas/**
+- tools/demo_video/**  # tanıtım videosu üretimi (Tur 7): geliştirici aracı
 + pyproject.toml
 + locales/*.json
 + Dockerfile
