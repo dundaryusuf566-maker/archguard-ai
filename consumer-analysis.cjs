@@ -5,8 +5,12 @@ const ts = require("typescript");
 const graphMode = process.argv[2] === "--graph";
 const [root, eventId, ...fields] = process.argv.slice(graphMode ? 3 : 2);
 if (!fs.statSync(root).isDirectory()) throw new Error("Tüketici kökü dizin olmalı");
-const files = ts.sys.readDirectory(root, [".ts"], ["**/node_modules", "**/.git"]).sort();
-const program = ts.createProgram(files, { noEmit: true, target: ts.ScriptTarget.ESNext });
+// TypeScript and, since Tur 6d, plain JavaScript (ES modules and CommonJS require). Bundles and build output are skipped.
+const EXTENSIONS = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"];
+const files = ts.sys.readDirectory(root, EXTENSIONS, ["**/node_modules", "**/.git", "**/dist", "**/build", "**/coverage",
+  "**/*.min.js", "**/*.bundle.js"]).sort();
+const program = ts.createProgram(files, { noEmit: true, target: ts.ScriptTarget.ESNext, allowJs: true, checkJs: false,
+  maxNodeModuleJsDepth: 0 });
 const checker = program.getTypeChecker();
 const hits = [];
 const subscriptions = [];
@@ -36,6 +40,21 @@ function importOf(identifier) {
   }
   if (ts.isNamespaceImport(declaration)) return { module: declaration.parent.parent.moduleSpecifier.text };
   if (ts.isImportClause(declaration) && !declaration.isTypeOnly) return { module: declaration.parent.moduleSpecifier.text };
+  // CommonJS: const bus = require("m"); const { publish } = require("m"); const { publish: send } = require("m")
+  if (ts.isVariableDeclaration(declaration) && requiredModule(declaration.initializer)) {
+    return { module: requiredModule(declaration.initializer) };
+  }
+  if (ts.isBindingElement(declaration) && ts.isObjectBindingPattern(declaration.parent)
+      && ts.isVariableDeclaration(declaration.parent.parent) && requiredModule(declaration.parent.parent.initializer)) {
+    const name = declaration.propertyName ?? declaration.name;
+    if (ts.isIdentifier(name)) return { module: requiredModule(declaration.parent.parent.initializer), name: name.text };
+  }
+  return undefined;
+}
+
+function requiredModule(node) {
+  if (node && ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "require"
+      && node.arguments.length === 1 && ts.isStringLiteralLike(node.arguments[0])) return node.arguments[0].text;
   return undefined;
 }
 
@@ -120,6 +139,17 @@ function reference(node, site) {
         if (relative.length > 1) record("import", relative.join("/"), relative[0]);
       } else record("import", "");
     } else if (!/[:?#]/.test(spec.text)) record("import", spec.text);
+  } else if (requiredModule(node)) {
+    const spec = requiredModule(node);
+    if (spec.startsWith(".")) {
+      const base = path.resolve(path.dirname(site.file), spec);
+      const target = ["", ...EXTENSIONS, ...EXTENSIONS.map(e => "/index" + e)].map(e => base + e)
+        .find(candidate => sourceFiles.has(candidate));
+      if (target) {
+        const relative = path.relative(root, target).split(path.sep);
+        if (relative.length > 1) record("import", relative.join("/"), relative[0]);
+      } else record("import", "");
+    } else if (!/[:?#]/.test(spec)) record("import", spec);
   } else if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "fetch") {
     const declarations = checker.getSymbolAtLocation(node.expression)?.declarations || [];
     if (declarations.length && declarations.every(d => program.isSourceFileDefaultLibrary(d.getSourceFile()))) {

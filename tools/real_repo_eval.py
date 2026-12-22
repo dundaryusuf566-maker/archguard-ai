@@ -90,7 +90,10 @@ def main(argv=None):
     parser.add_argument("--only")
     parser.add_argument("--role", help=tr("Yalnızca rolü bu metinle başlayan depolar (geliştirme, ayrılmış)"))
     parser.add_argument("--cache", type=Path, default=ROOT / "lab-local" / "real-repos")
+    parser.add_argument("--discover", action="store_true",
+                        help=tr("Kökleri elle yazılanlar yerine archguard init ile bul (kurulum ölçümü)"))
     args = parser.parse_args(argv)
+    out = OUT.with_name(OUT.stem + "-discover.json") if args.discover else OUT
     entries = json.loads(CONFIG.read_text(encoding="utf-8"))["repositories"]
     rows = []
     with tempfile.TemporaryDirectory(prefix="archguard-real-") as tmp:
@@ -101,6 +104,11 @@ def main(argv=None):
             if args.role and not entry.get("role", "").startswith(args.role):
                 continue
             folder = fetch(entry, args.cache)
+            if args.discover:
+                import discover
+                found = discover.discover(folder)
+                entry = dict(entry, roots=found["roots"], config=found["config"] or ["."])
+                print(tr('  {0} · init kökleri {1}', entry['name'], found['roots']), flush=True)
             policy_for(folder, entry, work / "policy.json")
             before, after = analyse(folder, entry, False, work), analyse(folder, entry, True, work)
             rows.append(dict(name=entry["name"], commit=entry["commit"], truth=len(entry["truth"]), source=entry["source"],
@@ -111,9 +119,9 @@ def main(argv=None):
     report = dict(version=1, at=int(time.time()), repositories=rows,
                   recallSyntaxOnly=round(100 * sum(r["syntaxOnly"]["truePositives"] for r in rows) / total, 1) if total else None,
                   recallWithConfig=round(100 * sum(r["withConfig"]["truePositives"] for r in rows) / total, 1) if total else None)
-    OUT.parent.mkdir(exist_ok=True)
-    OUT.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print(tr('Sonuç · {0} doğru bağ · yalnız sözdizimi %{1} · yapılandırmayla %{2} · {3}', total, report['recallSyntaxOnly'], report['recallWithConfig'], OUT))
+    out.parent.mkdir(exist_ok=True)
+    out.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(tr('Sonuç · {0} doğru bağ · yalnız sözdizimi %{1} · yapılandırmayla %{2} · {3}', total, report['recallSyntaxOnly'], report['recallWithConfig'], out))
     return 0
 
 

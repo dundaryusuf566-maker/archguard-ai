@@ -137,6 +137,7 @@ def compare(base, proposed, consumers, producers, path, findings, decision=None,
     return status
 
 
+JS_SUFFIXES = (".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs")  # consumer-analysis.cjs EXTENSIONS
 UNPARSED = []  # every file a scanner skipped in this run; the same dicts are made relative for PR scans
 
 
@@ -309,7 +310,7 @@ def revision_scan(repo, revision, consumers, producers, event_id="", fields=(), 
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder)
         roots = []
-        languages = ((consumers, ".ts"), (producers, ".go"), (python_root, ".py"),
+        languages = ((consumers, JS_SUFFIXES), (producers, ".go"), (python_root, ".py"),
                      (java_root, ".java"), (csharp_root, (".cs", ".csproj")), (rust_root, ".rs"))
         if config_roots:
             copy_tree(repo, revision, root, [d for d, _ in languages if d is not None] + list(config_roots))
@@ -451,11 +452,14 @@ def check_pr(args, report):
                   .decode().strip() for ref in (args.base, args.head)]
     ancestor = git(repo, "merge-base", base, head).decode().strip()
     report.update(base=base, head=head, ancestor=ancestor)
-    before = contract_index(repo, ancestor, args.contracts)
-    after = contract_index(repo, head, args.contracts)
+    folders = args.contracts or ["contracts"]
+    before, after = {}, {}
+    for folder in dict.fromkeys(folders):
+        before.update(contract_index(repo, ancestor, folder))
+        after.update(contract_index(repo, head, folder))
     changed = {path for path in before.keys() | after.keys() if before.get(path) != after.get(path)}
     if not changed:
-        print(tr('{0}: değişen sözleşme bulunamadı.', args.contracts))
+        print(tr('{0}: değişen sözleşme bulunamadı.', ", ".join(folders)))
         return 0
     topics = read_topics(args.topics)
     old = changed_contracts(repo, before, changed, topics)
@@ -503,7 +507,7 @@ def main():
         parser.add_argument("--base", required=True, help=tr('PR hedef dalı veya commit'))
         parser.add_argument("--head", default="HEAD", help="PR kaynak commit'i")
         parser.add_argument("--repo", type=Path, default=Path.cwd())
-        parser.add_argument("--contracts", default="contracts", help=tr('Repo köküne göre sözleşme dizini (JSON Schema, Avro, AsyncAPI, Protobuf)'))
+        parser.add_argument("--contracts", action="append", help=tr('Repo köküne göre sözleşme dizini (JSON Schema, Avro, AsyncAPI, Protobuf); birden çok verilebilir, varsayılan: contracts'))
     else:
         parser.add_argument("base", type=Path, nargs="?")
         parser.add_argument("proposed", type=Path, nargs="?")
@@ -542,8 +546,8 @@ def main():
     if not pr_mode:
         if args.api_base and not args.api_root:
             parser.error(tr('--api-base için --api-root gerekli'))
-        if bool(args.base) != bool(args.proposed) or (not args.base and not args.api_root):
-            parser.error(tr('İki olay şeması veya --api-root gerekli'))
+        if bool(args.base) != bool(args.proposed) or (not args.base and not args.api_root and not args.architecture):
+            parser.error(tr('İki olay şeması, --api-root veya --architecture gerekli'))
     UNPARSED.clear()
     try:
         if args.events_config:

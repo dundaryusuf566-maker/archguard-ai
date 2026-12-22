@@ -80,12 +80,12 @@ def convert(report, base="."):
         rationale = item.get("rationale") or t(f"sarif.rule.{kind if kind in LEGACY else 'other'}")
         level = LEVELS.get(item.get("severity", "error"), "error")
         rule(identifier, rationale, level, {"kind": kind})
-        chain = " → ".join(item.get("path", [item.get("consumer"), item.get("provider")]))
+        chain = " → ".join(str(part) for part in item.get("path", [item.get("consumer"), item.get("provider")]))
         callers = [e["caller"] for e in item.get("evidence", []) if e.get("caller", {}).get("file")]
         if not callers:
             continue  # GitHub requires a location; a violation without evidence stays in the JSON report
         message = t(f"sarif.msg.{kind if kind in LEGACY else 'other'}", kind=kind, chain=chain, rationale=rationale,
-                    layers=" → ".join(item.get("layers", [])))
+                    layers=" → ".join(str(layer) if layer else "?" for layer in item.get("layers", [])))
         results.append({"ruleId": identifier, "level": level, "message": {"text": message},
                         "locations": [location(c["file"], c.get("line"), base) for c in callers[:10]],
                         "partialFingerprints": {"archguard/v1": fingerprint(identifier, chain, item.get("kind"))},

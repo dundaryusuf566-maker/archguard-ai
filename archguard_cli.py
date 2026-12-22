@@ -1,5 +1,7 @@
 """The single ``archguard`` command (15.0.2).
 
+    archguard init [KLASÖR]                            depoyu tarar, archguard.json ve taslak politika yazar
+    archguard scan [KLASÖR] [--base DAL]               archguard.json'daki her denetimi çalıştırır
     archguard check PUBLISHED PROPOSED [seçenekler]   sözleşme ve mimari denetimi (archguard.py)
     archguard pr --base ... --head ...                 PR denetimi
     archguard secure CUSTOMER ORG ACTION               şifreli kasa
@@ -17,6 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 COMMANDS = {
+    "init": ("discover.py", ["init"]), "scan": ("discover.py", ["scan"]),
     "check": ("archguard.py", []), "pr": ("archguard.py", ["pr"]), "secure": ("archguard.py", ["secure"]),
     "sarif": ("sarif.py", []), "pr-comment": ("pr_review.py", []), "policy": ("policy.py", []),
     "identity": ("identity.py", []), "review": ("review.py", []), "pilot": ("pilot.py", []),
@@ -36,7 +39,8 @@ def version():
 def usage():
     from i18n import t
     lines = [f"ArchGuard AI {version()}", "", t("cli.usage"), ""]
-    lines += [f"  {name:<11} {script} {' '.join(prefix)}".rstrip() for name, (script, prefix) in COMMANDS.items()]
+    lines += [f"  {name:<11} {t(f'cli.desc.{name}')}".rstrip()
+              for name, (script, prefix) in COMMANDS.items()]
     lines += ["  version", "", t("cli.more")]
     return "\n".join(lines)
 
