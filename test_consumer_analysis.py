@@ -12,7 +12,7 @@ class ConsumerAnalysisTest(unittest.TestCase):
         return subprocess.run(
             [sys.executable, "archguard.py", "examples/published.json", proposed,
              "--consumers", "examples/consumers"],
-            cwd=ROOT, capture_output=True, text=True,
+            cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
         )
 
     def test_only_payment_consumer_is_reported(self):

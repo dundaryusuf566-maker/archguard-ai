@@ -40,7 +40,7 @@ def demo(home):
         for name in ("architecture.json", "services.json"):
             shutil.copyfile(EXAMPLES / name, folder / name)
         grants = {sha256(bytes.fromhex(t)).hexdigest(): r for r, t in tokens.items()}
-        (folder / "access.json").write_text(json.dumps(grants))
+        (folder / "access.json").write_text(json.dumps(grants), encoding="utf-8")
 
     cold = call("alpha", "operator", "scan", expected=1)
     warm = call("alpha", "operator", "scan", expected=1)
@@ -98,7 +98,7 @@ def sessions(home):
         prepare(folder)
         for name in ("architecture.json", "services.json"):
             shutil.copyfile(EXAMPLES / name, folder / name)
-        (folder / "access.json").write_text(json.dumps({sha256(bytes.fromhex(legacy)).hexdigest(): "admin"}))
+        (folder / "access.json").write_text(json.dumps({sha256(bytes.fromhex(legacy)).hexdigest(): "admin"}), encoding="utf-8")
         admin("init", "demo", org)
         for user, role in users.items():
             admin("user", "add", "demo", org, user, "--role", role)

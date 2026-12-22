@@ -43,8 +43,8 @@ def generate(root, count):
     commit(repo)
     policy = dict(layers=layers, allows={"app": ["app"]}, forbidden=[], modules=modules)
     manifest = dict(repositories=[dict(id="multi", path="multi", roots={k: k for k in LANGUAGES})])
-    (root / "policy.json").write_text(json.dumps(policy))
-    (root / "workspace.json").write_text(json.dumps(manifest))
+    (root / "policy.json").write_text(json.dumps(policy), encoding="utf-8")
+    (root / "workspace.json").write_text(json.dumps(manifest), encoding="utf-8")
 
 
 def worker(kind, root, size):

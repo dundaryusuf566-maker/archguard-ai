@@ -23,7 +23,7 @@ CATALOG = json.loads((ROOT / "examples/services.json").read_bytes())
 def git(repo, *args):
     return subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
                            "-c", "commit.gpgsign=false", *args], cwd=repo, capture_output=True, check=True,
-                          text=True).stdout
+                          text=True, encoding="utf-8").stdout
 
 
 def tree_digest(folder):
@@ -49,7 +49,7 @@ class CurrencyChainTest(unittest.TestCase):
                                      "examples/proposed.json", "--consumers", "examples/consumers",
                                      "--producers", "examples/producers", "--architecture", "examples/architecture.json",
                                      "--catalog", "examples/services.json", "--json-out", str(output)],
-                                    cwd=repo, capture_output=True, text=True, check=False)
+                                    cwd=repo, capture_output=True, text=True, encoding="utf-8", check=False)
             if not output.exists() and "Go analizi" in result.stderr:
                 self.skipTest("Go araç zinciri gerekli: " + result.stderr.strip()[:120])
             report = json.loads(output.read_text(encoding="utf-8"))
@@ -100,7 +100,7 @@ class PullRequestReviewTest(unittest.TestCase):
         result = subprocess.run([sys.executable, str(ROOT / "archguard.py"), "pr", "--base", "main",
                                  "--python-root", "py", "--architecture", str(ROOT / "examples/policies/organization.json"),
                                  "--catalog", str(ROOT / "examples/services.json"), "--json-out", str(output)],
-                                cwd=self.repo, capture_output=True, text=True)
+                                cwd=self.repo, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(result.returncode, 1, result.stderr + result.stdout)
         return json.loads(output.read_text(encoding="utf-8"))
 

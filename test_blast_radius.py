@@ -20,7 +20,7 @@ class BlastRadiusTest(unittest.TestCase):
                 [sys.executable, "archguard.py", "examples/published.json",
                  "examples/proposed.json", "--consumers", "examples/consumers",
                  "--producers", "examples/producers", "--json-out", str(report)],
-                cwd=ROOT, capture_output=True, text=True,
+                cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
             )
             self.assertEqual(result.returncode, 1, result.stderr)
             finding, = json.loads(report.read_text(encoding="utf-8"))["findings"]

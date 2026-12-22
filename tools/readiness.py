@@ -80,7 +80,7 @@ def prepare_stress(root, services):
             code += f'requests.get("https://svc{i-1:04d}.test/health")\n'
         for file, src in (("client.py", code), ("models.py", "class Invoice: pass\n"),
                           ("service.py", "def status(): return True\n")):
-            (folder / file).write_text(src)
+            (folder / file).write_text(src, encoding="utf-8")
     builds.command("git", "-c", "core.autocrlf=false", "add", "--", "src", cwd=root)
     tree = builds.command("git", "write-tree", cwd=root)
     files = builds.command("git", "ls-tree", "-r", "--name-only", tree, cwd=root).splitlines()

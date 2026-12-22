@@ -275,7 +275,7 @@ class StoreTest(unittest.TestCase):
 
     def test_lock_store_and_policy_identity(self):
         lock = Path(self.tmp.name, ".lock")
-        lock.write_text("123")
+        lock.write_text("123", encoding="utf-8")
         with self.assertRaises(policy.PolicyBusy):
             self.store.create_draft(ORG, "gelistirici")
         lock.unlink()

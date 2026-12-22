@@ -208,20 +208,20 @@ class PackageTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "tools").mkdir()
-            (root / "tools" / "release_package.py").write_text('CRITICAL = ("README.md", "old.py")\n')
+            (root / "tools" / "release_package.py").write_text('CRITICAL = ("README.md", "old.py")\n', encoding="utf-8")
             self.assertEqual(rp.critical_list(root), (("README.md", "old.py"), "paketin kendi listesi"))
-            (root / "tools" / "release_package.py").write_text("CRITICAL = compute()\n")
+            (root / "tools" / "release_package.py").write_text("CRITICAL = compute()\n", encoding="utf-8")
             self.assertEqual(rp.critical_list(root)[1], "bu sürümün listesi")
 
     def test_js_imports(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "app").mkdir()
-            (root / "app" / "package.json").write_text('{"dependencies": {"@forge/api": "1.0.0"}}')
+            (root / "app" / "package.json").write_text('{"dependencies": {"@forge/api": "1.0.0"}}', encoding="utf-8")
             (root / "app" / "a.js").write_text("import api from '@forge/api';\nconst b = require('./b');\n"
                                                 "require('node:fs'); require('path'); require('./gone.cjs');\n"
-                                                "require('left-pad');\n")
-            (root / "app" / "b.js").write_text("module.exports = 1\n")
+                                                "require('left-pad');\n", encoding="utf-8")
+            (root / "app" / "b.js").write_text("module.exports = 1\n", encoding="utf-8")
             problems = rp.js_imports(root, ["app/a.js", "app/b.js", "app/package.json"])
         self.assertEqual(problems, ["app/a.js:3: './gone.cjs' pakette yok",
                                     "app/a.js:4: 'left-pad' en yakın package.json içinde tanımlı değil"])

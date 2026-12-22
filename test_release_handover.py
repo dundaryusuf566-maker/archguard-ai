@@ -31,7 +31,9 @@ class GuardTest(unittest.TestCase):
                         NODE_OPTIONS=f'--require "{(self.folder / "net-guard.cjs").as_posix()}"')
 
     def run_python(self, code):
-        return subprocess.run([sys.executable, "-c", code], env=self.env, capture_output=True, text=True, timeout=60)
+        # A plain "python -c" writes its errors in the code page; UTF-8 keeps the check independent of it.
+        return subprocess.run([sys.executable, "-c", code], env=dict(self.env, PYTHONIOENCODING="utf-8"),
+                              capture_output=True, text=True, encoding="utf-8", timeout=60)
 
     def test_python_guard_refuses_remote_and_allows_loopback(self):
         result = self.run_python("import socket; socket.create_connection(('api.atlassian.com', 443), timeout=5)")
@@ -46,7 +48,7 @@ class GuardTest(unittest.TestCase):
     @unittest.skipUnless(shutil.which("node"), "Node.js required")
     def test_node_guard_refuses_remote(self):
         result = subprocess.run(["node", "-e", "require('https').get('https://api.bitbucket.org')"], env=self.env,
-                                capture_output=True, text=True, timeout=60)
+                                capture_output=True, text=True, encoding="utf-8", timeout=60)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("ağ erişimi kapalı", result.stderr)
         self.assertIn("node api.bitbucket.org", self.log.read_text(encoding="utf-8"))
@@ -78,9 +80,9 @@ class HistoryCheckTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp)
             git(repo, "init", "-b", "main")
-            (repo / "app.py").write_text("x = 1\n")
+            (repo / "app.py").write_text("x = 1\n", encoding="utf-8")
             fake = "API_" + "TOKEN = '" + "abcdefghijklmnopqrstuvwxyz" + "'\n"  # built at run time
-            (repo / "config.py").write_text(fake)
+            (repo / "config.py").write_text(fake, encoding="utf-8")
             git(repo, "add", "-A")
             git(repo, "commit", "-m", "leak", name="ArchGuard", email="archguard@localhost")
             (repo / "config.py").unlink()
@@ -97,12 +99,12 @@ class HistoryCheckTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp)
             git(repo, "init", "-b", "main")
-            (repo / "config.py").write_text(fake)
+            (repo / "config.py").write_text(fake, encoding="utf-8")
             git(repo, "add", "-A")
             git(repo, "commit", "-m", "fake test value")
             repo_file = repo / "tools" / "history-exemptions.txt"
             repo_file.parent.mkdir()
-            repo_file.write_text(f"{blob} config.py  # sahte test değeri\n{'f' * 40} old.py  # eski\n")
+            repo_file.write_text(f"{blob} config.py  # sahte test değeri\n{'f' * 40} old.py  # eski\n", encoding="utf-8")
             with mock.patch.object(release, "ROOT", repo):
                 exemptions = release.history_check()
         self.assertEqual(exemptions["findings"], [])

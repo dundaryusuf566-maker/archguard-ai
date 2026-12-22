@@ -75,7 +75,7 @@ else:
         file = self.out / c["filename"]
         self.assertEqual(file.read_bytes(), c["patch"].encode())
         subprocess.run(["git", "apply", "--check", str(file)], cwd=self.root, check=True)
-        file.write_text("tampered")
+        file.write_text("tampered", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "yama"):
             self.run_cli(c["approval"])
         self.assertEqual(before, remediation.sources(self.root))
@@ -108,7 +108,7 @@ else:
                     "from contracts.money import Money\nfrom other import Money",
                     "from contracts.money import Missing as Money",
                     "from contracts.money import Money\nraise RuntimeError()"):
-            self.bridge.write_text(src)
+            self.bridge.write_text(src, encoding="utf-8")
             report = self.report()
             self.assertFalse(report["candidates"])
             self.assertTrue(any(row["cycle"] for row in report["manual"]))
@@ -120,7 +120,7 @@ else:
                 data["modules"].pop("contracts.money")
             else:
                 data["forbidden"].append(["invoice", "contracts"])
-            self.policy.write_text(json.dumps(data))
+            self.policy.write_text(json.dumps(data), encoding="utf-8")
             self.assertFalse(self.report()["candidates"])
 
     def test_preserves_bom_crlf_comments_and_missing_final_newline(self):
@@ -137,7 +137,7 @@ else:
             with self.assertRaises(ValueError):
                 self.run_cli()
         code = self.candidate()["approval"]
-        with patch.object(remediation.shutil, "copymode", side_effect=lambda *_: self.bridge.write_text("# changed")):
+        with patch.object(remediation.shutil, "copymode", side_effect=lambda *_: self.bridge.write_text("# changed", encoding="utf-8")):
             with self.assertRaises(ValueError):
                 self.run_cli(code)
         self.assertEqual(self.target.read_bytes(), data)

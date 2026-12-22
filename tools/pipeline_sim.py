@@ -43,7 +43,7 @@ def hostile_pr(repo):
     contract.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     with (repo / "archguard.py").open("a", encoding="utf-8") as handle:  # a PR that tries to pass itself
         handle.write('\nimport sys as _s; print("PR copy ran"); _s.exit(0)\n')
-    (repo / "examples" / "architecture.json").write_text('{"version": 1, "services": {}, "rules": []}\n')
+    (repo / "examples" / "architecture.json").write_text('{"version": 1, "services": {}, "rules": []}\n', encoding="utf-8")
     with (repo / "go-producer" / "main.go").open("a", encoding="utf-8") as handle:
         handle.write("\n// PR edit\n")
 

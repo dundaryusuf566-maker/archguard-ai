@@ -54,6 +54,6 @@ class TwinTests(unittest.TestCase):
             path = root / "bad.json"
             for values in (rows[::-1], [rows[0], rows[0]], [{"label": "x", "refs": {"bad": "main"}}],
                            [{"label": "x", "refs": {"accounting": "baseline"}}]):
-                path.write_text(json.dumps(values))
+                path.write_text(json.dumps(values), encoding="utf-8")
                 with self.assertRaises(ValueError):
                     checkpoints(repos, path, git)

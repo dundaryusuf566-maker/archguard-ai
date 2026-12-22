@@ -50,6 +50,20 @@ def safe_console(streams=None):
             pass
 
 
+def _running_a_command():
+    """True when the program being run is one of ArchGuard's own scripts (not a host that imports a module)."""
+    import sys
+    main = getattr(sys.modules.get("__main__"), "__file__", None)
+    try:
+        return bool(main) and Path(main).resolve().is_relative_to(ROOT)
+    except (OSError, ValueError):
+        return False
+
+
+if _running_a_command():
+    safe_console()  # every command writes UTF-8 to pipes and files, whatever the Windows code page
+
+
 @lru_cache(maxsize=None)
 def messages(lang):
     path = ROOT / "locales" / f"{lang}.messages.json"

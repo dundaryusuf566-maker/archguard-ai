@@ -113,7 +113,7 @@ class PullRequestPathsTest(unittest.TestCase):
             out = repo / "report.json"
             subprocess.run([sys.executable, str(ROOT / "archguard.py"), "pr", "--base", "main", "--python-root", "py",
                             "--architecture", str(ROOT / "examples/architecture.json"), "--json-out", str(out),
-                            "--allow-unparsed"], cwd=repo, capture_output=True, text=True)
+                            "--allow-unparsed"], cwd=repo, capture_output=True, text=True, encoding="utf-8")
             report = json.loads(out.read_text(encoding="utf-8"))
         gaps = report["architecture"]["after"]["unresolvedReferences"]
         self.assertEqual([(g["file"], g["kind"]) for g in gaps], [("py/billing/app.py", "event")])

@@ -109,13 +109,13 @@ class CommandLineTest(unittest.TestCase):
             base = [sys.executable, "archguard.py", "examples/published.json", "examples/published.json",
                     "--python-root", "examples/accuracy/python", "--architecture", "examples/architecture.json",
                     "--json-out", str(out)]
-            subprocess.run(base, cwd=ROOT, capture_output=True, text=True)
+            subprocess.run(base, cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
             plain = json.loads(out.read_text(encoding="utf-8"))
-            subprocess.run(base + ["--events-config", str(EXAMPLE)], cwd=ROOT, capture_output=True, text=True)
+            subprocess.run(base + ["--events-config", str(EXAMPLE)], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
             configured = json.loads(out.read_text(encoding="utf-8"))
             bad = Path(tmp, "bad.json")
             bad.write_text('{"version": 9}', encoding="utf-8")
-            failed = subprocess.run(base + ["--events-config", str(bad)], cwd=ROOT, capture_output=True, text=True)
+            failed = subprocess.run(base + ["--events-config", str(bad)], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(len(plain["eventSdks"]["ids"]), 3)
         self.assertIn("confluent-producer", configured["eventSdks"]["ids"])
         topics = {e["target"] for e in configured["architecture"]["after"]["edges"] if e["kind"] == "event"}

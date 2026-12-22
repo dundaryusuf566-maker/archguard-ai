@@ -14,7 +14,7 @@ class LocalBrowserTests(unittest.TestCase):
     def install(self, *parts):
         path = self.root.joinpath(*parts)
         path.parent.mkdir(parents=True)
-        path.write_text("")
+        path.write_text("", encoding="utf-8")
         return str(path)
 
     def test_explicit_path_wins_and_a_wrong_one_is_reported(self):

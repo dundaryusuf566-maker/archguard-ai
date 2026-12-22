@@ -28,7 +28,7 @@ class MigrationTests(unittest.TestCase):
         shutil.copyfile(EXAMPLES / "architecture.json", self.policy)
 
     def run_action(self, **flags):
-        self.plan.write_text(json.dumps(self.config))
+        self.plan.write_text(json.dumps(self.config), encoding="utf-8")
         with contextlib.redirect_stdout(io.StringIO()):
             return migration.run(self.root, self.plan, self.policy, self.out, **flags)
 
@@ -118,7 +118,7 @@ class MigrationTests(unittest.TestCase):
         self.config["moves"][0]["consumer"] = "invoice"
         data = json.loads(self.policy.read_bytes())
         data["forbidden"].append(["invoice", "contracts"])
-        self.policy.write_text(json.dumps(data))
+        self.policy.write_text(json.dumps(data), encoding="utf-8")
         with self.assertRaises(ValueError):
             self.run_action()
         self.assertFalse(self.out.exists())

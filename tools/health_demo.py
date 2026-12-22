@@ -22,9 +22,9 @@ def demo(home):
     manifest = prepare(folder)
     token = secrets.token_hex(32)
     actor = hashlib.sha256(bytes.fromhex(token)).hexdigest()
-    (folder / "access.json").write_text(json.dumps({actor: "operator"}))
-    (folder / "automation-state.json").write_text('{"requests":72}')
-    (folder / "automation.json").write_text('{"requestLimit":100}')
+    (folder / "access.json").write_text(json.dumps({actor: "operator"}), encoding="utf-8")
+    (folder / "automation-state.json").write_text('{"requests":72}', encoding="utf-8")
+    (folder / "automation.json").write_text('{"requestLimit":100}', encoding="utf-8")
     for name in ("architecture.json", "services.json"):
         shutil.copyfile(EXAMPLES / name, folder / name)
     vault = Vault(home, "sample", "lab", secrets.token_hex(32))

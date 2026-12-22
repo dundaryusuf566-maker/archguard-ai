@@ -39,10 +39,10 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(data[0]["data"]["head"], attack)
 
     def test_bad_report_preserves_previous_output(self):
-        self.output.write_text("previous")
+        self.output.write_text("previous", encoding="utf-8")
         with self.assertRaises(ValueError):
             build([self.report("bad.json", version=2)], self.output)
-        self.assertEqual(self.output.read_text(), "previous")
+        self.assertEqual(self.output.read_text(encoding="utf-8"), "previous")
 
     def test_refuse_json_output(self):
         source = self.report("report.json")
@@ -50,7 +50,7 @@ class DashboardTests(unittest.TestCase):
             build([source], source)
 
     def test_reject_invalid_snapshots_and_duplicates(self):
-        self.output.write_text("original")
+        self.output.write_text("original", encoding="utf-8")
         valid = dict(score=100, noncompliant=0, dependencies=1, violations=[],
                      edges=[dict(consumer="a", provider="b")])
         for changes in [dict(score=90), dict(edges=[]), dict(edges=[{}]),
@@ -58,10 +58,10 @@ class DashboardTests(unittest.TestCase):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 build([self.report("invalid.json", architecture={"after": valid | changes})], self.output)
         duplicate = self.folder / "duplicate.json"
-        duplicate.write_text('{"version":2,"version":1,"result":"PASSED","findings":[]}')
+        duplicate.write_text('{"version":2,"version":1,"result":"PASSED","findings":[]}', encoding="utf-8")
         with self.assertRaises(ValueError):
             build([duplicate], self.output)
-        self.assertEqual(self.output.read_text(), "original")
+        self.assertEqual(self.output.read_text(encoding="utf-8"), "original")
 
     def test_simulation_matches_engine(self):
         root = Path(__file__).parent
@@ -86,7 +86,7 @@ for(const [edges,expected] of cases){
         runner = self.folder / "compare.cjs"
         runner.write_text(script, encoding="utf8")
         subprocess.run([shutil.which("node") or "node", str(runner)], input=json.dumps([policy, cases]),
-                       text=True, check=True, timeout=20)
+                       text=True, encoding="utf-8", check=True, timeout=20)
 
     @unittest.skipUnless(local_browser.path(), "Optional local Chromium smoke test: " + local_browser.find()[1])
     def test_browser(self):

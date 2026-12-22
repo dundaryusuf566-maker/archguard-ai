@@ -33,7 +33,7 @@ class IsolationTest(unittest.TestCase):
         original = isolation_check.Run.leak_checks
 
         def leaky(run):
-            (run.home / "acme" / "alpha" / "debug.log").write_text(f"scan ok {run.canary}\n")
+            (run.home / "acme" / "alpha" / "debug.log").write_text(f"scan ok {run.canary}\n", encoding="utf-8")
             original(run)
 
         with mock.patch.object(isolation_check.Run, "leak_checks", leaky):

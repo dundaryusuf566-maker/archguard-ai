@@ -58,6 +58,14 @@ jobs:
       - name: Katı test
         shell: bash
         run: python tools/project.py check --strict
+      - name: UTF-8 olmayan kod sayfası
+        # Türkçe Windows (cp1254) gibi bir kod sayfasında da testler geçmeli; doğrudan çalıştırma UTF-8 kipine güvenmez.
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/locale"
+          localedef -i tr_TR -f ISO-8859-9 "$RUNNER_TEMP/locale/tr_TR.ISO-8859-9" || test -d "$RUNNER_TEMP/locale/tr_TR.ISO-8859-9"
+          LOCPATH="$RUNNER_TEMP/locale" LC_ALL=tr_TR.ISO-8859-9 PYTHONUTF8=0 python tools/strict_tests.py
       - name: Tek komut
         shell: bash
         run: |

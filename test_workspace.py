@@ -25,7 +25,7 @@ class WorkspaceTests(unittest.TestCase):
         self.cache = self.root / "cache"
 
     def check(self):
-        self.manifest.write_text(json.dumps(self.config))
+        self.manifest.write_text(json.dumps(self.config), encoding="utf-8")
         with contextlib.redirect_stdout(io.StringIO()):
             return analyze(self.manifest, self.policy, self.catalog, self.cache)
 
@@ -44,7 +44,7 @@ class WorkspaceTests(unittest.TestCase):
         self.assertNotIn(str(self.root), json.dumps(report))
         self.assertEqual(report["workspace"]["cache"], dict(misses=4, reused=4, hits=0))
         client = self.root / "analytics/ts/viewer/listener.ts"
-        client.write_text("// removed")
+        client.write_text("// removed", encoding="utf-8")
         with patch.object(archguard, "revision_scan", side_effect=AssertionError):
             warm = self.check()
             self.assertEqual(warm["workspace"]["cache"]["hits"], 4)
@@ -56,7 +56,7 @@ class WorkspaceTests(unittest.TestCase):
         self.assertNotIn("reporting", changed["findings"][0]["impact"]["degree"])
         self.assertIn("reporting", changed["workspace"]["services"])
         for p in self.cache.glob("*.json"):
-            p.write_text("invalid")
+            p.write_text("invalid", encoding="utf-8")
         self.assertEqual(self.check()["workspace"]["cache"]["misses"], 4)
 
     def test_collision_and_paths(self):

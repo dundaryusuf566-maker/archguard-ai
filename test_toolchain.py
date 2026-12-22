@@ -28,17 +28,17 @@ class ConsistencyTest(unittest.TestCase):
             path.mkdir(exist_ok=True)
             self.package(path, {"typescript": "5.9.3"})
         for name in ("forge", "jira-graph"):
-            (self.root / name / "manifest.yml").write_text("runtime:\n  name: nodejs22.x\n")
-        (self.root / "requirements-x.txt").write_text("tree-sitter==0.25.2\ntomli==2.2.1; python_version < \"3.11\"\n")
+            (self.root / name / "manifest.yml").write_text("runtime:\n  name: nodejs22.x\n", encoding="utf-8")
+        (self.root / "requirements-x.txt").write_text("tree-sitter==0.25.2\ntomli==2.2.1; python_version < \"3.11\"\n", encoding="utf-8")
         patch = mock.patch.object(toolchain, "ROOT", self.root)
         patch.start()
         self.addCleanup(patch.stop)
 
     @staticmethod
     def package(path, deps, lock_deps=None, version=3):
-        (path / "package.json").write_text(json.dumps({"dependencies": deps}))
+        (path / "package.json").write_text(json.dumps({"dependencies": deps}), encoding="utf-8")
         (path / "package-lock.json").write_text(json.dumps(
-            {"lockfileVersion": version, "packages": {"": {"dependencies": lock_deps or deps}}}))
+            {"lockfileVersion": version, "packages": {"": {"dependencies": lock_deps or deps}}}), encoding="utf-8")
 
     def test_consistent_files_pass(self):
         self.assertEqual(toolchain.consistency(), [])
@@ -46,8 +46,8 @@ class ConsistencyTest(unittest.TestCase):
     def test_each_inconsistency_is_reported(self):
         self.package(self.root / "forge", {"@forge/api": "^8.6.0"})
         self.package(self.root / "jira-graph", {"esbuild": "0.28.2"}, {"esbuild": "0.28.1"}, version=2)
-        (self.root / "requirements-y.txt").write_text("grpcio>=1.0\n")
-        (self.root / "forge" / "manifest.yml").write_text("runtime:\n  name: nodejs18.x\n")
+        (self.root / "requirements-y.txt").write_text("grpcio>=1.0\n", encoding="utf-8")
+        (self.root / "forge" / "manifest.yml").write_text("runtime:\n  name: nodejs18.x\n", encoding="utf-8")
         problems = "\n".join(toolchain.consistency())
         for expected in ("sabitlenmemiş: ^8.6.0", "lockfileVersion 3", "kilit dosyasında farklı",
                          "requirements-y.txt:1", "nodejs22.x"):

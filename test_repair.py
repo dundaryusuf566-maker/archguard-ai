@@ -73,8 +73,8 @@ class RepairTest(unittest.TestCase):
         name = 'a/"~}'
         schema["properties"][name] = {"type": "integer"}
         schema["required"].append(name)
-        self.base.write_text(json.dumps(schema))
-        self.target.write_text(json.dumps(dict(schema, properties={}, required=[])))
+        self.base.write_text(json.dumps(schema), encoding="utf-8")
+        self.target.write_text(json.dumps(dict(schema, properties={}, required=[])), encoding="utf-8")
         repair.run(self.base, self.target, self.preview())
         self.assertEqual(json.loads(self.target.read_bytes()), schema)
 
@@ -82,7 +82,7 @@ class RepairTest(unittest.TestCase):
         schema = json.loads(self.target.read_bytes())
         for modified in (dict(schema, properties=dict(schema["properties"], currency={"type": "number"})),
                          dict(schema, allOf=[{}]), dict(schema, **{"$id": "other"})):
-            self.target.write_text(json.dumps(modified))
+            self.target.write_text(json.dumps(modified), encoding="utf-8")
             with self.assertRaises(ValueError):
                 repair.run(self.base, self.target)
             self.assertEqual(json.loads(self.target.read_bytes()), modified)

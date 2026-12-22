@@ -103,7 +103,7 @@ class App {
     def test_invalid_input_and_generated_files(self):
         generated = self.root / "billing/target/Generated.java"
         generated.parent.mkdir()
-        generated.write_text("broken !")
+        generated.write_text("broken !", encoding="utf-8")
         self.scan("class App {}")
         broken = self.scan("class App { ! }")
         unparsed, = broken["unparsed"]  # skipped and reported, never scanned from a recovered tree

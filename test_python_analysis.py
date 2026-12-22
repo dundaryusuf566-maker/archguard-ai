@@ -101,7 +101,7 @@ from .pilot.payments import local
     def test_bad_input_and_ignored_virtual_environment(self):
         ignored = self.root / ".venv"
         ignored.mkdir()
-        (ignored / "broken.py").write_text("!invalid")
+        (ignored / "broken.py").write_text("!invalid", encoding="utf-8")
         self.scan("pass")
         unparsed, = self.scan("invalid ! syntax")["unparsed"]  # skipped and reported
         self.assertEqual((Path(unparsed["file"]).name, unparsed["line"], unparsed["reason"]),
@@ -117,11 +117,11 @@ from .pilot.payments import local
         self.assertEqual({e["provider"] for e in edges}, {"payments", "ledger"})
 
     def test_python_only(self):
-        self.file.write_text("from archguard.events import publish\npublish('pay', {})")
+        self.file.write_text("from archguard.events import publish\npublish('pay', {})", encoding="utf-8")
         consumer = self.root / "ledger"
         consumer.mkdir()
         (consumer / "read.py").write_text(
-            "from archguard.events import subscribe\nsubscribe('pay', lambda e: e['currency'])")
+            "from archguard.events import subscribe\nsubscribe('pay', lambda e: e['currency'])", encoding="utf-8")
         graph, = scan_services(None, None, "pay", ["currency"], python_root=self.root)
         self.assertEqual(graph["hits"][0]["service"], "ledger")
         self.assertEqual(graph["publications"][0]["service"], "invoice")

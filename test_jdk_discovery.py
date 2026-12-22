@@ -18,7 +18,7 @@ class DiscoveryTest(unittest.TestCase):
             binary = self.root / vendor / name / "bin" / "javac.exe"
             binary.parent.mkdir(parents=True)
             if not name.endswith("broken"):
-                binary.write_text("")
+                binary.write_text("", encoding="utf-8")
 
     def patterns(self):
         return [str(self.root / vendor / "*" / "bin" / "javac.exe") for vendor in java_analysis.VENDORS]

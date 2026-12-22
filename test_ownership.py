@@ -41,7 +41,7 @@ class OwnershipTest(unittest.TestCase):
             path = Path(folder) / "services.json"
             ari = "ari:cloud:identity::team/00000000-0000-4000-8000-000000000002"
             path.write_text('{"a":{"team":"X","criticality":"critical","teamAri":"' + ari +
-                            '"},"b":{"team":"X","criticality":"standard"}}')
+                            '"},"b":{"team":"X","criticality":"standard"}}', encoding="utf-8")
             plan = review_plan([finding({"a": 1, "b": 2})], load_catalog(path))
             first, second = plan["teams"]
             self.assertEqual(first["teamAri"], ari)
@@ -49,7 +49,7 @@ class OwnershipTest(unittest.TestCase):
                                  load_catalog(path))["sources"][0]
             self.assertEqual(source["teamAri"], ari)
             self.assertNotIn("teamAri", second)
-            path.write_text('{"a":{"team":"X","criticality":"critical","teamAri":"X"}}')
+            path.write_text('{"a":{"team":"X","criticality":"critical","teamAri":"X"}}', encoding="utf-8")
             with self.assertRaises(ValueError):
                 load_catalog(path)
 

@@ -10,6 +10,7 @@
 - **Çeviri altyapısı:** `ui_i18n.js` (tarayıcıda `T()`), `tools/i18n_js.py` (JavaScript metinlerini sarar), `tools/i18n_html.py` (Python'un yazdığı HTML metinlerini sarar), `tools/i18n_catalog.py --prune` (kullanılmayan iletileri siler). İngilizce iletilerde tekil/çoğul biçim (`"{0} file||{0} files"`). Katalog 1.859 ileti.
 - **Testler:** panelin her sayfası ve etki haritası İngilizce açılıp Türkçe metin aranır; JavaScript ve Python HTML'inde sarılmamış Türkçe metin testi başarısız eder.
 - **Sınır:** rapora yazılmış bulgu metinleri raporu üreten çalıştırmanın dilinde kalır; örnek verideki takım adları Türkçedir (İngilizce örnek veri Tur 7'de).
+- **Düzeltme (Windows kod sayfası):** `python tools/strict_tests.py` UTF-8 kipi olmayan bir Windows'ta (ör. cp1254) doğrudan çalıştırılınca dört test, alt süreç çıktısını yanlış kodlamayla okuduğu için başarısız oluyordu; `project.py check` UTF-8 kipini açtığı için bu görünmüyordu. ArchGuard'ın her komutu artık boruya ve dosyaya UTF-8 yazar (`i18n` içe aktarılınca), testler alt süreç çıktısını ve dosyaları UTF-8 okur/yazar. CI Linux işi testleri bir de ISO-8859-9 yerel ayarıyla çalıştırır.
 
 ### Tur 4 · Her platformda kolay kurulum
 

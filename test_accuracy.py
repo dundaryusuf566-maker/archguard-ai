@@ -85,11 +85,11 @@ class HarnessTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
             (folder / "python" / "a").mkdir(parents=True)
-            (folder / "python" / "a" / "x.py").write_text("x = 1  # ACC[known]\ny = 2  # ACC[orphan]\n")
+            (folder / "python" / "a" / "x.py").write_text("x = 1  # ACC[known]\ny = 2  # ACC[orphan]\n", encoding="utf-8")
             (folder / "expected.json").write_text(json.dumps({
                 "version": 1, "lineTolerance": 3, "languages": {"python": {"root": "python", "internalPrefixes": []}},
                 "cases": [{"id": "known", "language": "python", "kind": "http", "service": "a",
-                           "label": "positive", "target": "h"}]}))
+                           "label": "positive", "target": "h"}]}), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "orphan"):
                 accuracy.load(folder)
 

@@ -70,7 +70,7 @@ class RetentionTest(unittest.TestCase):
         for kept in ("lab-local/Review.html", "lab-local/policy-store/audit.jsonl", "lab-local/mystery.bin",
                      "lab-local/private/acme/alpha/vault.sqlite", "{TEMP}/other-tool/a.txt"):
             self.assertTrue(self.path(kept).exists(), kept)
-        last = json.loads((self.local / "retention-log.jsonl").read_text().splitlines()[-1])
+        last = json.loads((self.local / "retention-log.jsonl").read_text(encoding="utf-8").splitlines()[-1])
         self.assertEqual(last["byCategory"]["reports"], 1)
         again = retention.apply(document, NOW + 120, self.local, self.temp)
         self.assertEqual(again["deleted"], 0)

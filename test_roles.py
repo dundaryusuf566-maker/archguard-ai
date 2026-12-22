@@ -131,7 +131,7 @@ class BoundStoreTest(unittest.TestCase):
         self.assertEqual(identity.bind(path, self.issuer.public, "acme", "platform")["org"], "platform")
         with self.assertRaises(ValueError):
             identity.bind(path, self.issuer.public, "acme", "billing")
-        path.write_text('{"customer": "acme"}')
+        path.write_text('{"customer": "acme"}', encoding="utf-8")
         with self.assertRaises(identity.Denied):
             identity.read_binding(path)
         code, _, err = self.cli(policy.main, "store", str(self.tmp / "legacy"), "--approvers", "mimar",

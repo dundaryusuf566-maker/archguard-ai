@@ -34,7 +34,7 @@ class VaultRotationTest(unittest.TestCase):
         self.old, self.new = secrets.token_hex(32), secrets.token_hex(32)
         self.admin = secrets.token_hex(32)
         (self.folder / "access.json").write_text(json.dumps({hashlib.sha256(bytes.fromhex(self.admin)).hexdigest():
-                                                             "admin"}))
+                                                             "admin"}), encoding="utf-8")
         self.now = 1_000
         vault = self.open(self.old)
         with vault.db:
@@ -121,7 +121,7 @@ class VaultRotationTest(unittest.TestCase):
         vault = self.open(self.old)
         with self.assertRaises(RuntimeError):
             vault.rekey(self.new, fail_at="copy")
-        (self.folder / ss.MARKER).write_text(json.dumps({"from": 1, "to": 2}))
+        (self.folder / ss.MARKER).write_text(json.dumps({"from": 1, "to": 2}), encoding="utf-8")
         vault = self.open(self.old)
         self.assertEqual(vault.recovered, ["yarım kalan anahtar değişimi geri alındı (sürüm 1 geçerli)"])
         self.assertEqual(self.files(), ["vault.sqlite"])
@@ -213,12 +213,12 @@ class SecretPlacementTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             key = secrets.token_hex(32)
-            (root / ".env").write_text(f"ARCHGUARD_VAULT_KEY={key}\n")
-            (root / "run.ps1").write_text("$env:ARCHGUARD_SESSION = 'ags1." + "A" * 60 + "." + "B" * 80 + "'\n")
-            (root / "notes.md").write_text("ARCHGUARD_VAULT_KEY=<gizli değer yöneticisinden>\n")
+            (root / ".env").write_text(f"ARCHGUARD_VAULT_KEY={key}\n", encoding="utf-8")
+            (root / "run.ps1").write_text("$env:ARCHGUARD_SESSION = 'ags1." + "A" * 60 + "." + "B" * 80 + "'\n", encoding="utf-8")
+            (root / "notes.md").write_text("ARCHGUARD_VAULT_KEY=<gizli değer yöneticisinden>\n", encoding="utf-8")
             for skipped in ("node_modules/x.js", ".ci-bin/y.txt", "lab-local/private/a/b/vault.sqlite"):
                 (root / skipped).parent.mkdir(parents=True, exist_ok=True)
-                (root / skipped).write_text(f"ARCHGUARD_ISSUER_KEY={key}")
+                (root / skipped).write_text(f"ARCHGUARD_ISSUER_KEY={key}", encoding="utf-8")
             found = hygiene.stray_secrets(root)
         self.assertEqual(found, [(".env", "ArchGuard anahtarı"), ("run.ps1", "oturum değeri")])
         self.assertNotIn(key, json.dumps(found))

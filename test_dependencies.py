@@ -38,7 +38,7 @@ fetch("https://{test_auth}@payments.test:443/orders?key=sensitive");
 fetch(dynamicUrl);
 new Pg({connectionString:"postgres://{test_auth}@db.test/orders?token=sensitive"});
 new Pg({connectionString:"postgres://other.test/orders", ...unknown});
-'''.replace('{test_auth}', 'fixture:sensitive'))
+'''.replace('{test_auth}', 'fixture:sensitive'), encoding="utf-8")
             (service / "client.go").write_text('''
 package billing
 import ( h "net/http"; db "database/sql" )
@@ -47,7 +47,7 @@ func real() {
  h.Get("https://payments.test/orders?secret=sensitive")
  db.Open("pgx", "postgres://{test_auth}@db.test/orders")
 }
-'''.replace('{test_auth}', 'fixture:sensitive'))
+'''.replace('{test_auth}', 'fixture:sensitive'), encoding="utf-8")
             scans = scan_services(root, root)
             self.assertNotIn("sensitive", json.dumps(scans))
             graph = erosion.inspect(scans, POLICY)

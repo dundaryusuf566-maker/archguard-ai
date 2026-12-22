@@ -36,7 +36,7 @@ class PullRequestTest(unittest.TestCase):
     def analyze(self, *options):
         return subprocess.run([sys.executable, str(ROOT / "archguard.py"), "pr", "--base", "main",
                                "--consumers", str(ROOT / "examples/consumers"), *options],
-                              cwd=self.repo, capture_output=True, text=True)
+                              cwd=self.repo, capture_output=True, text=True, encoding="utf-8")
 
     def test_api_pr_uses_commits_and_still_counts_deleted_operations(self):
         from api_analysis import dependencies
@@ -50,7 +50,7 @@ class PullRequestTest(unittest.TestCase):
         self.git("branch", "published")
         (api / "ledger/openapi.yaml").unlink()
         self.commit()
-        (api / "notifications/ledger.py").write_text("invalid(")
+        (api / "notifications/ledger.py").write_text("invalid(", encoding="utf-8")
         output = self.repo / "report.json"
         result = self.analyze("--base", "published", "--consumers", "ts", "--api-root", "api",
                               "--architecture", str(ROOT / "examples/architecture.json"),
@@ -76,8 +76,8 @@ class PullRequestTest(unittest.TestCase):
         root = self.repo / "rust"
         shutil.copytree(ROOT / "examples/six-language/rust", root)
         self.commit()
-        (root / "Cargo.toml").write_text("[invalid")
-        (root / "audit/src/lib.rs").write_text("fn invalid(")
+        (root / "Cargo.toml").write_text("[invalid", encoding="utf-8")
+        (root / "audit/src/lib.rs").write_text("fn invalid(", encoding="utf-8")
         output = self.repo / "report.json"
         result = self.analyze("--consumers", "ts", "--rust-root", "rust",
                               "--architecture", str(ROOT / "examples/architecture.json"),
@@ -139,12 +139,12 @@ func unrelated() {
         change = self.repo / "consumers/notifications/feedback.ts"
         change.write_text('import { subscribe, publish } from "@archguard/events";\n'
                           'subscribe("urn:archguard:InvoiceIssued:v1", e => {});\n'
-                          'publish("feedback", { currency: "TRY" });\n')
+                          'publish("feedback", { currency: "TRY" });\n', encoding="utf-8")
         listener = self.repo / "consumers/billing/feedback.ts"
         listener.write_text('import { subscribe } from "@archguard/events";\n'
-                            'subscribe("feedback", e => {});\n')
+                            'subscribe("feedback", e => {});\n', encoding="utf-8")
         self.commit()
-        change.write_text("invalid ! ! syntax")
+        change.write_text("invalid ! ! syntax", encoding="utf-8")
         output = self.repo / "architecture-report.json"
         result = self.analyze("--base", "baseline", "--consumers", "consumers",
                               "--producers", "producers", "--architecture",
@@ -171,14 +171,14 @@ func unrelated() {
         shutil.copytree(ROOT / "examples/trilingual/ts", self.repo / "ts")
         shutil.copytree(ROOT / "examples/trilingual/python", self.repo / "py")
         source = self.repo / "py/invoice/consumer.py"
-        original = source.read_text()
-        source.write_text(original.replace('requests.get("https://reporting.test/status")', 'pass'))
+        original = source.read_text(encoding="utf-8")
+        source.write_text(original.replace('requests.get("https://reporting.test/status")', 'pass'), encoding="utf-8")
         self.commit()
         self.git("branch", "baseline")
-        source.write_text(original)
+        source.write_text(original, encoding="utf-8")
         shutil.copy(ROOT / "examples/proposed.json", self.payment)
         self.commit()
-        source.write_text("broken syntax !")
+        source.write_text("broken syntax !", encoding="utf-8")
         output = self.repo / "report.json"
         options = ["--base", "baseline", "--consumers", "ts", "--go-root", "go",
                    "--python-root", "py", "--json-out", str(output)]
@@ -208,10 +208,10 @@ import org.springframework.web.bind.annotation.*;
     void receive(Payment event) { consume(event.getCurrency()); }
     @GetMapping("/ready") String ready() { return "yes"; }
 }
-""")
+""", encoding="utf-8")
         shutil.copy(ROOT / "examples/proposed.json", self.payment)
         self.commit()
-        file.write_text("not valid java!")
+        file.write_text("not valid java!", encoding="utf-8")
         output = self.repo / "report.json"
         result = self.analyze("--consumers", "ts", "--java-root", "java",
                               "--architecture", str(ROOT / "examples/architecture.json"),
@@ -235,12 +235,12 @@ import org.springframework.web.bind.annotation.*;
         topics = root / "archguard-topics.json"
         mapping = json.loads(topics.read_bytes())
         mapping["Pilot.Contracts.NotificationSent"] = "urn:archguard:PaymentCompleted:v1"
-        topics.write_text(json.dumps(mapping))
+        topics.write_text(json.dumps(mapping), encoding="utf-8")
         shutil.copy(ROOT / "examples/proposed.json", self.payment)
         self.commit()
-        topics.write_text("invalid")
-        (root / "billing/Billing.csproj").write_text("<broken")
-        (root / "billing/BillingController.cs").write_text("invalid !")
+        topics.write_text("invalid", encoding="utf-8")
+        (root / "billing/Billing.csproj").write_text("<broken", encoding="utf-8")
+        (root / "billing/BillingController.cs").write_text("invalid !", encoding="utf-8")
         output = self.repo / "report.json"
         result = self.analyze("--consumers", "ts", "--csharp-root", "dotnet",
                               "--architecture", str(ROOT / "examples/architecture.json"),
@@ -262,9 +262,9 @@ import org.springframework.web.bind.annotation.*;
         self.commit()
         self.git("checkout", "feature")
         shutil.copy(ROOT / "examples/proposed.json", self.payment)
-        schema = json.loads(self.payment.read_text())
+        schema = json.loads(self.payment.read_text(encoding="utf-8"))
         schema["$id"] = "urn:archguard:Other:v1"
-        (self.contracts / "other.json").write_text(json.dumps(schema))
+        (self.contracts / "other.json").write_text(json.dumps(schema), encoding="utf-8")
         self.commit()
         shutil.copy(ROOT / "examples/published.json", self.payment)
         result = self.analyze()
@@ -280,7 +280,7 @@ import org.springframework.web.bind.annotation.*;
         result = self.analyze()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn(moved.name, result.stdout)
-        moved.write_text("{")
+        moved.write_text("{", encoding="utf-8")
         self.commit()
         result = self.analyze()
         self.assertEqual(result.returncode, 2)

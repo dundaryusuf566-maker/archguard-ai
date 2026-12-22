@@ -18,12 +18,12 @@ class HealthTests(unittest.TestCase):
     def test_quota_boundaries(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            (root / "automation.json").write_text('{"requestLimit":100}')
+            (root / "automation.json").write_text('{"requestLimit":100}', encoding="utf-8")
             state = root / "automation-state.json"
             self.assertEqual(obs.budget(root.joinpath, 0)["state"], "unknown")
             for n, expected in [(69, "ok"), (70, "near"), (74, "stop"), (75, "stop"),
                                 (-1, "unknown"), (True, "unknown"), (None, "unknown")]:
-                state.write_text(json.dumps({"requests": n}))
+                state.write_text(json.dumps({"requests": n}), encoding="utf-8")
                 now = int(state.stat().st_mtime)
                 self.assertEqual(obs.budget(root.joinpath, now)["state"], expected)
                 self.assertEqual(obs.budget(root.joinpath, now+86400)["state"], "unknown")

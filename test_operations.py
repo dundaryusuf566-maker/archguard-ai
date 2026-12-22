@@ -127,7 +127,7 @@ class QuotaTests(unittest.TestCase):
             path = Path(tmp) / "quota.json"
             path.write_text(json.dumps({"forge": {"used": 10, "limit": 100, "measuredAt": now - 60, "by": "ops"},
                                         "rovo": {"used": 80, "limit": 100, "measuredAt": now - 60},
-                                        "pipelines": {"used": 1, "limit": 50, "measuredAt": now - 8 * 86400}}))
+                                        "pipelines": {"used": 1, "limit": 50, "measuredAt": now - 8 * 86400}}), encoding="utf-8")
             local = dict(source="local", label="Yerel", unit="istek", state="unknown", reason="yok")
             rows = quota.status(path, now=now, local=local)
         self.assertEqual({k: r["state"] for k, r in rows.items()},

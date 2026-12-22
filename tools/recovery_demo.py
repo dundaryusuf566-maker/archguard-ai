@@ -36,7 +36,7 @@ def demo(home):
     prepare(folder)
     token, master = secrets.token_hex(32), secrets.token_hex(32)
     actor = hashlib.sha256(bytes.fromhex(token)).hexdigest()
-    (folder / "access.json").write_text(json.dumps({actor: "operator"}))
+    (folder / "access.json").write_text(json.dumps({actor: "operator"}), encoding="utf-8")
     for name in ("architecture.json", "services.json"):
         shutil.copyfile(EXAMPLES / name, folder / name)
     now = int(secure_store.time.time())

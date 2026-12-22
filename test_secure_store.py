@@ -29,7 +29,7 @@ class SecureTests(unittest.TestCase):
         folder = self.home / customer / org
         folder.mkdir(parents=True)
         grants = {hashlib.sha256(bytes.fromhex(t)).hexdigest(): r for r, t in tokens.items()}
-        (folder / "access.json").write_text(json.dumps(grants))
+        (folder / "access.json").write_text(json.dumps(grants), encoding="utf-8")
         try:
             vault = ss.Vault(self.home, customer, org, self.master, lambda: self.now)
         except ImportError:
@@ -75,7 +75,7 @@ class SecureTests(unittest.TestCase):
         events = self.v.execute(self.tokens["auditor"], "audit")
         self.assertEqual([e["status"] for e in events], ["denied"] * 5)
         self.assertNotIn(self.tokens["operator"], json.dumps(events))
-        self.v.file("access.json").write_text("{}")
+        self.v.file("access.json").write_text("{}", encoding="utf-8")
         with self.assertRaises(PermissionError):
             self.v.execute(self.tokens["admin"], "audit")
 
@@ -110,7 +110,7 @@ class SecureTests(unittest.TestCase):
             ss.Vault(self.home, "..", "alpha", self.master)
         data = json.loads((EXAMPLES / "workspace.json").read_bytes())
         data["repositories"][0]["path"] = "../beta/checkout"
-        (self.v.folder / "workspace.json").write_text(json.dumps(data))
+        (self.v.folder / "workspace.json").write_text(json.dumps(data), encoding="utf-8")
         for name in ("architecture.json", "services.json"):
             shutil.copyfile(EXAMPLES / name, self.v.folder / name)
         with patch("archguard.git") as git, self.assertRaises(ValueError):
@@ -191,7 +191,7 @@ class SessionVaultTests(unittest.TestCase):
         self.assertEqual(caught.exception.code, "directory-rollback")
         edited = json.loads(old)
         edited["directory"]["users"]["ayse"]["role"] = "admin"
-        (self.v.folder / "directory.json").write_text(json.dumps(edited))
+        (self.v.folder / "directory.json").write_text(json.dumps(edited), encoding="utf-8")
         with self.assertRaises(self.identity.Denied) as caught:
             self.v.execute(self.session("bora"), "health")
         self.assertEqual(caught.exception.code, "directory-signature")

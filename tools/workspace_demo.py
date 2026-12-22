@@ -65,5 +65,5 @@ def prepare_twin(folder):
     for cfg in data["repositories"]:
         if cfg["id"] == "accounting":
             cfg["base"] = "baseline"
-    manifest.write_text(json.dumps(data))
+    manifest.write_text(json.dumps(data), encoding="utf-8")
     return manifest

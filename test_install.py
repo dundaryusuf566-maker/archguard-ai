@@ -58,7 +58,7 @@ class LauncherTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             folder = install.launcher(sys.executable, Path(tmp) / "bin")
             name = "archguard.cmd" if os.name == "nt" else "archguard"
-            result = subprocess.run([str(folder / name), "version"], capture_output=True, text=True)
+            result = subprocess.run([str(folder / name), "version"], capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(result.returncode, 0, result.stderr)
             version = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["version"]
             self.assertEqual(result.stdout.strip(), version)
@@ -80,7 +80,7 @@ class WrapperTest(unittest.TestCase):
         self.assertTrue(sh.startswith("#!/bin/sh\n"))
         self.assertNotIn("\r", sh)  # a CRLF shell script fails on macOS and Linux
         mode = subprocess.run(["git", "ls-files", "-s", "install.sh"], cwd=ROOT, capture_output=True,
-                              text=True).stdout.split(" ")[0]
+                              text=True, encoding="utf-8").stdout.split(" ")[0]
         self.assertEqual(mode, "100755", "git update-index --chmod=+x install.sh")  # ./install.sh after a clone
 
     def test_wrapper_check_on_this_platform(self):
