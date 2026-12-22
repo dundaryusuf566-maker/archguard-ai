@@ -7,6 +7,7 @@
 - **Kanıt:** ihlal ve bağlantı kartlarında kod satırının yanında bağı kuran yapılandırma satırı; olay bağlarında yayımlayan ve abone, konu adının nasıl çözüldüğüyle. Mimari bölümü artık bütün bağlantıları da listeliyor.
 - **Kapsam bölümü (yeni):** çözülemeyen başvuru ve konular nedenleri ve ifadeleriyle, yayımcısı olmayan konular, servisler dışındaki hedefler. RabbitMQ konuları okunur biçimde.
 - **Yeni örnek rapor:** dinamik konular (`--config-root` ile üretildi). Birim testi bu raporu ayrıştırıyor.
+- **Tarayıcı testleri:** başsız Chrome üç testte ortak bir yardımcıyla (`local_browser.dump_dom`) çalışıyor; yoğun bir CI makinesinde (macOS ilk açılış) 40 saniyeyi aşan ilk açılış bir kez, temiz profille yeniden deneniyor, süre sınırı 90 saniye.
 - **Analiz motoru:** çözülemeyen başvurular rapora ifadeleriyle yazılıyor (`unresolvedReferences[].target`); `redis://`, `amqp://`, `postgres://` gibi her şemalı adres ana makine adıyla okunuyor (önceden "okunamadı" sayılıyordu).
 
 ### Tur 6b · Dinamik konular, PR kipinde yapılandırma ve yeni ayrılmış ölçüm

@@ -409,19 +409,14 @@ for(const [edges,expected] of cases){
 """
         html = self.output.read_text(encoding="utf8").rsplit("</html>", 1)[0] + smoke + "</html>"
         self.output.write_text(html, encoding="utf8")
-        command = [local_browser.path(), "--headless=new",
-            "--disable-background-networking", "--no-first-run", "--disable-extensions",
-            "--disable-sync", "--disable-gpu", "--virtual-time-budget=5000",
-            f"--user-data-dir={self.folder / 'profile'}", "--dump-dom"]
         for suffix in ("", "#restore", "#narrow"):
             if suffix == "#narrow":
                 # Headless Chrome clamps the top-level window width on Windows.
                 self.output.write_text('<!doctype html><body><iframe width="390" height="844" srcdoc="'
                                        + escape_html(html) + '"></iframe></body>', encoding="utf8")
             size = "390,844" if suffix == "#narrow" else "1366,900"
-            proc = subprocess.run([*command, "--window-size="+size, self.output.as_uri()+suffix],
-                                  capture_output=True, timeout=40)
-            self.assertRegex(proc.stdout[-200:], rb"<body>ARCHGUARD_UI_OK\s*</body>")
+            dom = local_browser.dump_dom(self.output.as_uri() + suffix, self.folder / "profile", window=size)
+            self.assertRegex(dom[-200:], rb"<body>ARCHGUARD_UI_OK\s*</body>")
 
     def english_build(self):
         from unittest import mock
@@ -472,12 +467,9 @@ for(const [edges,expected] of cases){
 })().catch(e=>document.body.textContent="Error "+e.message)
 </script>""" % json.dumps(teams, ensure_ascii=False)
         self.output.write_text(html.rsplit("</html>", 1)[0] + scan + "</html>", encoding="utf8")
-        proc = subprocess.run([local_browser.path(), "--headless=new", "--disable-background-networking",
-            "--no-first-run", "--disable-extensions", "--disable-sync", "--disable-gpu",
-            "--virtual-time-budget=5000", f"--user-data-dir={self.folder / 'profile'}", "--dump-dom",
-            "--window-size=1366,900", self.output.as_uri()], capture_output=True, timeout=40)
-        self.assertRegex(proc.stdout[-300:].decode("utf8", "replace"), r"<body>ARCHGUARD_EN_OK\s*</body>",
-                         proc.stdout[-2000:].decode("utf8", "replace"))
+        dom = local_browser.dump_dom(self.output.as_uri(), self.folder / "profile-en")
+        self.assertRegex(dom[-300:].decode("utf8", "replace"), r"<body>ARCHGUARD_EN_OK\s*</body>",
+                         dom[-2000:].decode("utf8", "replace"))
 
 
 if __name__ == "__main__":

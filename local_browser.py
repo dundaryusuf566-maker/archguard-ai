@@ -52,3 +52,20 @@ def find(environ=None, platform=None, which=shutil.which):
 
 def path():
     return find()[0]
+
+
+def dump_dom(url, profile, *, window="1366,900", budget=5000, timeout=90, attempts=2):
+    """Run the local Chromium headless on a page and return what --dump-dom printed (bytes). A cold start on a
+    busy CI runner (macOS first launch) can take long: a timed-out attempt is retried once with a fresh profile."""
+    import subprocess
+    browser = path()
+    for attempt in range(attempts):
+        command = [browser, "--headless=new", "--disable-background-networking", "--no-first-run",
+                   "--disable-extensions", "--disable-sync", "--disable-gpu", f"--virtual-time-budget={budget}",
+                   f"--user-data-dir={Path(profile)}-{attempt}", "--dump-dom", f"--window-size={window}", url]
+        try:
+            return subprocess.run(command, capture_output=True, timeout=timeout).stdout
+        except subprocess.TimeoutExpired:
+            if attempt + 1 == attempts:
+                raise
+    return b""

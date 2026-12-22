@@ -1,5 +1,4 @@
 import json
-import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -66,11 +65,8 @@ document.body.textContent=bad.length?"TURKISH "+JSON.stringify(bad):"MAP_EN_OK";
 })()</script>""" % json.dumps(teams, ensure_ascii=False)
             output.write_text(output.read_text(encoding="utf-8").rsplit("</html>", 1)[0] + scan + "</html>",
                               encoding="utf-8")
-            proc = subprocess.run([local_browser.path(), "--headless=new", "--disable-background-networking",
-                                   "--no-first-run", "--disable-extensions", "--disable-sync", "--disable-gpu",
-                                   "--virtual-time-budget=4000", f"--user-data-dir={Path(folder) / 'profile'}",
-                                   "--dump-dom", output.as_uri()], capture_output=True, timeout=40)
-        out = proc.stdout.decode("utf8", "replace")
+            dom = local_browser.dump_dom(output.as_uri(), Path(folder) / "profile", budget=4000)
+        out = dom.decode("utf8", "replace")
         self.assertRegex(out[-300:], r"<body>MAP_EN_OK\s*</body>", out[-1500:])
 
 
